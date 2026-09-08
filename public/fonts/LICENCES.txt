@@ -1,0 +1,7 @@
+Fonts bundled with this site, all under the SIL Open Font License 1.1:
+
+  Vazirmatn-Variable.woff2  —  OFL-1.1 — rastikerdar/vazirmatn
+  Estedad-Variable.woff2  —  OFL-1.1 — aminabedi68/Estedad
+  CormorantGaramond-Variable.woff2  —  OFL-1.1, Catharsis Fonts, via Google Fonts
+
+Regenerate with `npm run fonts`.

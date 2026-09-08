@@ -1,0 +1,208 @@
+@import 'tailwindcss';
+
+/* ---------------------------------------------------------------------------
+   Lillycho design system
+
+   The ground colours are sampled from real pixels in the hero clip
+   (assets/final_here_section_video.mp4), so the page meets the hero canvas with
+   no seam: `orchid` is the frame-1 corner, `lilac` the last-frame edge, `petal`
+   the pink bloom under the candy. Jewel accents are sampled from the candy
+   itself, then lifted where a value could not clear 3:1 on the dark grounds.
+
+   `node scripts/contrast.mjs` asserts every pair used below.
+--------------------------------------------------------------------------- */
+
+@theme {
+  /* Ground, darkest to lightest */
+  --color-ink: #150a20;
+  --color-plum: #2a1240;
+  --color-orchid: #421c59;
+  --color-violet: #5c2a80;
+  --color-lilac: #b98fc4;
+  --color-mauve: #d9bce9;
+  --color-petal: #f8b8e1;
+  --color-blush: #f7edf7;
+  --color-cream: #fcf8f4;
+
+  /* Reserved for prices, hairlines and small premium marks. Never a button fill. */
+  --color-gold: #e3bc6a;
+
+  /* Jewel accents, one per crystal flavour */
+  --color-ruby: #e23644;
+  --color-berry: #d03a7c;
+  --color-rose: #f0619b;
+  --color-tangerine: #f57a23;
+  --color-amber: #f5a623;
+  --color-citrus: #e8c22a;
+  --color-leaf: #5fa318;
+  --color-teal: #1a8d97;
+  --color-indigo: #5a6bd4;
+  --color-grape: #9a54c6;
+  --color-caramel: #c98a3e;
+  --color-cocoa: #a87450;
+  --color-coconut: #d6c39b;
+
+  --font-body: var(--font-vazirmatn), system-ui, sans-serif;
+  --font-display: var(--font-estedad), var(--font-vazirmatn), system-ui, sans-serif;
+  --font-latin: var(--font-cormorant), Georgia, serif;
+
+  /* Type scale. Persian has no uppercase, so emphasis comes from weight and
+     size only — never from tracking tricks that break Arabic-script shaping. */
+  --text-2xs: 0.75rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+  --text-4xl: 3rem;
+  --text-5xl: 4rem;
+  --text-6xl: 5.5rem;
+  --text-display: clamp(2.75rem, 11vw, 9rem);
+
+  --radius-sharp: 0px;
+  --radius-soft: 4px;
+
+  --ease-enter: cubic-bezier(0.16, 0.84, 0.28, 1);
+  --ease-exit: cubic-bezier(0.55, 0, 0.85, 0.35);
+}
+
+:root {
+  --lc-page: var(--color-orchid);
+  --lc-ring: var(--color-lilac);
+
+  /* Driven from the hero canvas as it scrubs, so the surrounding page tracks
+     the frame's own edge colour. See components/hero/HeroCanvas.tsx. */
+  --lc-hero-edge: #421c59;
+
+  color-scheme: dark;
+}
+
+/*
+  These live in Tailwind's own layers. Unlayered CSS beats *every* layered
+  rule, so a bare `* { min-width: 0 }` here would silently outrank utilities
+  like `min-w-11` and quietly shrink touch targets.
+*/
+@layer base {
+  * {
+    min-width: 0;
+  }
+
+  html {
+    /* Lenis drives scrolling; native smooth scroll would fight it. */
+    scroll-behavior: auto;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--lc-page);
+    color: var(--color-blush);
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    font-weight: 350;
+    line-height: 1.75;
+    overflow-x: clip;
+    /* Persian numerals and letterforms sit better with these on. */
+    font-feature-settings: 'ss01', 'kern';
+    text-rendering: optimizeLegibility;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--lc-ring);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-violet);
+    color: var(--color-cream);
+  }
+
+  /* Sections animate in via GSAP, which sets its own initial state. Without this
+     the un-animated markup flashes at full opacity before the timeline attaches. */
+  [data-animate]:not([data-animate-ready]) > * {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    /* The hero renders a single still, every entrance resolves immediately, and
+       nothing moves on its own. Handled in JS too — see lib/motion.ts. */
+    [data-animate]:not([data-animate-ready]) > * {
+      opacity: 1;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Estedad carries the display voice. At large sizes Persian needs negative
+     tracking or the joins read as gappy. */
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  .font-latin {
+    font-family: var(--font-latin);
+    font-weight: 300;
+    letter-spacing: 0.06em;
+  }
+
+  /* The one place a chamfer appears: a cut corner, echoing a cut crystal.
+     One corner, not four — the shape should read as deliberate, not decorative. */
+  .facet {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.25rem), calc(100% - 1.25rem) 100%, 0 100%);
+  }
+
+  .facet-lg {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 2.5rem), calc(100% - 2.5rem) 100%, 0 100%);
+  }
+
+  /* Light passing through a crystal: the product's own accent blooms behind it.
+     Used instead of glassmorphism. */
+  .transmit {
+    background-image: radial-gradient(
+      circle at 50% 55%,
+      color-mix(in srgb, var(--accent) 42%, transparent) 0%,
+      color-mix(in srgb, var(--accent) 12%, transparent) 45%,
+      transparent 72%
+    );
+  }
+
+  /* Hairline rule in gold — a mark, never a fill. */
+  .rule-gold {
+    background-image: linear-gradient(
+      to left,
+      transparent,
+      color-mix(in srgb, var(--color-gold) 70%, transparent) 20%,
+      color-mix(in srgb, var(--color-gold) 70%, transparent) 80%,
+      transparent
+    );
+  }
+
+  /* Product copy lifted verbatim from lillycho.ir, rendered from a small tag
+     subset. Styled here because the markup carries no classes of its own. */
+  .prose-fa > p {
+    margin-block: 0.85em;
+  }
+
+  .prose-fa strong {
+    font-weight: 650;
+    color: var(--color-cream);
+  }
+
+  .prose-fa > p:first-child {
+    margin-block-start: 0;
+  }
+}
