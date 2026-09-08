@@ -1,0 +1,41 @@
+# Dependencies and builds.
+node_modules/
+.next/
+.next-test/
+out/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+.vercel/
+
+# Secrets.
+.env*
+!.env.example
+*.pem
+*.key
+
+# Logs.
+*.log
+
+# Scrape cache: regenerate with `npm run scrape`.
+.scrape-cache/
+
+# Screenshots, test reports and scratch files.
+.tmp-*/
+test-results/
+playwright-report/
+
+# Files uploaded without Supabase (development and tests), and database exports.
+/public/uploads/
+/.uploads/
+/.db-exports/
+
+# Source media. The site serves the processed files in /public.
+/assets/*.mp4
+/assets/logo.jpg
+/assets/logo/*.png
+/assets/hero/
+/fonts/
+
+.DS_Store
+Thumbs.db
