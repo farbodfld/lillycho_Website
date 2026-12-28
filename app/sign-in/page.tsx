@@ -31,6 +31,6 @@ export default async function SignInPage({
  * `?next=` turns the sign-in page into an open redirect.
  */
 function safeNext(next?: string): string {
-  if (!next || !next.startsWith('/') || next.startsWith('//')) return '/account'
+  if (!next || !next.startsWith('/') || /^\/[\\/]/.test(next)) return '/account'
   return next
 }

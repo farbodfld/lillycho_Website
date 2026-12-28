@@ -35,7 +35,7 @@ const MIN_TARGET = 44
 const browser = await chromium.launch()
 let failures = 0
 
-for (const route of ROUTES) {
+async function checkRoute(route) {
   const problems = []
 
   for (const width of WIDTHS) {
@@ -95,6 +95,14 @@ for (const route of ROUTES) {
     console.log(`ok   ${route}`)
   }
 }
+
+// Three pages at a time: faster, without starving the server beside it.
+const queue = [...ROUTES]
+await Promise.all(
+  Array.from({ length: 3 }, async () => {
+    for (let route = queue.shift(); route; route = queue.shift()) await checkRoute(route)
+  }),
+)
 
 await browser.close()
 console.log(failures ? `\n${failures} problems` : '\nAll routes clean at every width.')

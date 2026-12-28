@@ -7,6 +7,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { auth } from '@/lib/auth'
+import { audit } from '@/lib/audit'
 import { requireAdmin, requireOwner } from '@/lib/auth/dal'
 import {
   countStaff,
@@ -93,7 +94,8 @@ export async function setupOwnerAction(_prev: StaffState, formData: FormData): P
   }
 
   try {
-    await createStaff({ ...parsed.data, role: 'owner' })
+    const id = await createStaff({ ...parsed.data, role: 'owner' })
+    await audit({ id, name: parsed.data.name }, 'staff.create', id, { role: 'owner', setup: true })
   } catch (cause) {
     await db.setting.delete({ where: { key: SETUP_CLAIM } }).catch(() => {})
     if (cause instanceof StaffError) return { error: cause.message }
@@ -110,7 +112,7 @@ export async function setupOwnerAction(_prev: StaffState, formData: FormData): P
 }
 
 export async function createAdminAction(_prev: StaffState, formData: FormData): Promise<StaffState> {
-  await requireOwner()
+  const owner = await requireOwner()
 
   const parsed = NewStaffInput.safeParse({
     name: field(formData, 'name'),
@@ -122,7 +124,8 @@ export async function createAdminAction(_prev: StaffState, formData: FormData): 
   const role = field(formData, 'role') === 'owner' ? 'owner' : 'admin'
 
   try {
-    await createStaff({ ...parsed.data, role })
+    const id = await createStaff({ ...parsed.data, role })
+    await audit(owner, 'staff.create', id, { username: parsed.data.username.trim().toLowerCase(), role })
   } catch (cause) {
     if (cause instanceof StaffError) return { error: cause.message }
     console.error('[staff] create failed', cause)
@@ -160,6 +163,7 @@ export async function resetAdminPasswordAction(
   try {
     await setStaffPassword(target.id, parsed.data.password)
     await revokeSessions(target.id)
+    await audit(owner, 'staff.password', target.id, { username: target.username })
   } catch (cause) {
     if (cause instanceof StaffError) return { error: cause.message }
     throw cause
@@ -181,6 +185,11 @@ export async function removeAdminAction(_prev: StaffState, formData: FormData): 
   // Sessions and the password row go with the user (cascade). Payments they
   // reviewed and grants they issued keep their history with the name unset.
   await db.user.delete({ where: { id: target.id } })
+  await audit(owner, 'staff.remove', target.id, {
+    username: target.username,
+    name: target.name,
+    role: target.role,
+  })
 
   revalidatePath('/admin/admins')
   return { ok: 'حذف شد.' }
@@ -210,5 +219,6 @@ export async function changeOwnPasswordAction(
 
   await setStaffPassword(me.id, parsed.data.password)
   await revokeSessions(me.id, me.sessionToken)
+  await audit(me, 'staff.password', me.id)
   return { ok: 'رمزت عوض شد. بقیه‌ی دستگاه‌ها خارج شدن.' }
 }

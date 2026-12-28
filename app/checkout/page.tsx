@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { db } from '@/lib/db'
 import { getCart } from '@/lib/cart'
 import { getSession } from '@/lib/auth/dal'
+import { DIGITAL_NEEDS_ACCOUNT } from '@/lib/orders'
 import { activeDriverName } from '@/lib/payment'
 import { CheckoutForm } from '@/components/checkout/CheckoutForm'
 import { ButtonLink } from '@/components/ui/Button'
@@ -68,6 +69,9 @@ export default async function CheckoutPage() {
                   postalCode: address.postalCode ?? '',
                 }
               : undefined
+          }
+          needsSignIn={
+            !session && cart.lines.some((line) => line.isDigital) ? DIGITAL_NEEDS_ACCOUNT : null
           }
           paymentDriver={activeDriverName()}
           bankNoteFa={

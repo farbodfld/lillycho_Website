@@ -4,6 +4,7 @@ import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { username } from 'better-auth/plugins'
 import { nextCookies } from 'better-auth/next-js'
 import { db } from '@/lib/db'
+import { mergeGuestCart } from '@/lib/shop/cart'
 
 /**
  * Authentication — two doors, deliberately separate.
@@ -73,7 +74,16 @@ export const auth = betterAuth({
          * account. Only for verified emails (Google's are), so typing someone
          * else's address at checkout never hands their orders to you.
          */
-        after: async (session) => {
+        after: async (session, context) => {
+          // The visitor's cart moves into the account here, once per sign-in,
+          // and not while pages read the cart. Failing to must not undo a
+          // sign-in; the guest cart is then simply still there.
+          const token = context?.getCookie('lillycho.cart')
+          if (token) {
+            await mergeGuestCart(session.userId, token).catch((cause) =>
+              console.error('[auth] could not merge the guest cart', cause),
+            )
+          }
           try {
             const user = await db.user.findUnique({ where: { id: session.userId } })
             if (!user || user.role !== 'user' || !user.emailVerified) return

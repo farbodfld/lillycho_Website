@@ -22,7 +22,7 @@ import {
  * variant's price and shows a range when the dearest costs more.
  */
 
-const PRODUCT_INCLUDE = {
+export const PRODUCT_INCLUDE = {
   category: true,
   images: { orderBy: { sortOrder: 'asc' } },
   optionGroups: {
@@ -37,7 +37,7 @@ const PRODUCT_INCLUDE = {
 
 type Row = Awaited<ReturnType<typeof db.product.findFirstOrThrow<{ include: typeof PRODUCT_INCLUDE }>>>
 
-function toProduct(row: Row): Product {
+export function toProduct(row: Row): Product {
   const variants: Variant[] = row.variants.map((variant) => ({
     id: variant.id,
     options: (variant.options ?? {}) as Record<string, string>,

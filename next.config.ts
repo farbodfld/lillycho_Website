@@ -1,7 +1,63 @@
 import type { NextConfig } from 'next'
 
+/** The project's own Storage host, where product photos uploaded by the brand live. */
+const storageOrigin = process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL).origin : ''
+const dev = process.env.NODE_ENV === 'development'
+
+/**
+ * What a page may load, and where it may send people.
+ *
+ * Everything comes from this site. The exceptions are the brand's own photos
+ * and the eNamad seal, which is an image that has to come from eNamad. The
+ * ZarinPal and Google addresses are for the redirects that follow a form.
+ *
+ * `'unsafe-inline'` for scripts is deliberate: Next.js puts each page's data in
+ * inline scripts, and the alternative, a nonce, would force every page to be
+ * rendered per request and end the prerendered storefront. What keeps injected
+ * scripts out is that descriptions are sanitised when they are saved.
+ */
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: https://trustseal.enamad.ir ${storageOrigin}`.trim(),
+  "font-src 'self' data:",
+  `connect-src 'self'${dev ? ' ws:' : ''}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://payment.zarinpal.com https://sandbox.zarinpal.com https://accounts.google.com",
+  "frame-ancestors 'none'",
+].join('; ')
+
+const securityHeaders = [
+  { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+  { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  {
+    key: 'Permissions-Policy',
+    value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
+  },
+]
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
+  headers: async () => [
+    { source: '/:path*', headers: securityHeaders },
+    // Pages that show stock. Next.js would let a browser reuse its own old copy
+    // and refresh it afterwards, so a returning visitor would see yesterday's
+    // stock first. They still come from the server's cache; the browser only has
+    // to ask whether its copy is current.
+    ...['/', '/category/:slug', '/product/:slug', '/course'].map((source) => ({
+      source,
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
+    })),
+  ],
+  // Receipts and photos go through Server Actions, whose default limit is 1 MB.
+  // Vercel cuts requests off at 4.5 MB; lib/storage.ts allows files up to 4.
+  experimental: { serverActions: { bodySizeLimit: '4.5mb' } },
   // The test build must not overwrite the one a developer is using.
   distDir: process.env.NEXT_DIST_DIR || '.next',
   images: {

@@ -5,6 +5,9 @@ import type { Category } from '@/lib/catalog-types'
 import { categoryMeta } from '@/data/site'
 import { CategoryBrowser } from '@/components/CategoryBrowser'
 
+/** Actions refresh this page when stock or prices change; this is the safety net. */
+export const revalidate = 300
+
 const CATEGORIES: Category[] = ['crystals', 'chocolates', 'courses']
 
 export function generateStaticParams() {

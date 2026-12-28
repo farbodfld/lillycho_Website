@@ -17,7 +17,6 @@
  */
 import { randomBytes, createHmac } from 'node:crypto'
 import { connectTestDb } from './lib/test-db.mjs'
-import { createClient } from '@supabase/supabase-js'
 import { chromium } from 'playwright'
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:3100'
@@ -255,24 +254,6 @@ try {
   failures.push(String(error?.message ?? error))
 } finally {
   // --- Clean up everything this run created -------------------------------
-
-  const receipts = await q(
-    `select p."receiptUrl" from payment p join "order" o on o.id = p."orderId"
-     where o."customerPhone" = $1 and o."createdAt" >= $2::timestamptz and p."receiptUrl" is not null`,
-    [PHONE, STARTED],
-  )
-  if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    const bucket = process.env.SUPABASE_STORAGE_BUCKET ?? 'lillycho'
-    const names = receipts
-      .map((r) => r.receiptUrl.split(`/object/public/${bucket}/`)[1])
-      .filter(Boolean)
-    if (names.length) {
-      const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
-        auth: { persistSession: false },
-      })
-      await supabase.storage.from(bucket).remove(names)
-    }
-  }
 
   await q(`delete from "order" where "customerPhone" = $1 and "createdAt" >= $2::timestamptz`, [PHONE, STARTED])
   await q(`delete from cart where "createdAt" >= $1::timestamptz and ("userId" is null or "userId" like 'e2e_%')`, [STARTED])

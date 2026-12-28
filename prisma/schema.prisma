@@ -182,6 +182,16 @@ model Product {
   isActive        Boolean     @default(true)
   sortOrder       Int         @default(0)
 
+  // Facts, as fields rather than buried in the description. Empty means
+  // **unknown**: an empty `allergensFa` is never "contains no allergens".
+  occasionsFa   String[]
+  tasteFa       String?
+  typeFa        String?
+  weightGrams   Int?
+  ingredientsFa String?
+  allergensFa   String?
+  storageFa     String?
+
   categoryId String
   category   Category @relation(fields: [categoryId], references: [id])
 
@@ -296,6 +306,7 @@ model CartItem {
 
   /// One row per variant per cart; adding again bumps the quantity.
   @@unique([cartId, variantId])
+  @@index([variantId])
   @@map("cart_item")
 }
 
@@ -424,6 +435,16 @@ model Order {
   noteFa       String?
   trackingCode String?
 
+  /// The secret in a guest's order link. The order number is quoted over the
+  /// phone and printed on parcels, so on its own it opens nothing.
+  accessToken String    @unique
+  /// When an unpaid order gives its stock back. Null: never by itself.
+  expiresAt   DateTime?
+  /// Set when it was cancelled by running out of time, not by a person.
+  expiredAt   DateTime?
+  /// Something a person has to look at, e.g. money for a cancelled order.
+  attentionNote String?
+
   items    OrderItem[]
   payments Payment[]
   grants   DigitalGrant[]
@@ -436,7 +457,10 @@ model Order {
   cancelledAt DateTime?
 
   @@index([userId])
-  @@index([status])
+  @@index([status, createdAt])
+  @@index([status, expiresAt])
+  @@index([couponId])
+  @@index([shippingMethodId])
   @@map("order")
 }
 
@@ -461,6 +485,7 @@ model OrderItem {
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([orderId])
+  @@index([variantId])
   @@map("order_item")
 }
 
@@ -484,6 +509,9 @@ model Payment {
   authority String? @unique
   refId     String?
   cardPan   String?
+  /// The buyer came back saying they paid, but the gateway could not be asked.
+  /// Such a payment is verified again until the gateway answers.
+  unverifiedSince DateTime?
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
@@ -491,6 +519,7 @@ model Payment {
   updatedAt DateTime @updatedAt
 
   @@index([orderId])
+  @@index([reviewedById])
   @@map("payment")
 }
 
@@ -540,6 +569,7 @@ model CustomOrderRequest {
   updatedAt DateTime @updatedAt
 
   @@index([status])
+  @@index([userId])
   @@map("custom_order_request")
 }
 
@@ -560,6 +590,7 @@ model StockAlert {
 
   @@unique([variantId, contact])
   @@index([variantId])
+  @@index([userId])
   @@map("stock_alert")
 }
 
@@ -584,7 +615,37 @@ model DigitalGrant {
 
   @@unique([orderId, productId])
   @@index([userId])
+  @@index([productId])
+  @@index([grantedById])
   @@map("digital_grant")
+}
+
+/// Who changed what in the panel: prices, stock, orders, staff. The name is a
+/// copy, so an entry stays readable after the staff account is removed.
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  actorName String
+  /// e.g. variant.update, order.status, staff.remove
+  action    String
+  entityId  String
+  detail    Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entityId])
+  @@map("audit_log")
+}
+
+/// Counters for lib/rate-limit.ts. Keys are hashes, because they are made of
+/// phone numbers and IP addresses.
+model ActionLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+  @@map("action_limit")
 }
 
 /// Small key/value store for things the brand should own without a deploy:

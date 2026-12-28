@@ -10,6 +10,9 @@ import { CourseBlock } from '@/components/home/CourseBlock'
 import { CustomOrderInvite } from '@/components/home/CustomOrderInvite'
 import { FaqSection } from '@/components/home/FaqSection'
 
+/** Actions refresh this page when stock or prices change; this is the safety net. */
+export const revalidate = 300
+
 /**
  * The home page is one scroll-driven film, in movements.
  *

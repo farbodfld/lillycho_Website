@@ -12,16 +12,49 @@ Postgres, Supabase Storage, Better Auth, Resend.
 
 ## Running it
 
-First time: copy `.env.example` to `.env` and fill it in. Each value is explained
-there, with where to get it. Then:
+Requires Node 20+, a free Supabase project and a Google OAuth client.
 
-```bash
-npm install
-npx prisma migrate deploy        # create the tables
-npx prisma db seed               # load the 33 products, shipping methods, settings
-npx tsx scripts/storage-setup.ts # create the public Storage bucket
-npm run dev                      # http://localhost:3000
-```
+1. **Install**, then copy `.env.example` to `.env`. The steps below fill it in.
+
+   ```bash
+   npm install
+   ```
+
+2. **Database.** Create a project at [supabase.com](https://supabase.com). Under
+   *Connect → ORMs → Prisma* copy both connection strings and put the database
+   password in them. They are not interchangeable: `DATABASE_URL` is the pooled
+   one (port 6543), `DIRECT_URL` the direct one for migrations (port 5432).
+
+3. **Storage.** From the project's API settings copy `SUPABASE_URL` and
+   `SUPABASE_SERVICE_ROLE_KEY`. The second is an administrator key and must stay
+   on the server. Leave both empty to keep uploads in local folders.
+
+4. **Google sign-in.** In the [Google Cloud Console](https://console.cloud.google.com)
+   set up the OAuth consent screen (External), then create an OAuth client of type
+   *Web application* with origin `http://localhost:3000` and redirect URI
+   `http://localhost:3000/api/auth/callback/google`. Copy `GOOGLE_CLIENT_ID` and
+   `GOOGLE_CLIENT_SECRET`. Publish the consent screen, or only listed test users
+   can sign in.
+
+5. **Secrets.** Generate `BETTER_AUTH_SECRET` with `openssl rand -base64 32` and
+   `ADMIN_SETUP_CODE` with `openssl rand -hex 16`.
+
+6. **Create the tables, load the catalogue and start.**
+
+   ```bash
+   npx prisma migrate deploy        # create the tables
+   npx prisma db seed               # load the 33 products, shipping methods, settings
+   npx tsx scripts/storage-setup.ts # create the Storage buckets (photos, private receipts)
+   npm run dev                      # http://localhost:3000
+   ```
+
+7. **Create the owner account** at `/admin/login` with the setup code, then enter
+   the bank card number under `/admin/settings`. Without it, buyers paying card to
+   card see no card number.
+
+Optional: `RESEND_API_KEY` sends the emails (empty: they are logged to the
+console), `ZARINPAL_MERCHANT_ID` is for the online gateway, and `CRON_SECRET`
+protects the daily cron. In production the cron stays closed without it.
 
 Customers sign in (and sign up) with Google. Staff never do: they sign in at
 `/admin/login` with a username and password. On a fresh database that page
@@ -33,8 +66,42 @@ npm run build        # production build
 npm start            # serve the production build
 ```
 
-Requires Node 20+. The frame and font scripts additionally need **ffmpeg** and
-**ffprobe** on `PATH`.
+To deploy, give the host the same variables, with `BETTER_AUTH_URL` set to the
+site's own address and `CRON_SECRET` filled in, and add that address and its
+`/api/auth/callback/google` to the Google client. A build never changes the
+database: run `npx prisma migrate deploy` yourself.
+
+## Tests
+
+```bash
+npm test             # server logic only, about a minute
+npm run test:all     # that, plus a build and every browser flow
+```
+
+Both use the database in `.env`, but only a Postgres schema called `test`, which
+they drop and rebuild. They refuse to start on any other schema, keep uploads in
+a local folder, and compare the content of every `public` table before and
+after. Do not run two at once: they share the schema.
+
+## How the server is laid out
+
+- `lib/shop/` is what the shop can do: search and read products, check stock,
+  change a cart, place and read an order, ask for a custom one. Plain functions
+  that take who is asking, validate their input, and check permission. Pages and
+  Server Actions only translate to and from them.
+- `lib/order-state.ts` is the only place an order changes status. It also puts
+  back stock and coupon uses, exactly once.
+- `lib/payments.ts` talks to the gateway and records the answer. "Could not
+  reach it" is never treated as "not paid".
+- `lib/revalidate.ts` knows which prerendered pages show a product.
+- Actions a customer can call return `Result` from `lib/result.ts`, never throw.
+
+Unpaid orders hold stock for 30 minutes (gateway) or 24 hours (card-to-card),
+then cancel themselves: whenever anybody opens a page, at checkout, when the
+admin opens the orders, and in the daily cron.
+
+The frame and font scripts additionally need **ffmpeg** and **ffprobe** on
+`PATH`.
 
 ## Where things come from
 

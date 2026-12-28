@@ -2,10 +2,10 @@
 
 import { useActionState, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { placeOrderAction, quoteAction, type CheckoutState } from '@/app/actions/checkout'
+import { placeOrderAction, quoteAction, type FormState } from '@/app/actions/checkout'
 import type { CartView } from '@/lib/cart-view'
 import { formatToman, toPersianDigits } from '@/lib/format'
-import { Button } from '@/components/ui/Button'
+import { Button, ButtonLink } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { cn } from '@/lib/cn'
 
@@ -47,6 +47,7 @@ export function CheckoutForm({
   defaultAddress,
   paymentDriver,
   bankNoteFa,
+  needsSignIn,
 }: {
   cart: CartView
   shippingMethods: ShippingMethodView[]
@@ -57,8 +58,10 @@ export function CheckoutForm({
   defaultAddress?: { province: string; city: string; line1: string; postalCode: string }
   paymentDriver: 'card_to_card' | 'zarinpal'
   bankNoteFa: string
+  /** Why this cart cannot be ordered without an account, or null if it can. */
+  needsSignIn: string | null
 }) {
-  const [state, formAction, pending] = useActionState<CheckoutState, FormData>(placeOrderAction, {})
+  const [state, formAction, pending] = useActionState<FormState, FormData>(placeOrderAction, null)
 
   const [shippingMethodId, setShippingMethodId] = useState(shippingMethods[0]?.id ?? '')
   const [couponCode, setCouponCode] = useState('')
@@ -78,14 +81,8 @@ export function CheckoutForm({
     void quoteAction({ couponCode: appliedCoupon || undefined, shippingMethodId })
       .then((next) => {
         if (cancelled) return
-        setQuote({
-          subtotalToman: next.subtotalToman,
-          discountToman: next.discountToman,
-          shippingToman: next.shippingToman,
-          totalToman: next.totalToman,
-          allDigital: next.allDigital,
-          couponError: next.couponError,
-        })
+        if (next.ok) setQuote(next.data)
+        else setQuote((last) => ({ ...last, couponError: next.message }))
       })
       .catch(() => {
         // Keep the last good quote rather than showing nothing.
@@ -95,7 +92,7 @@ export function CheckoutForm({
     }
   }, [appliedCoupon, shippingMethodId])
 
-  const fieldError = (name: string) => state.fieldErrors?.[name]
+  const fieldError = (name: string) => state?.fieldErrors?.[name]
   const needsAddress = !quote.allDigital
 
   const selectedMethod = useMemo(
@@ -320,15 +317,24 @@ export function CheckoutForm({
           <span className="font-display text-2xl text-gold">{formatToman(quote.totalToman)}</span>
         </div>
 
-        {state.error && (
+        {state && (
           <p role="alert" className="mt-4 text-2xs leading-loose text-ruby">
-            {state.error}
+            {state.message}
           </p>
         )}
 
-        <Button type="submit" size="lg" loading={pending} className="mt-6 w-full">
-          ثبت سفارش
-        </Button>
+        {needsSignIn ? (
+          <div className="mt-6 border-s-2 border-gold ps-4">
+            <p className="text-sm leading-loose text-mauve">{needsSignIn}</p>
+            <ButtonLink href="/sign-in?next=/checkout" size="lg" className="mt-4 w-full">
+              ورود به حساب
+            </ButtonLink>
+          </div>
+        ) : (
+          <Button type="submit" size="lg" loading={pending} className="mt-6 w-full">
+            ثبت سفارش
+          </Button>
+        )}
 
         <p className="mt-3 text-2xs leading-loose text-lilac">
           هیچ پرداختی قبل از هماهنگی کامل انجام نمی‌شه.

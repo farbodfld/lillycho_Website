@@ -1,11 +1,16 @@
 'use server'
 
+import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
-import type { OrderStatus } from '@prisma/client'
+import { OrderStatus } from '@prisma/client'
 import { db } from '@/lib/db'
+import { audit } from '@/lib/audit'
 import { requireAdmin } from '@/lib/auth/dal'
-import { notifyOrderStatus, notifyRestock } from '@/lib/notify'
+import { notifyOrderStatus } from '@/lib/notify'
+import { allowedNextStatuses, announceRestock, CARD_HOLD, inFuture, moveOrder } from '@/lib/order-state'
+import { statusLabelFa } from '@/lib/order-status'
+import { revalidateStorefront } from '@/lib/revalidate'
 
 /**
  * Admin order operations.
@@ -13,6 +18,9 @@ import { notifyOrderStatus, notifyRestock } from '@/lib/notify'
  * Every one starts with `requireAdmin()`. A Server Action is a public POST
  * endpoint; the fact that only the admin panel renders a button for it is not
  * what keeps a customer from calling it.
+ *
+ * What an order may become next, and what that does to stock and coupons, is
+ * decided in lib/order-state.ts and nowhere else.
  */
 
 export interface AdminActionState {
@@ -20,55 +28,32 @@ export interface AdminActionState {
   ok?: string
 }
 
-/** Which transitions are allowed from where. */
-const NEXT_STATUS: Record<OrderStatus, OrderStatus[]> = {
-  PENDING_PAYMENT: ['PAYMENT_REVIEW', 'PAID', 'CANCELLED'],
-  PAYMENT_REVIEW: ['PAID', 'PENDING_PAYMENT', 'CANCELLED'],
-  PAID: ['PREPARING', 'CANCELLED', 'REFUNDED'],
-  PREPARING: ['SHIPPED', 'CANCELLED'],
-  SHIPPED: ['DELIVERED'],
-  DELIVERED: ['REFUNDED'],
-  CANCELLED: [],
-  REFUNDED: [],
+/** Thrown inside a transaction to undo it and tell the admin why. */
+class Refused extends Error {}
+
+const CHANGED_MEANWHILE = 'وضعیت این سفارش همین الان عوض شد. صفحه رو تازه کن.'
+const TX = { timeout: 20_000, maxWait: 10_000 }
+
+/** Runs a transaction; a `Refused` becomes the message the admin sees. */
+async function attempt(task: () => Promise<unknown>): Promise<AdminActionState | null> {
+  try {
+    await task()
+    return null
+  } catch (cause) {
+    if (cause instanceof Refused) return { error: cause.message }
+    throw cause
+  }
 }
 
-export const allowedNextStatuses = async (status: OrderStatus) => NEXT_STATUS[status]
-
-/**
- * Puts stock back when an order is called off.
- *
- * Without this, a cancelled order quietly destroys inventory: the stock came
- * out at checkout and nothing ever puts it back. Anyone waiting on «خبرم کن»
- * is told the moment it returns.
- */
-async function restock(orderId: string) {
-  const items = await db.orderItem.findMany({
-    where: { orderId, variantId: { not: null } },
-    select: { variantId: true, quantity: true },
-  })
-
-  for (const item of items) {
-    if (!item.variantId) continue
-    await db.productVariant.update({
-      where: { id: item.variantId },
-      data: { stock: { increment: item.quantity } },
-    })
-    await notifyRestock(item.variantId)
-  }
+function refreshOrder(order: { id: string; orderNumber: string }) {
+  after(() => notifyOrderStatus(order.id))
+  revalidatePath('/admin/orders')
+  revalidatePath(`/admin/orders/${order.orderNumber}`)
 }
 
 const StatusInput = z.object({
   orderId: z.string().min(1),
-  status: z.enum([
-    'PENDING_PAYMENT',
-    'PAYMENT_REVIEW',
-    'PAID',
-    'PREPARING',
-    'SHIPPED',
-    'DELIVERED',
-    'CANCELLED',
-    'REFUNDED',
-  ]),
+  status: z.enum(OrderStatus),
   trackingCode: z.string().trim().max(60).optional(),
 })
 
@@ -76,17 +61,19 @@ export async function setOrderStatusAction(
   _prev: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
-  await requireAdmin()
+  const admin = await requireAdmin()
 
   const parsed = StatusInput.safeParse(Object.fromEntries(formData))
   if (!parsed.success) return { error: 'ورودی نامعتبره.' }
   const { orderId, status, trackingCode } = parsed.data
 
-  const order = await db.order.findUnique({ where: { id: orderId } })
+  const order = await db.order.findUnique({ where: { id: orderId }, include: { items: true } })
   if (!order) return { error: 'سفارش پیدا نشد.' }
 
-  if (!NEXT_STATUS[order.status].includes(status)) {
-    return { error: `از «${order.status}» نمی‌شه مستقیم به «${status}» رفت.` }
+  if (!allowedNextStatuses(order.status).includes(status)) {
+    return {
+      error: `از «${statusLabelFa(order.status)}» نمی‌شه مستقیم به «${statusLabelFa(status)}» رفت.`,
+    }
   }
 
   // Shipping without a tracking code leaves the customer with nothing to chase.
@@ -94,26 +81,34 @@ export async function setOrderStatusAction(
     return { error: 'برای ارسال، کد رهگیری رو وارد کن.' }
   }
 
-  const now = new Date()
-  await db.order.update({
-    where: { id: orderId },
-    data: {
-      status,
-      ...(trackingCode ? { trackingCode } : {}),
-      ...(status === 'PAID' && !order.paidAt ? { paidAt: now } : {}),
-      ...(status === 'SHIPPED' ? { shippedAt: now } : {}),
-      ...(status === 'DELIVERED' ? { deliveredAt: now } : {}),
-      ...(status === 'CANCELLED' ? { cancelledAt: now } : {}),
-    },
-  })
+  const refused = await attempt(() =>
+    db.$transaction(async (tx) => {
+      const moved = await moveOrder(tx, order, status, {
+        data: trackingCode ? { trackingCode } : {},
+      })
+      if (!moved) throw new Refused(CHANGED_MEANWHILE)
 
-  if (status === 'CANCELLED' || status === 'REFUNDED') await restock(orderId)
+      // Marking an order paid by hand settles the receipt that was waiting.
+      if (status === 'PAID') {
+        await tx.payment.updateMany({
+          where: { orderId, status: 'AWAITING_REVIEW' },
+          data: { status: 'APPROVED', reviewedById: admin.id, reviewedAt: new Date() },
+        })
+      }
+      await audit(admin, 'order.status', orderId, {
+        order: order.orderNumber,
+        from: order.status,
+        to: status,
+      }, tx)
+    }, TX),
+  )
+  if (refused) return refused
 
-  await notifyOrderStatus(orderId)
-  revalidatePath('/admin/orders')
-  revalidatePath(`/admin/orders/${order.orderNumber}`)
-  revalidatePath(`/order/${order.orderNumber}`)
-
+  if (status === 'CANCELLED' || status === 'REFUNDED') {
+    announceRestock([orderId])
+    await revalidateStorefront(order.items.map((item) => item.productSlug))
+  }
+  refreshOrder(order)
   return { ok: 'وضعیت سفارش به‌روز شد.' }
 }
 
@@ -123,7 +118,12 @@ const ReviewInput = z.object({
   reason: z.string().trim().max(300).optional(),
 })
 
-/** Approving or rejecting a card-to-card receipt. */
+/**
+ * Approving or rejecting a card-to-card receipt.
+ *
+ * Approving also has to move the order to PAID. When the order is closed that
+ * is refused as a whole: its stock has gone back and may be sold.
+ */
 export async function reviewPaymentAction(
   _prev: AdminActionState,
   formData: FormData,
@@ -136,39 +136,73 @@ export async function reviewPaymentAction(
 
   const payment = await db.payment.findUnique({ where: { id: paymentId }, include: { order: true } })
   if (!payment) return { error: 'پرداخت پیدا نشد.' }
-  if (payment.status === 'APPROVED') return { error: 'این پرداخت قبلاً تأیید شده.' }
 
   if (decision === 'reject' && !reason) {
     return { error: 'دلیل رد کردن رو بنویس تا مشتری بدونه چیکار کنه.' }
   }
 
-  await db.$transaction(async (tx) => {
-    await tx.payment.update({
-      where: { id: paymentId },
-      data: {
-        status: decision === 'approve' ? 'APPROVED' : 'REJECTED',
-        reviewedById: admin.id,
-        reviewedAt: new Date(),
-        rejectionReason: decision === 'reject' ? (reason ?? null) : null,
-      },
-    })
+  const { order } = payment
+  const refused = await attempt(() =>
+    db.$transaction(async (tx) => {
+      const { count } = await tx.payment.updateMany({
+        where: { id: paymentId, provider: 'CARD_TO_CARD', status: { in: ['PENDING', 'AWAITING_REVIEW'] } },
+        data: {
+          status: decision === 'approve' ? 'APPROVED' : 'REJECTED',
+          reviewedById: admin.id,
+          reviewedAt: new Date(),
+          rejectionReason: decision === 'reject' ? reason : null,
+        },
+      })
+      if (count !== 1) throw new Refused('این پرداخت قبلاً بررسی شده.')
 
-    await tx.order.update({
-      where: { id: payment.orderId },
-      data:
-        decision === 'approve'
-          ? { status: 'PAID', paidAt: new Date() }
-          : // Back to the start so the customer can upload a better receipt.
-            { status: 'PENDING_PAYMENT' },
-    })
-  })
+      if (decision === 'approve') {
+        if (!allowedNextStatuses(order.status).includes('PAID')) {
+          throw new Refused(
+            `این سفارش «${statusLabelFa(order.status)}» است و دیگه نمی‌شه پرداختش رو تأیید کرد. اگه پول رسیده، با مشتری هماهنگ کن یا مبلغ رو برگردون.`,
+          )
+        }
+        if (!(await moveOrder(tx, order, 'PAID'))) throw new Refused(CHANGED_MEANWHILE)
+      } else if (order.status === 'PAYMENT_REVIEW') {
+        // Back to the start, with a day to upload a better receipt.
+        if (!(await moveOrder(tx, order, 'PENDING_PAYMENT'))) throw new Refused(CHANGED_MEANWHILE)
+      } else if (order.status === 'PENDING_PAYMENT') {
+        await tx.order.updateMany({
+          where: { id: order.id, status: 'PENDING_PAYMENT' },
+          data: { expiresAt: inFuture(CARD_HOLD) },
+        })
+      }
+      await audit(
+        admin,
+        decision === 'approve' ? 'payment.approve' : 'payment.reject',
+        paymentId,
+        { order: order.orderNumber, amountToman: payment.amountToman, ...(reason ? { reason } : {}) },
+        tx,
+      )
+    }, TX),
+  )
+  if (refused) return refused
 
-  await notifyOrderStatus(payment.orderId)
-  revalidatePath('/admin/orders')
-  revalidatePath(`/admin/orders/${payment.order.orderNumber}`)
-  revalidatePath(`/order/${payment.order.orderNumber}`)
-
+  refreshOrder(order)
   return { ok: decision === 'approve' ? 'پرداخت تأیید شد.' : 'رسید رد شد.' }
+}
+
+/** Marks a flagged order as dealt with. What the flag said stays in the log. */
+export async function clearAttentionAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const admin = await requireAdmin()
+  const order = await db.order.findUnique({ where: { id: String(formData.get('orderId') ?? '') } })
+  if (!order) return { error: 'سفارش پیدا نشد.' }
+
+  await db.order.update({ where: { id: order.id }, data: { attentionNote: null } })
+  await audit(admin, 'order.attention.clear', order.id, {
+    order: order.orderNumber,
+    note: order.attentionNote,
+  })
+  revalidatePath('/admin/orders')
+  revalidatePath(`/admin/orders/${order.orderNumber}`)
+  return { ok: 'بسته شد.' }
 }
 
 /** Records the access link for a digital purchase — currently the course. */
@@ -183,7 +217,7 @@ export async function grantDigitalAccessAction(
   const accessUrl = String(formData.get('accessUrl') ?? '').trim()
   const note = String(formData.get('note') ?? '').trim()
 
-  if (!accessUrl.startsWith('http')) return { error: 'لینک دسترسی رو کامل وارد کن.' }
+  if (!/^https?:\/\/\S+$/.test(accessUrl)) return { error: 'لینک دسترسی رو کامل وارد کن.' }
 
   const order = await db.order.findUnique({ where: { id: orderId } })
   if (!order) return { error: 'سفارش پیدا نشد.' }
@@ -201,6 +235,8 @@ export async function grantDigitalAccessAction(
       grantedById: admin.id,
     },
   })
+
+  await audit(admin, 'digital.grant', orderId, { order: order.orderNumber, productId })
 
   revalidatePath(`/admin/orders/${order.orderNumber}`)
   return { ok: 'دسترسی ثبت شد.' }

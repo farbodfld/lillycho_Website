@@ -1,18 +1,23 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { requireAdmin } from '@/lib/auth/dal'
 import { notifyRestock } from '@/lib/notify'
-import { uploadFile, UploadError } from '@/lib/storage'
+import { audit } from '@/lib/audit'
+import { revalidateStorefront } from '@/lib/revalidate'
+import { sanitizeDescription } from '@/lib/sanitize-html'
+import { storeProductPhoto, UploadError } from '@/lib/storage'
+import { toLatinDigits } from '@/lib/validation'
 
 /**
  * Admin product operations.
  *
- * The storefront is prerendered, so every write here has to say which pages are
- * now stale. `revalidateProduct` is the single place that decides that, which
- * is why no caller has to remember the home page also lists products.
+ * The storefront is prerendered, so every write here names the product it
+ * changed, and lib/revalidate.ts knows which pages show it. Every write is also
+ * recorded in the audit log.
  */
 
 export interface AdminActionState {
@@ -20,17 +25,24 @@ export interface AdminActionState {
   ok?: string
 }
 
-async function revalidateProduct(slug?: string, categorySlug?: string) {
-  revalidatePath('/')
-  if (slug) revalidatePath(`/product/${slug}`)
-  if (categorySlug) revalidatePath(`/category/${categorySlug}`)
+async function revalidateProduct(slug: string) {
+  await revalidateStorefront([slug])
   revalidatePath('/admin/products')
 }
 
+/** Digits in any script, with separators. An empty field is a mistake, not zero. */
+const count = (max: number) =>
+  z
+    .string()
+    .transform((v) => toLatinDigits(v).replace(/[,٬\s]/g, ''))
+    .pipe(z.string().regex(/^\d+$/))
+    .transform(Number)
+    .pipe(z.number().int().max(max))
+
 const VariantInput = z.object({
   variantId: z.string().min(1),
-  priceToman: z.coerce.number().int().min(0).max(1_000_000_000),
-  stock: z.coerce.number().int().min(0).max(100_000),
+  priceToman: count(1_000_000_000),
+  stock: count(100_000),
   isActive: z.coerce.boolean().optional(),
 })
 
@@ -44,7 +56,7 @@ export async function updateVariantAction(
   _prev: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
-  await requireAdmin()
+  const admin = await requireAdmin()
 
   const parsed = VariantInput.safeParse({
     variantId: formData.get('variantId'),
@@ -58,18 +70,23 @@ export async function updateVariantAction(
 
   const before = await db.productVariant.findUnique({
     where: { id: variantId },
-    include: { product: { include: { category: true } } },
+    include: { product: true },
   })
   if (!before) return { error: 'این واریانت پیدا نشد.' }
 
-  await db.productVariant.update({
-    where: { id: variantId },
-    data: { priceToman, stock, isActive: isActive ?? before.isActive },
+  const values = { priceToman, stock, isActive: isActive ?? before.isActive }
+  await db.$transaction(async (tx) => {
+    await tx.productVariant.update({ where: { id: variantId }, data: values })
+    await audit(admin, 'variant.update', variantId, {
+      product: before.product.slug,
+      from: { priceToman: before.priceToman, stock: before.stock, isActive: before.isActive },
+      to: values,
+    }, tx)
   })
 
-  if (before.stock <= 0 && stock > 0) await notifyRestock(variantId)
+  if (before.stock <= 0 && stock > 0) after(() => notifyRestock(variantId))
 
-  await revalidateProduct(before.product.slug, before.product.category.slug)
+  await revalidateProduct(before.product.slug)
   return { ok: 'ذخیره شد.' }
 }
 
@@ -85,7 +102,7 @@ export async function updateProductAction(
   _prev: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
-  await requireAdmin()
+  const admin = await requireAdmin()
 
   const parsed = ProductInput.safeParse({
     productId: formData.get('productId'),
@@ -99,20 +116,29 @@ export async function updateProductAction(
   }
 
   const { productId, nameFa, descriptionHtml, pieceCount, isActive } = parsed.data
-  const pieces = pieceCount?.trim() ? Number(pieceCount) : null
+  const pieces = pieceCount?.trim() ? Number(toLatinDigits(pieceCount)) : null
+  if (pieces !== null && (!Number.isInteger(pieces) || pieces < 1)) {
+    return { error: 'تعداد در بسته باید عدد باشه.' }
+  }
 
   const product = await db.product.update({
     where: { id: productId },
     data: {
       nameFa,
-      ...(descriptionHtml !== undefined ? { descriptionHtml } : {}),
-      pieceCount: Number.isFinite(pieces) ? pieces : null,
+      ...(descriptionHtml !== undefined
+        ? { descriptionHtml: sanitizeDescription(descriptionHtml) }
+        : {}),
+      pieceCount: pieces,
       isActive: isActive ?? false,
     },
-    include: { category: true },
+  })
+  await audit(admin, 'product.update', productId, {
+    product: product.slug,
+    nameFa: product.nameFa,
+    isActive: product.isActive,
   })
 
-  await revalidateProduct(product.slug, product.category.slug)
+  await revalidateProduct(product.slug)
   return { ok: 'محصول ذخیره شد.' }
 }
 
@@ -120,7 +146,7 @@ export async function addProductImageAction(
   _prev: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
-  await requireAdmin()
+  const admin = await requireAdmin()
 
   const productId = String(formData.get('productId') ?? '')
   const file = formData.get('image')
@@ -128,12 +154,12 @@ export async function addProductImageAction(
 
   const product = await db.product.findUnique({
     where: { id: productId },
-    include: { category: true, images: { orderBy: { sortOrder: 'desc' }, take: 1 } },
+    include: { images: { orderBy: { sortOrder: 'desc' }, take: 1 } },
   })
   if (!product) return { error: 'محصول پیدا نشد.' }
 
   try {
-    const url = await uploadFile(file, 'products')
+    const url = await storeProductPhoto(file)
     await db.productImage.create({
       data: {
         productId,
@@ -148,7 +174,8 @@ export async function addProductImageAction(
     return { error: 'آپلود عکس انجام نشد.' }
   }
 
-  await revalidateProduct(product.slug, product.category.slug)
+  await audit(admin, 'product.image.add', productId, { product: product.slug })
+  await revalidateProduct(product.slug)
   return { ok: 'عکس اضافه شد.' }
 }
 
@@ -156,16 +183,17 @@ export async function deleteProductImageAction(
   _prev: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
-  await requireAdmin()
+  const admin = await requireAdmin()
 
   const imageId = String(formData.get('imageId') ?? '')
   const image = await db.productImage.findUnique({
     where: { id: imageId },
-    include: { product: { include: { category: true } } },
+    include: { product: true },
   })
   if (!image) return { error: 'این عکس پیدا نشد.' }
 
   await db.productImage.delete({ where: { id: imageId } })
-  await revalidateProduct(image.product.slug, image.product.category.slug)
+  await audit(admin, 'product.image.delete', image.productId, { product: image.product.slug })
+  await revalidateProduct(image.product.slug)
   return { ok: 'عکس حذف شد.' }
 }

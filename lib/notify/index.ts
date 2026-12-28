@@ -2,6 +2,7 @@ import 'server-only'
 import { db } from '@/lib/db'
 import { formatToman, toPersianDigits } from '@/lib/format'
 import { site } from '@/data/site'
+import { orderPath } from '@/lib/order-access'
 import { statusLabelFa } from '@/lib/order-status'
 
 /**
@@ -43,6 +44,10 @@ async function sendEmail(to: string, subject: string, lines: string[]) {
   }
 }
 
+/** The secret link: for a guest, the only way back to their order. */
+const orderUrl = (order: { orderNumber: string; accessToken: string }) =>
+  `${process.env.BETTER_AUTH_URL ?? site.url}${orderPath(order)}`
+
 export async function notifyOrderPlaced(orderId: string) {
   const order = await db.order.findUnique({ where: { id: orderId }, include: { items: true } })
   if (!order?.customerEmail) return
@@ -61,6 +66,9 @@ export async function notifyOrderPlaced(orderId: string) {
     '',
     'به‌محض تأیید پرداخت، آماده‌سازی شروع می‌شه و خبرت می‌کنیم.',
     '',
+    'صفحه‌ی سفارشت (این لینک رو به کسی نده):',
+    orderUrl(order),
+    '',
     site.lockup,
   ])
 }
@@ -74,6 +82,10 @@ export async function notifyOrderStatus(orderId: string) {
     extra.push('', `کد رهگیری: ${order.trackingCode}`)
   }
 
+  if (order.expiredAt) {
+    extra.push('', 'چون پرداخت تا مهلتش انجام نشد، سفارش خودبه‌خود لغو شد. هر وقت خواستی دوباره ثبتش کن.')
+  }
+
   await sendEmail(
     order.customerEmail,
     `سفارش ${order.orderNumber} — ${statusLabelFa(order.status)}`,
@@ -83,28 +95,31 @@ export async function notifyOrderStatus(orderId: string) {
       `وضعیت سفارش ${order.orderNumber} حالا «${statusLabelFa(order.status)}» است.`,
       ...extra,
       '',
+      orderUrl(order),
+      '',
       site.lockup,
     ],
   )
 }
 
-/** «خبرم کن» — tells everyone waiting that a variant is back. */
+/**
+ * «خبرم کن» — tells everyone waiting that a variant is back. Someone who left a
+ * phone number stays on the list: nothing can reach them until there is SMS.
+ */
 export async function notifyRestock(variantId: string) {
   const alerts = await db.stockAlert.findMany({
-    where: { variantId, notifiedAt: null },
+    where: { variantId, notifiedAt: null, contact: { contains: '@' } },
     include: { variant: { include: { product: true } } },
   })
 
   for (const alert of alerts) {
-    if (alert.contact.includes('@')) {
-      await sendEmail(alert.contact, `${alert.variant.product.nameFa} دوباره موجود شد`, [
-        `${alert.variant.product.nameFa} دوباره موجود شد 💜`,
-        '',
-        `${site.url}/product/${alert.variant.product.slug}`,
-        '',
-        site.lockup,
-      ])
-    }
+    await sendEmail(alert.contact, `${alert.variant.product.nameFa} دوباره موجود شد`, [
+      `${alert.variant.product.nameFa} دوباره موجود شد 💜`,
+      '',
+      `${process.env.BETTER_AUTH_URL ?? site.url}/product/${alert.variant.product.slug}`,
+      '',
+      site.lockup,
+    ])
     await db.stockAlert.update({ where: { id: alert.id }, data: { notifiedAt: new Date() } })
   }
 }

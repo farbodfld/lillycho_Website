@@ -32,6 +32,7 @@ import {
   setCartQuantityAction,
 } from '@/app/actions/cart'
 import { EMPTY_CART_VIEW, type CartLineView, type CartView } from '@/lib/cart-view'
+import type { Result } from '@/lib/result'
 
 interface CartValue {
   lines: CartLineView[]
@@ -65,7 +66,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false
     void getCartAction()
       .then((next) => {
-        if (!cancelled) setCart(next)
+        if (!cancelled && next.ok) setCart(next.data)
       })
       .catch(() => {
         // An unreachable cart is an empty cart, not a broken page.
@@ -83,15 +84,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
    * rather than swallowed: "nothing happened" is the worst outcome when
    * someone taps «افزودن به سبد».
    */
-  const run = useCallback((action: () => Promise<CartView>, openOnSuccess = false) => {
+  const run = useCallback((action: () => Promise<Result<CartView>>, openOnSuccess = false) => {
     setError(null)
     startTransition(async () => {
       try {
         const next = await action()
-        setCart(next)
+        if (!next.ok) return setError(next.message)
+        setCart(next.data)
         if (openOnSuccess) setIsOpen(true)
-      } catch (cause) {
-        setError(cause instanceof Error ? cause.message : 'یه چیزی درست پیش نرفت.')
+      } catch {
+        // The request itself failed: the server answers in Persian, this does not.
+        setError('ارتباط با سایت برقرار نشد. اینترنتت رو چک کن و دوباره امتحان کن.')
       }
     })
   }, [])

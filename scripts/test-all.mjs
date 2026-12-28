@@ -73,10 +73,10 @@ try {
   if (!(await run('migrate', 'npx prisma migrate deploy'))) throw new Error('migrations failed')
   if (!(await run('seed', 'npx tsx prisma/seed.ts'))) throw new Error('seed failed')
 
-  const [, built] = await Promise.all([
-    wantUnit ? run('server logic', 'npx vitest run') : true,
-    wantFlows ? run('build', 'npx next build') : true,
-  ])
+  // The build prerenders the catalogue, so it has to finish before the server
+  // tests start making products of their own.
+  const built = wantFlows ? await run('build', 'npx next build') : true
+  if (wantUnit) await run('server logic', 'npx vitest run')
 
   if (wantFlows && built) {
     server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', String(TEST_PORT)], { cwd, env })
@@ -91,14 +91,19 @@ try {
 
     // The staff flow walks the first-run setup, which only exists while there
     // is no staff account, so nothing that creates one may run beside it.
+    // The long responsive pass only looks at public pages, so it runs beside all.
     await Promise.all([
-      run('staff flows', 'node scripts/flows-staff.mjs'),
-      run('cart and form flows', 'node scripts/flows.mjs'),
       run('responsive, public pages', 'node scripts/responsive.mjs'),
-    ])
-    await Promise.all([
-      run('commerce flows', 'node scripts/flows-commerce.mjs'),
-      run('responsive, signed-in pages', 'node scripts/responsive-auth.mjs'),
+      Promise.all([
+        run('staff flows', 'node scripts/flows-staff.mjs'),
+        run('cart and form flows', 'node scripts/flows.mjs'),
+      ]).then(() =>
+        Promise.all([
+          run('commerce flows', 'node scripts/flows-commerce.mjs'),
+          run('security flows', 'node scripts/flows-security.mjs'),
+          run('responsive, signed-in pages', 'node scripts/responsive-auth.mjs'),
+        ]),
+      ),
     ])
     const errors = log.split('\n').filter((line) => /error/i.test(line))
     if (errors.length) console.log(`\n=== server log, error lines\n${errors.slice(0, 20).join('\n')}`)

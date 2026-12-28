@@ -13,6 +13,7 @@ import { mkdir, writeFile, readFile, access } from 'node:fs/promises'
 import { join, extname } from 'node:path'
 import sharp from 'sharp'
 import { CATALOG, CATEGORY_BY_FA, EXTRA_SLUGS, type JewelName } from './catalog-map'
+import { sanitizeDescription } from '../lib/sanitize-html'
 
 const ORIGIN = 'https://lillycho.ir'
 const ROOT = process.cwd()
@@ -103,12 +104,10 @@ function priceRangeRial(offers: unknown): { low: number; high: number } {
   return { low, high }
 }
 
-const ALLOWED_TAGS = new Set(['p', 'strong', 'em', 'br', 'ul', 'ol', 'li'])
-
 /**
  * The JSON-LD description is one flattened paragraph, but the rendered page
  * keeps the brand's real structure. This lifts that markup and reduces it to a
- * tiny safe subset: attributes are dropped (the source inlines `color: rgb(34,
+ * tiny safe subset (lib/sanitize-html.ts): attributes are dropped (the source inlines `color: rgb(34,
  * 34, 34)`, which would fight the palette) and Sazito's emoji `<img>` tags —
  * served from fonts.gstatic.com, unreachable for the Iranian audience — become
  * the literal emoji from their `alt`.
@@ -119,17 +118,7 @@ function descriptionHtmlFrom(html: string): string {
   )
   if (!block) return ''
 
-  return block[1]
-    .replace(/<img[^>]*\balt="([^"]*)"[^>]*>/g, '$1')
-    .replace(/<img[^>]*>/g, '')
-    .replace(/<\/?([a-zA-Z0-9]+)[^>]*>/g, (tag, name: string) => {
-      const lower = name.toLowerCase()
-      if (!ALLOWED_TAGS.has(lower)) return ''
-      return tag.startsWith('</') ? `</${lower}>` : lower === 'br' ? '<br />' : `<${lower}>`
-    })
-    .replace(/<p>(?:\s|&nbsp;|<br \/>)*<\/p>/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
+  return sanitizeDescription(block[1])
 }
 
 /**

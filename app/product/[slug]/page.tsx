@@ -7,6 +7,9 @@ import { categoryMeta, orderPolicy } from '@/data/site'
 import { ProductDetail } from '@/components/product/ProductDetail'
 import { ProductCard } from '@/components/ProductCard'
 
+/** Actions refresh this page when stock or prices change; this is the safety net. */
+export const revalidate = 300
+
 export async function generateStaticParams() {
   const slugs = await getProductSlugs()
   return slugs.map((slug) => ({ slug }))

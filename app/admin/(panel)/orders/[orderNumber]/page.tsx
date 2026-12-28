@@ -4,7 +4,9 @@ import { requireAdmin } from '@/lib/auth/dal'
 import { db } from '@/lib/db'
 import { formatToman, toPersianDigits } from '@/lib/format'
 import { statusLabelFa } from '@/lib/order-status'
-import { allowedNextStatuses } from '@/app/actions/admin-orders'
+import { allowedNextStatuses, releaseExpiredOrders } from '@/lib/order-state'
+import { settleUnverified } from '@/lib/payments'
+import { AttentionNote } from '@/components/admin/AttentionNote'
 import { PaymentReview } from '@/components/admin/PaymentReview'
 import { StatusControl } from '@/components/admin/StatusControl'
 import { DigitalGrantForm } from '@/components/admin/DigitalGrantForm'
@@ -19,6 +21,12 @@ export default async function AdminOrderDetail({
   await requireAdmin()
   const { orderNumber } = await params
 
+  // Settle what time or the gateway has decided since, then show the result.
+  const found = await db.order.findUnique({ where: { orderNumber }, select: { id: true } })
+  if (!found) notFound()
+  await settleUnverified({ orderId: found.id })
+  await releaseExpiredOrders()
+
   const order = await db.order.findUnique({
     where: { orderNumber },
     include: {
@@ -30,8 +38,9 @@ export default async function AdminOrderDetail({
   })
   if (!order) notFound()
 
-  const nextStatuses = await allowedNextStatuses(order.status)
-  const payment = order.payments[0]
+  const nextStatuses = [...allowedNextStatuses(order.status)]
+  const receipt = order.payments.find((payment) => payment.provider === 'CARD_TO_CARD')
+  const gateway = order.payments.filter((payment) => payment.provider === 'ZARINPAL')
   const address = order.addressSnapshot as Record<string, string> | null
 
   /*
@@ -63,17 +72,36 @@ export default async function AdminOrderDetail({
         <p className="text-sm text-gold">{statusLabelFa(order.status)}</p>
       </div>
 
+      {order.attentionNote && <AttentionNote orderId={order.id} note={order.attentionNote} />}
+
       <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_0.8fr]">
         <div className="space-y-10">
-          {payment && payment.provider === 'CARD_TO_CARD' && (
+          {gateway.length > 0 && (
+            <section aria-labelledby="gateway-heading" className="border border-lilac/25 p-5">
+              <h3 id="gateway-heading" className="font-display text-lg text-cream">
+                پرداخت آنلاین
+              </h3>
+              <ul className="mt-3 space-y-2 text-sm text-mauve">
+                {gateway.map((payment) => (
+                  <li key={payment.id}>
+                    {formatToman(payment.amountToman)} — {gatewayLabel(payment)}
+                    {payment.refId && ` (کد پیگیری: ${payment.refId})`}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {receipt && (
             <PaymentReview
-              paymentId={payment.id}
-              status={payment.status}
-              receiptUrl={payment.receiptUrl}
-              receiptNote={payment.receiptNote}
-              rejectionReason={payment.rejectionReason}
-              amountToman={payment.amountToman}
-              reviewerName={payment.reviewer?.name ?? null}
+              key={receipt.id}
+              paymentId={receipt.id}
+              status={receipt.status}
+              receiptUrl={receipt.receiptUrl && `/api/receipts/${receipt.id}`}
+              receiptNote={receipt.receiptNote}
+              rejectionReason={receipt.rejectionReason}
+              amountToman={receipt.amountToman}
+              reviewerName={receipt.reviewer?.name ?? null}
             />
           )}
 
@@ -212,6 +240,14 @@ export default async function AdminOrderDetail({
       </div>
     </section>
   )
+}
+
+function gatewayLabel(payment: { status: string; unverifiedSince: Date | null }) {
+  if (payment.status === 'APPROVED') return 'پرداخت شد'
+  if (payment.status === 'FAILED') return 'ناموفق'
+  return payment.unverifiedSince
+    ? 'مشتری می‌گه پرداخت کرده، ولی بانک هنوز جواب نداده'
+    : 'شروع شده، پرداخت نشده'
 }
 
 function Row({ label, value }: { label: string; value: string }) {

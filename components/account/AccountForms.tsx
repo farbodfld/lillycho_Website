@@ -12,19 +12,17 @@ import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 
 function Result({ state }: { state: AccountState }) {
-  if (state.error) {
-    return (
-      <p role="alert" className="text-2xs text-ruby">
-        {state.error}
-      </p>
-    )
-  }
-  if (state.ok) return <p className="text-2xs text-leaf">{state.ok}</p>
-  return null
+  if (!state) return null
+  if (state.ok) return <p className="text-2xs text-leaf">{state.data}</p>
+  return (
+    <p role="alert" className="text-2xs text-ruby">
+      {state.message}
+    </p>
+  )
 }
 
 export function ProfileForm({ name, phone }: { name: string; phone: string }) {
-  const [state, formAction, pending] = useActionState(updateProfileAction, {})
+  const [state, formAction, pending] = useActionState(updateProfileAction, null)
 
   return (
     <form action={formAction} className="grid max-w-md gap-5">
@@ -70,10 +68,10 @@ export function AddressForm({
   const [state, formAction, pending] = useActionState(
     async (prev: AccountState, formData: FormData) => {
       const next = await saveAddressAction(prev, formData)
-      if (next.ok) onDone?.()
+      if (next?.ok) onDone?.()
       return next
     },
-    {},
+    null,
   )
 
   return (
@@ -128,8 +126,8 @@ export function AddressForm({
 /** One saved address: shown, and editable in place. */
 export function AddressCard({ address }: { address: AddressView }) {
   const [editing, setEditing] = useState(false)
-  const [defaultState, defaultAction, settingDefault] = useActionState(setDefaultAddressAction, {})
-  const [deleteState, deleteAction, deleting] = useActionState(deleteAddressAction, {})
+  const [defaultState, defaultAction, settingDefault] = useActionState(setDefaultAddressAction, null)
+  const [deleteState, deleteAction, deleting] = useActionState(deleteAddressAction, null)
 
   if (editing) {
     return (
@@ -189,7 +187,7 @@ export function AddressCard({ address }: { address: AddressView }) {
             حذف
           </button>
         </form>
-        <Result state={defaultState.error ? defaultState : deleteState} />
+        <Result state={defaultState?.ok === false ? defaultState : deleteState} />
       </div>
     </div>
   )

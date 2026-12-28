@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 export default async function AdminDashboard() {
   await requireAdmin()
 
-  const [products, activeProducts, outOfStock, orders, pendingReview, customOrders, revenue] =
+  const [products, activeProducts, outOfStock, orders, pendingReview, customOrders, revenue, attention] =
     await Promise.all([
       db.product.count(),
       db.product.count({ where: { isActive: true } }),
@@ -21,12 +21,14 @@ export default async function AdminDashboard() {
         _sum: { totalToman: true },
         where: { status: { in: ['PAID', 'PREPARING', 'SHIPPED', 'DELIVERED'] } },
       }),
+      db.order.count({ where: { attentionNote: { not: null } } }),
     ])
 
   const cards = [
     { labelFa: 'محصول فعال', value: `${formatNumber(activeProducts)} از ${formatNumber(products)}`, href: '/admin/products' },
     { labelFa: 'واریانت ناموجود', value: formatNumber(outOfStock), href: '/admin/products' },
     { labelFa: 'سفارش', value: formatNumber(orders), href: '/admin/orders' },
+    { labelFa: 'سفارش نیازمند پیگیری', value: formatNumber(attention), href: '/admin/orders?status=attention', urgent: attention > 0 },
     { labelFa: 'رسید در انتظار بررسی', value: formatNumber(pendingReview), href: '/admin/orders?status=PAYMENT_REVIEW', urgent: pendingReview > 0 },
     { labelFa: 'سفارش اختصاصی جدید', value: formatNumber(customOrders), href: '/admin/custom-orders', urgent: customOrders > 0 },
     { labelFa: 'فروش تأییدشده', value: formatToman(revenue._sum.totalToman ?? 0), href: '/admin/orders' },

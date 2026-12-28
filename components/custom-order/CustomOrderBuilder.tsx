@@ -130,11 +130,11 @@ export function CustomOrderBuilder() {
         instagram: draft.instagram,
       })
 
-      if (result.error) {
-        setErrors({ phone: result.error })
+      if (!result.ok) {
+        setErrors({ phone: result.message })
         return
       }
-      setSent({ summary, reference: result.reference ?? '' })
+      setSent({ summary, reference: result.data.reference })
     } catch {
       // A failure to record it must not cost the customer their message.
       setSent({ summary, reference: '' })

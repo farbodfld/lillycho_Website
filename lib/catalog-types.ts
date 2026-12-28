@@ -49,6 +49,22 @@ export interface Variant {
 }
 
 /**
+ * What is known about a product, as fields.
+ *
+ * `null` and an empty list mean **unknown**. `allergensFa: null` is "nobody has
+ * told us", never "contains no allergens", and must not be shown as if it were.
+ */
+export interface ProductFacts {
+  occasionsFa: string[]
+  tasteFa: string | null
+  typeFa: string | null
+  weightGrams: number | null
+  ingredientsFa: string | null
+  allergensFa: string | null
+  storageFa: string | null
+}
+
+/**
  * A product as the storefront renders it.
  *
  * `priceToman` / `priceMaxToman` / `inStock` are **derived** from the variants

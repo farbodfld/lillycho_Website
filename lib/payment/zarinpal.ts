@@ -1,5 +1,5 @@
 import 'server-only'
-import type { PaymentDriver, StartPaymentResult, VerifyPaymentResult } from './index'
+import type { VerifyPaymentResult } from './index'
 
 /**
  * ZarinPal.
@@ -15,81 +15,79 @@ import type { PaymentDriver, StartPaymentResult, VerifyPaymentResult } from './i
 
 const RIAL_PER_TOMAN = 10
 
-function endpoints() {
-  const sandbox = process.env.ZARINPAL_SANDBOX === 'true'
-  const host = sandbox ? 'https://sandbox.zarinpal.com' : 'https://payment.zarinpal.com'
-  return {
-    request: `${host}/pg/v4/payment/request.json`,
-    verify: `${host}/pg/v4/payment/verify.json`,
-    startPay: (authority: string) => `${host}/pg/StartPay/${authority}`,
-  }
+/** A buyer is waiting on the page while we ask. */
+const TIMEOUT_MS = 10_000
+
+const host = () =>
+  process.env.ZARINPAL_SANDBOX === 'true'
+    ? 'https://sandbox.zarinpal.com'
+    : 'https://payment.zarinpal.com'
+
+interface Reply {
+  data?: { code?: number; authority?: string; ref_id?: number; card_pan?: string }
+  errors?: { code?: number; message?: string }
 }
 
-export const zarinpalDriver: PaymentDriver = {
-  provider: 'ZARINPAL',
-  isManual: false,
+/** Throws on a dropped connection, a timeout, a 5xx, or a reply that is not JSON. */
+async function call(path: string, body: object): Promise<Reply> {
+  const response = await fetch(`${host()}/pg/v4/payment/${path}.json`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ merchant_id: process.env.ZARINPAL_MERCHANT_ID, ...body }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+    cache: 'no-store',
+  })
+  if (response.status >= 500) throw new Error(`ZarinPal answered ${response.status}.`)
+  return (await response.json()) as Reply
+}
 
-  async start({ orderNumber, amountToman }): Promise<StartPaymentResult> {
-    const merchantId = process.env.ZARINPAL_MERCHANT_ID
-    if (!merchantId) throw new Error('ZARINPAL_MERCHANT_ID is not set.')
+/** Opens a payment and says where to send the buyer. Throws if it cannot. */
+export async function startZarinpal(input: { orderNumber: string; amountToman: number }) {
+  if (!process.env.ZARINPAL_MERCHANT_ID) throw new Error('ZARINPAL_MERCHANT_ID is not set.')
+  const base = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
 
-    const base = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
-    const api = endpoints()
+  const { data, errors } = await call('request', {
+    amount: input.amountToman * RIAL_PER_TOMAN,
+    callback_url: `${base}/api/payment/zarinpal/callback`,
+    description: `سفارش ${input.orderNumber} — لی‌لی‌چو`,
+  })
+  if (data?.code !== 100 || !data.authority) {
+    throw new Error(errors?.message ?? 'ZarinPal did not open a payment.')
+  }
+  return { authority: data.authority, redirectUrl: `${host()}/pg/StartPay/${data.authority}` }
+}
 
-    const response = await fetch(api.request, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({
-        merchant_id: merchantId,
-        amount: amountToman * RIAL_PER_TOMAN,
-        callback_url: `${base}/api/payment/zarinpal/callback`,
-        description: `سفارش ${orderNumber} — لی‌لی‌چو`,
-      }),
+export async function verifyZarinpal(input: {
+  authority: string
+  amountToman: number
+}): Promise<VerifyPaymentResult> {
+  // Without credentials nobody has said no; the payment stays open.
+  if (!process.env.ZARINPAL_MERCHANT_ID) return { status: 'unreachable' }
+
+  let reply: Reply
+  try {
+    reply = await call('verify', {
+      amount: input.amountToman * RIAL_PER_TOMAN,
+      authority: input.authority,
     })
+  } catch (cause) {
+    console.error('[zarinpal] verify did not get through', cause)
+    return { status: 'unreachable' }
+  }
 
-    const body = (await response.json()) as {
-      data?: { code?: number; authority?: string }
-      errors?: { message?: string }
+  // 100 = verified now. 101 = already verified, which happens when the buyer
+  // reloads the callback; both mean the money is there.
+  const { data, errors } = reply
+  if (data?.code === 100 || data?.code === 101) {
+    return {
+      status: 'paid',
+      refId: data.ref_id ? String(data.ref_id) : undefined,
+      cardPan: data.card_pan,
     }
-
-    const authority = body.data?.authority
-    if (body.data?.code !== 100 || !authority) {
-      throw new Error(body.errors?.message ?? 'درگاه پرداخت پاسخ نداد.')
-    }
-
-    return { status: 'PENDING', authority, redirectUrl: api.startPay(authority) }
-  },
-
-  async verify({ authority, amountToman }): Promise<VerifyPaymentResult> {
-    const merchantId = process.env.ZARINPAL_MERCHANT_ID
-    if (!merchantId) return { ok: false, message: 'درگاه پرداخت پیکربندی نشده.' }
-
-    const response = await fetch(endpoints().verify, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({
-        merchant_id: merchantId,
-        amount: amountToman * RIAL_PER_TOMAN,
-        authority,
-      }),
-    })
-
-    const body = (await response.json()) as {
-      data?: { code?: number; ref_id?: number; card_pan?: string }
-      errors?: { message?: string }
-    }
-
-    // 100 = verified now. 101 = already verified, which happens when the buyer
-    // reloads the callback; both mean the money is there.
-    const code = body.data?.code
-    if (code === 100 || code === 101) {
-      return {
-        ok: true,
-        refId: body.data?.ref_id ? String(body.data.ref_id) : undefined,
-        cardPan: body.data?.card_pan,
-      }
-    }
-
-    return { ok: false, message: body.errors?.message ?? 'پرداخت تأیید نشد.' }
-  },
+  }
+  // Only a numbered error is an answer about this payment.
+  if (typeof errors?.code === 'number') {
+    return { status: 'refused', message: errors.message ?? 'پرداخت تأیید نشد.' }
+  }
+  return { status: 'unreachable' }
 }

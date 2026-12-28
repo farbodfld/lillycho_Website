@@ -1,27 +1,36 @@
+import { timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
-import { db } from '@/lib/db'
+import { releaseExpiredOrders } from '@/lib/order-state'
+import { settleUnverified } from '@/lib/payments'
+import { forgetOldLimits } from '@/lib/rate-limit'
 
 /**
- * Keeps the Supabase project awake.
+ * The once-a-day job, scheduled in vercel.json. Vercel's Hobby plan allows one
+ * run a day, so nothing depends on it: it only tidies up what no visitor or
+ * admin happened to trigger.
  *
- * A free Supabase project pauses after seven days without database activity and
- * does not come back until somebody restores it by hand from the dashboard —
- * which would mean the demo is dead every time the brand opens it. One query a
- * day, scheduled in vercel.json, is enough to stop that ever happening.
- *
- * Vercel's Hobby plan allows one cron run per day, which is all this needs.
+ * Running at all also keeps the Supabase project awake: a free one pauses after
+ * seven days without database activity.
  */
 export const dynamic = 'force-dynamic'
 
-export async function GET(request: Request) {
+function allowed(request: Request) {
   // Vercel sends `Authorization: Bearer $CRON_SECRET` on scheduled runs. In
   // production a missing secret closes the route rather than opening it.
   const secret = process.env.CRON_SECRET
-  const open = !secret && process.env.NODE_ENV !== 'production'
-  if (!open && request.headers.get('authorization') !== `Bearer ${secret}`) {
-    return NextResponse.json({ ok: false }, { status: 401 })
-  }
+  if (!secret) return process.env.NODE_ENV !== 'production'
+  const given = Buffer.from(request.headers.get('authorization') ?? '')
+  const expected = Buffer.from(`Bearer ${secret}`)
+  return given.length === expected.length && timingSafeEqual(given, expected)
+}
 
-  const products = await db.product.count()
-  return NextResponse.json({ ok: true, products, at: new Date().toISOString() })
+export async function GET(request: Request) {
+  if (!allowed(request)) return NextResponse.json({ ok: false }, { status: 401 })
+
+  // First ask about payments: an order that turns out to be paid must not be
+  // cancelled a moment earlier.
+  const asked = await settleUnverified({ take: 50 })
+  const released = await releaseExpiredOrders({ take: 100 })
+  await forgetOldLimits()
+  return NextResponse.json({ ok: true, asked, released, at: new Date().toISOString() })
 }

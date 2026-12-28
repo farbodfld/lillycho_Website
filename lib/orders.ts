@@ -2,6 +2,9 @@ import 'server-only'
 import { randomBytes } from 'node:crypto'
 import { Prisma, type CouponType } from '@prisma/client'
 import { db } from '@/lib/db'
+import { toPersianDigits } from '@/lib/format'
+import { CARD_HOLD, GATEWAY_HOLD, inFuture } from '@/lib/order-state'
+import { activeProvider } from '@/lib/payment'
 
 /**
  * Turning a cart into an order.
@@ -15,11 +18,20 @@ import { db } from '@/lib/db'
  *     in the WHERE clause — and the transaction aborts if the row count is not
  *     what we expected. Two people buying the last box at the same moment means
  *     one of them gets told it sold out, not that stock goes to -1.
- *   * The coupon is re-validated and its use count incremented in the same
- *     transaction, so a single-use code cannot be spent twice.
+ *   * The coupon is re-validated in the same transaction and its use taken with
+ *     a conditional update too, so a single-use code cannot be spent twice.
+ *   * The payment row is created in the same transaction. Whatever happens at
+ *     the gateway afterwards, an order never exists without one.
  */
 
 export class CheckoutError extends Error {}
+/** There is less on the shelf than the cart asks for. */
+export class StockError extends CheckoutError {}
+/** Digital items are delivered into an account, so they need one. */
+export class SignInRequiredError extends CheckoutError {}
+
+export const DIGITAL_NEEDS_ACCOUNT =
+  'دسترسی دوره به حساب کاربری وصل می‌شه. اول وارد حسابت شو، بعد سفارش رو ثبت کن.'
 
 export interface CheckoutInput {
   cartId: string
@@ -111,8 +123,9 @@ type UsableCoupon = { id: string; type: CouponType; value: number }
 async function findUsableCoupon(
   code: string,
   subtotal: number,
+  client: Prisma.TransactionClient = db,
 ): Promise<UsableCoupon | { error: string }> {
-  const coupon = await db.coupon.findUnique({ where: { code: code.trim().toUpperCase() } })
+  const coupon = await client.coupon.findUnique({ where: { code: code.trim().toUpperCase() } })
   if (!coupon || !coupon.isActive) return { error: 'این کد تخفیف معتبر نیست.' }
 
   const now = new Date()
@@ -131,8 +144,13 @@ async function findUsableCoupon(
 export async function createOrder(input: CheckoutInput) {
   return db.$transaction(
     async (tx) => {
+      // Locks the cart: a double click queues here and then finds it empty.
+      await tx.cart.update({ where: { id: input.cartId }, data: { updatedAt: new Date() } })
+
       const items = await tx.cartItem.findMany({
         where: { cartId: input.cartId },
+        // Stock is taken in one order everywhere, so two orders cannot deadlock.
+        orderBy: { variantId: 'asc' },
         include: {
           variant: {
             include: { product: { include: { images: { orderBy: { sortOrder: 'asc' }, take: 1 } } } },
@@ -149,8 +167,10 @@ export async function createOrder(input: CheckoutInput) {
           throw new CheckoutError(`«${variant.product.nameFa}» دیگه در دسترس نیست.`)
         }
         if (variant.stock < item.quantity) {
-          throw new CheckoutError(
-            `از «${variant.product.nameFa}» فقط ${variant.stock} تا موجوده.`,
+          throw new StockError(
+            variant.stock > 0
+              ? `از «${variant.product.nameFa}» فقط ${toPersianDigits(variant.stock)} تا موجوده. سبدت به‌روز شد؛ اگه همین تعداد خوبه دوباره ثبت کن.`
+              : `«${variant.product.nameFa}» تموم شده. از سبد حذفش کن تا بقیه ثبت بشه.`,
           )
         }
         return {
@@ -164,13 +184,17 @@ export async function createOrder(input: CheckoutInput) {
       const subtotalToman = lines.reduce((sum, l) => sum + l.lineTotalToman, 0)
       const allDigital = lines.every((l) => l.variant.product.isDigital)
 
+      if (!input.userId && lines.some((l) => l.variant.product.isDigital)) {
+        throw new SignInRequiredError(DIGITAL_NEEDS_ACCOUNT)
+      }
+
       // --- Coupon ------------------------------------------------------------
       let discountToman = 0
       let couponId: string | null = null
       let couponCode: string | null = null
 
       if (input.couponCode) {
-        const coupon = await findUsableCoupon(input.couponCode, subtotalToman)
+        const coupon = await findUsableCoupon(input.couponCode, subtotalToman, tx)
         if ('error' in coupon) throw new CheckoutError(coupon.error)
         discountToman = discountFor(coupon.type, coupon.value, subtotalToman)
         couponId = coupon.id
@@ -204,21 +228,33 @@ export async function createOrder(input: CheckoutInput) {
           data: { stock: { decrement: line.quantity } },
         })
         if (taken.count !== 1) {
-          throw new CheckoutError(
+          throw new StockError(
             `«${line.variant.product.nameFa}» همین الان تموم شد. سبدت رو دوباره نگاه کن.`,
           )
         }
       }
 
       if (couponId) {
-        await tx.coupon.update({ where: { id: couponId }, data: { usedCount: { increment: 1 } } })
+        const used = await tx.coupon.updateMany({
+          where: {
+            id: couponId,
+            isActive: true,
+            OR: [{ maxUses: null }, { usedCount: { lt: db.coupon.fields.maxUses } }],
+          },
+          data: { usedCount: { increment: 1 } },
+        })
+        if (used.count !== 1) throw new CheckoutError('ظرفیت این کد تموم شده.')
       }
 
       // --- The order ---------------------------------------------------------
+      const provider = activeProvider()
       const order = await tx.order.create({
         data: {
           orderNumber: orderNumber(),
           status: 'PENDING_PAYMENT',
+          accessToken: randomBytes(24).toString('base64url'),
+          expiresAt: inFuture(provider === 'ZARINPAL' ? GATEWAY_HOLD : CARD_HOLD),
+          payments: { create: { provider, status: 'PENDING', amountToman: totalToman } },
           userId: input.userId ?? null,
           customerName: input.customerName,
           customerPhone: input.customerPhone,
@@ -247,7 +283,7 @@ export async function createOrder(input: CheckoutInput) {
             })),
           },
         },
-        include: { items: true },
+        include: { items: true, payments: true },
       })
 
       // The cart has become an order; emptying it here means a refresh of the
@@ -257,6 +293,6 @@ export async function createOrder(input: CheckoutInput) {
       return order
     },
     // Supabase's pooler plus a cold start can make the default 5s too tight.
-    { timeout: 20_000, isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+    { timeout: 20_000, maxWait: 10_000, isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
   )
 }

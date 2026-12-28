@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { db } from '@/lib/db'
-import { zarinpalDriver } from '@/lib/payment/zarinpal'
-import { notifyOrderStatus } from '@/lib/notify'
+import { orderPath } from '@/lib/order-access'
+import { settleGatewayPayment } from '@/lib/payments'
 
 /**
  * Where ZarinPal sends the buyer back: `?Authority=…&Status=OK|NOK`.
@@ -11,66 +11,35 @@ import { notifyOrderStatus } from '@/lib/notify'
  * *we* stored, so a tampered amount or authority fails at the gateway.
  *
  * Idempotent: reloading this URL after success finds the payment already
- * approved and just shows the order. The approval itself is a conditional
- * update on `status = PENDING`, so two concurrent callbacks cannot both mark
- * the order paid.
+ * approved and just shows the order.
  */
 export async function GET(request: NextRequest) {
   const authority = request.nextUrl.searchParams.get('Authority') ?? ''
-  const status = request.nextUrl.searchParams.get('Status')
   const home = new URL('/', request.url)
-
   if (!authority) return NextResponse.redirect(home)
 
   const payment = await db.payment.findUnique({
     where: { authority },
-    include: { order: { select: { id: true, orderNumber: true } } },
+    include: { order: { select: { orderNumber: true, accessToken: true } } },
   })
   if (!payment || payment.provider !== 'ZARINPAL') return NextResponse.redirect(home)
 
-  const orderUrl = (result?: 'failed') =>
-    new URL(`/order/${payment.order.orderNumber}${result ? `?payment=${result}` : ''}`, request.url)
+  const show = (result?: 'failed' | 'unverified') =>
+    NextResponse.redirect(new URL(orderPath(payment.order, result), request.url))
 
-  if (payment.status === 'APPROVED') return NextResponse.redirect(orderUrl())
-  if (payment.status !== 'PENDING') return NextResponse.redirect(orderUrl('failed'))
+  if (payment.status === 'APPROVED') return show()
 
-  if (status !== 'OK') {
+  if (request.nextUrl.searchParams.get('Status') !== 'OK') {
     await db.payment.updateMany({
-      where: { id: payment.id, status: 'PENDING' },
+      where: { id: payment.id, status: 'PENDING', unverifiedSince: null },
       data: { status: 'FAILED' },
     })
-    return NextResponse.redirect(orderUrl('failed'))
+    return show('failed')
   }
 
-  // Verify with ZarinPal even if the active driver has since been switched,
-  // because this payment was started there.
-  const verified = await zarinpalDriver.verify({ authority, amountToman: payment.amountToman })
-
-  if (!verified.ok) {
-    await db.payment.updateMany({
-      where: { id: payment.id, status: 'PENDING' },
-      data: { status: 'FAILED', rejectionReason: verified.message ?? null },
-    })
-    return NextResponse.redirect(orderUrl('failed'))
-  }
-
-  const approved = await db.$transaction(async (tx) => {
-    const { count } = await tx.payment.updateMany({
-      where: { id: payment.id, status: 'PENDING' },
-      data: {
-        status: 'APPROVED',
-        refId: verified.refId ?? null,
-        cardPan: verified.cardPan ?? null,
-      },
-    })
-    if (count === 0) return false
-    await tx.order.updateMany({
-      where: { id: payment.order.id, status: { in: ['PENDING_PAYMENT', 'PAYMENT_REVIEW'] } },
-      data: { status: 'PAID', paidAt: new Date() },
-    })
-    return true
-  })
-
-  if (approved) await notifyOrderStatus(payment.order.id)
-  return NextResponse.redirect(orderUrl())
+  // Ask even about one marked failed: "failed" may be an old mistake of ours,
+  // and only the gateway knows whether the money is there.
+  const result = await settleGatewayPayment(payment)
+  if (result === 'paid') return show()
+  return show(result === 'refused' ? 'failed' : 'unverified')
 }

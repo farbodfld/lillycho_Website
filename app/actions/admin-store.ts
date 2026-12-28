@@ -3,7 +3,9 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { db } from '@/lib/db'
+import { audit } from '@/lib/audit'
 import { requireAdmin } from '@/lib/auth/dal'
+import { toLatinDigits } from '@/lib/validation'
 import type { AdminActionState } from '@/app/actions/admin-products'
 
 /**
@@ -13,10 +15,6 @@ import type { AdminActionState } from '@/app/actions/admin-products'
  * Every action starts with `requireAdmin()`. Server Actions are reachable by a
  * direct POST, so a form only appearing inside /admin is not authorization.
  */
-
-const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹'
-const toLatinDigits = (value: string) =>
-  value.replace(/[۰-۹]/g, (d) => String(PERSIAN_DIGITS.indexOf(d)))
 
 /** Form text → integer or undefined, tolerating Persian digits and separators. */
 const optionalInt = z.preprocess((value) => {
@@ -72,7 +70,7 @@ export async function saveCouponAction(
   _prev: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
-  await requireAdmin()
+  const admin = await requireAdmin()
 
   const parsed = CouponInput.safeParse({
     id: field(formData, 'id') || undefined,
@@ -99,8 +97,16 @@ export async function saveCouponAction(
   const clash = await db.coupon.findUnique({ where: { code: values.code } })
   if (clash && clash.id !== id) return { error: 'این کد قبلاً ساخته شده.' }
 
-  if (id) await db.coupon.update({ where: { id }, data: values })
-  else await db.coupon.create({ data: values })
+  const saved = id
+    ? await db.coupon.update({ where: { id }, data: values })
+    : await db.coupon.create({ data: values })
+  await audit(admin, 'coupon.save', saved.id, {
+    code: saved.code,
+    type: saved.type,
+    value: saved.value,
+    maxUses: saved.maxUses,
+    isActive: saved.isActive,
+  })
 
   revalidatePath('/admin/coupons')
   return { ok: id ? 'ذخیره شد.' : `کد ${values.code} ساخته شد.` }
@@ -110,7 +116,7 @@ export async function deleteCouponAction(
   _prev: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
-  await requireAdmin()
+  const admin = await requireAdmin()
   const id = field(formData, 'id')
   if (!id) return { error: 'ورودی نامعتبره.' }
 
@@ -119,11 +125,13 @@ export async function deleteCouponAction(
   const used = await db.order.count({ where: { couponId: id } })
   if (used > 0) {
     await db.coupon.update({ where: { id }, data: { isActive: false } })
+    await audit(admin, 'coupon.save', id, { isActive: false })
     revalidatePath('/admin/coupons')
     return { ok: 'این کد توی سفارش‌ها استفاده شده، پس به‌جای حذف غیرفعال شد.' }
   }
 
-  await db.coupon.delete({ where: { id } })
+  const deleted = await db.coupon.delete({ where: { id } })
+  await audit(admin, 'coupon.delete', id, { code: deleted.code })
   revalidatePath('/admin/coupons')
   return { ok: 'حذف شد.' }
 }
@@ -150,7 +158,7 @@ export async function saveShippingMethodAction(
   _prev: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
-  await requireAdmin()
+  const admin = await requireAdmin()
 
   const parsed = ShippingInput.safeParse({
     id: field(formData, 'id') || undefined,
@@ -173,8 +181,15 @@ export async function saveShippingMethodAction(
     sortOrder: data.sortOrder ?? 0,
   }
 
-  if (id) await db.shippingMethod.update({ where: { id }, data: values })
-  else await db.shippingMethod.create({ data: values })
+  const saved = id
+    ? await db.shippingMethod.update({ where: { id }, data: values })
+    : await db.shippingMethod.create({ data: values })
+  await audit(admin, 'shipping.save', saved.id, {
+    nameFa: saved.nameFa,
+    costToman: saved.costToman,
+    freeOverToman: saved.freeOverToman,
+    isActive: saved.isActive,
+  })
 
   revalidatePath('/admin/shipping')
   revalidatePath('/checkout')
@@ -201,7 +216,7 @@ export async function saveBankCardAction(
   _prev: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
-  await requireAdmin()
+  const admin = await requireAdmin()
 
   const parsed = BankCardInput.safeParse({
     cardNumber: field(formData, 'cardNumber') ?? '',
@@ -215,6 +230,11 @@ export async function saveBankCardAction(
     where: { key: 'payment.card_to_card' },
     update: { value: parsed.data },
     create: { key: 'payment.card_to_card', value: parsed.data },
+  })
+  // Where customers send money: worth knowing who changed it, and to what.
+  await audit(admin, 'bank-card.save', 'payment.card_to_card', {
+    lastFour: parsed.data.cardNumber.slice(-4),
+    cardHolder: parsed.data.cardHolder,
   })
 
   revalidatePath('/admin/settings')

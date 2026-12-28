@@ -6,6 +6,9 @@ import { ProductImage } from '@/components/ProductImage'
 import { ButtonLink } from '@/components/ui/Button'
 import { contact } from '@/data/site'
 
+/** Actions refresh this page when stock or prices change; this is the safety net. */
+export const revalidate = 300
+
 export const metadata: Metadata = {
   title: 'دوره آنلاین کریستال خوراکی',
   description: 'از اصول اولیه تا قیمت‌گذاری و راه‌اندازی کسب‌وکار خودت با کریستال خوراکی.',

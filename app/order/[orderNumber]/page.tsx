@@ -5,40 +5,71 @@ import { getSession, getStaff } from '@/lib/auth/dal'
 import { formatToman, toPersianDigits } from '@/lib/format'
 import { statusLabelFa } from '@/lib/order-status'
 import { handoffLinks } from '@/lib/order'
+import { mayOpenOrder } from '@/lib/order-access'
+import { activeDriverName } from '@/lib/payment'
+import { settleUnverified } from '@/lib/payments'
 import { OrderTimeline } from '@/components/order/OrderTimeline'
 import { ReceiptUpload } from '@/components/order/ReceiptUpload'
+import { RetryPayment } from '@/components/order/RetryPayment'
 
-export const metadata: Metadata = { title: 'سفارش', robots: { index: false, follow: false } }
+export const metadata: Metadata = {
+  title: 'سفارش',
+  robots: { index: false, follow: false },
+  // The address of this page is a secret; no link on it may pass it on.
+  referrer: 'no-referrer',
+}
 export const dynamic = 'force-dynamic'
+
+/** Read on a server in another country, so the time zone has to be named. */
+const deadline = (date: Date) =>
+  new Intl.DateTimeFormat('fa-IR', {
+    timeZone: 'Asia/Tehran',
+    weekday: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
 
 export default async function OrderPage({
   params,
   searchParams,
 }: {
   params: Promise<{ orderNumber: string }>
-  searchParams: Promise<{ payment?: string }>
+  searchParams: Promise<{ payment?: string | string[]; key?: string | string[] }>
 }) {
   const { orderNumber } = await params
-  const { payment: paymentResult } = await searchParams
+  const { payment: paymentResult, key } = await searchParams
+  const session = await getSession()
 
-  const order = await db.order.findUnique({
-    where: { orderNumber },
-    include: { items: true, payments: { orderBy: { createdAt: 'desc' } } },
-  })
+  const readOrder = () =>
+    db.order.findUnique({
+      where: { orderNumber },
+      include: { items: true, payments: { orderBy: { createdAt: 'desc' } } },
+    })
+  let order = await readOrder()
   if (!order) notFound()
 
-  /*
-    A guest checkout has no account to tie the order to, so the order number is
-    the key: six characters from a 32-letter alphabet, about a billion
-    combinations, and nothing behind it but the order itself. An order that
-    *does* belong to an account is additionally restricted to that account.
-  */
-  const session = await getSession()
-  const isOwner = order.userId && session?.user?.id === order.userId
-  if (order.userId && !isOwner && !(await getStaff())) notFound()
+  // The owner, the holder of the secret link, or staff. For anyone else there
+  // is no such order: the number alone must not even confirm that it exists.
+  const mayOpen = mayOpenOrder(order, {
+    userId: session?.user?.id,
+    key: typeof key === 'string' ? key : null,
+  })
+  if (!mayOpen && !(await getStaff())) notFound()
 
-  const payment = order.payments[0]
-  const awaitingReceipt = order.status === 'PENDING_PAYMENT' || order.status === 'PAYMENT_REVIEW'
+  // The gateway did not answer last time. Ask again before showing anything.
+  if (order.payments.some((p) => p.unverifiedSince)) {
+    await settleUnverified({ orderId: order.id })
+    order = await readOrder()
+    if (!order) notFound()
+  }
+
+  const unverified = order.payments.some((p) => p.unverifiedSince)
+  const receipt = order.payments.find((p) => p.provider === 'CARD_TO_CARD')
+  const underReview = receipt?.status === 'AWAITING_REVIEW' && Boolean(receipt.receiptUrl)
+  const unpaid = order.status === 'PENDING_PAYMENT'
+  const awaitingReceipt = unpaid || order.status === 'PAYMENT_REVIEW'
+  const closedUnpaid = order.status === 'CANCELLED' && !order.paidAt
+  const online = unpaid && !unverified && activeDriverName() === 'zarinpal'
 
   const bank = await db.setting.findUnique({ where: { key: 'payment.card_to_card' } })
   const card = (bank?.value ?? {}) as {
@@ -66,7 +97,9 @@ export default async function OrderPage({
   return (
     <div className="px-6 pt-16 pb-24 sm:px-10">
       <div className="mx-auto max-w-3xl">
-        <p className="text-sm text-gold">سفارش ثبت شد 💜</p>
+        <p className="text-sm text-gold">
+          {order.status === 'CANCELLED' ? 'این سفارش لغو شده' : 'سفارش ثبت شد 💜'}
+        </p>
         <h1 className="font-display mt-2 text-3xl text-cream md:text-4xl">
           شماره سفارش: <span dir="ltr">{order.orderNumber}</span>
         </h1>
@@ -74,11 +107,49 @@ export default async function OrderPage({
           وضعیت: <span className="text-cream">{statusLabelFa(order.status)}</span>
         </p>
 
-        {paymentResult === 'failed' && order.status === 'PENDING_PAYMENT' && (
+        {paymentResult === 'not-started' && unpaid && !unverified && (
+          <p role="alert" className="mt-6 border-s-2 border-gold ps-4 text-sm leading-loose text-mauve">
+            سفارشت ثبت و محفوظه، ولی درگاه بانکی باز نشد و پرداخت هنوز شروع نشده. پولی از حسابت کم
+            نشده. می‌تونی دوباره امتحان کنی یا کارت به کارت کنی و رسید رو همین پایین بفرستی.
+          </p>
+        )}
+
+        {unverified && (
+          <p role="alert" className="mt-6 border-s-2 border-gold ps-4 text-sm leading-loose text-mauve">
+            بانک هنوز نتیجه‌ی پرداختت رو به ما نگفته. اگه پول از حسابت کم شده، دوباره پرداخت نکن؛
+            سفارشت محفوظه و خودمون دوباره می‌پرسیم. چند دقیقه دیگه همین صفحه رو تازه کن.
+          </p>
+        )}
+
+        {paymentResult === 'failed' && unpaid && !unverified && (
           <p role="alert" className="mt-6 border-s-2 border-ruby ps-4 text-sm leading-loose text-mauve">
             پرداخت آنلاین انجام نشد و پولی از حسابت کم نشده (اگه کم شده باشه، بانک تا ۷۲ ساعت
-            برمی‌گردونه). می‌تونی کارت به کارت کنی و رسید رو همین پایین آپلود کنی.
+            برمی‌گردونه). می‌تونی دوباره امتحان کنی، یا کارت به کارت کنی و رسید رو همین پایین آپلود کنی.
           </p>
+        )}
+
+        {unpaid && order.expiresAt && (
+          <p className="mt-6 text-sm leading-loose text-mauve">
+            این سفارش تا{' '}
+            <time dateTime={order.expiresAt.toISOString()} className="text-cream">
+              {deadline(order.expiresAt)}
+            </time>{' '}
+            برات کنار گذاشته می‌شه. اگه تا اون موقع پرداخت نشه، خودبه‌خود لغو می‌شه.
+          </p>
+        )}
+
+        {closedUnpaid && (
+          <p className="mt-6 border-s-2 border-ruby ps-4 text-sm leading-loose text-mauve">
+            {order.expiredAt
+              ? 'پرداخت این سفارش تا مهلتش انجام نشد و سفارش لغو شد. می‌تونی دوباره سفارش بدی.'
+              : 'این سفارش قبل از پرداخت لغو شد.'}{' '}
+            {underReview
+              ? 'رسیدی که فرستادی رسیده؛ بررسیش می‌کنیم و باهات تماس می‌گیریم.'
+              : 'اگه پولش رو کارت به کارت کرده بودی، رسیدش رو همین‌جا بفرست تا پیگیری کنیم.'}
+          </p>
+        )}
+        {closedUnpaid && !underReview && (
+          <ReceiptUpload orderNumber={order.orderNumber} accessKey={order.accessToken} />
         )}
 
         <OrderTimeline status={order.status} />
@@ -88,6 +159,16 @@ export default async function OrderPage({
             <h2 id="pay-heading" className="font-display text-xl text-cream">
               پرداخت
             </h2>
+
+            {online && (
+              <>
+                <p className="mt-4 text-sm leading-loose text-mauve">پرداخت آنلاین با درگاه بانکی:</p>
+                <RetryPayment orderNumber={order.orderNumber} accessKey={order.accessToken} />
+                <p className="mt-8 border-t border-lilac/15 pt-6 text-sm text-mauve">
+                  یا کارت به کارت کن و رسیدش رو بفرست:
+                </p>
+              </>
+            )}
 
             {card.cardNumber ? (
               <dl className="mt-5 space-y-2 text-sm">
@@ -124,18 +205,18 @@ export default async function OrderPage({
 
             {card.noteFa && <p className="mt-4 text-2xs leading-loose text-lilac">{card.noteFa}</p>}
 
-            {payment?.rejectionReason && (
+            {receipt?.status === 'REJECTED' && (
               <p role="alert" className="mt-4 text-sm text-ruby">
-                رسید قبلی تأیید نشد: {payment.rejectionReason}
+                رسید قبلی تأیید نشد: {receipt.rejectionReason}
               </p>
             )}
 
-            {payment?.receiptUrl && !payment.rejectionReason ? (
+            {underReview ? (
               <p className="mt-6 text-sm text-leaf">
                 رسیدت دریافت شد و در حال بررسیه. به‌محض تأیید خبرت می‌کنیم.
               </p>
             ) : (
-              <ReceiptUpload orderNumber={order.orderNumber} />
+              <ReceiptUpload orderNumber={order.orderNumber} accessKey={order.accessToken} />
             )}
           </section>
         )}

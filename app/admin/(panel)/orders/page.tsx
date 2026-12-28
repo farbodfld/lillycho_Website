@@ -3,6 +3,7 @@ import type { OrderStatus } from '@prisma/client'
 import { requireAdmin } from '@/lib/auth/dal'
 import { db } from '@/lib/db'
 import { formatToman, toPersianDigits } from '@/lib/format'
+import { releaseExpiredOrders } from '@/lib/order-state'
 import { statusLabelFa } from '@/lib/order-status'
 import { cn } from '@/lib/cn'
 
@@ -10,6 +11,7 @@ export const dynamic = 'force-dynamic'
 
 const FILTERS: { value: string; labelFa: string }[] = [
   { value: 'all', labelFa: 'همه' },
+  { value: 'attention', labelFa: 'نیاز به پیگیری' },
   { value: 'PAYMENT_REVIEW', labelFa: 'در انتظار بررسی رسید' },
   { value: 'PENDING_PAYMENT', labelFa: 'در انتظار پرداخت' },
   { value: 'PAID', labelFa: 'پرداخت‌شده' },
@@ -20,6 +22,9 @@ const FILTERS: { value: string; labelFa: string }[] = [
   { value: 'REFUNDED', labelFa: 'عودت‌شده' },
 ]
 
+/** Not a status: orders with something a person has to sort out. */
+const ATTENTION = 'attention'
+
 export default async function AdminOrders({
   searchParams,
 }: {
@@ -27,17 +32,23 @@ export default async function AdminOrders({
 }) {
   await requireAdmin()
   const { status } = await searchParams
+  // The list must not show an order as waiting when its time is already up.
+  await releaseExpiredOrders()
   // Only values from the filter list reach Prisma; anything else means «همه».
   const active =
-    status && status !== 'all' && FILTERS.some((f) => f.value === status)
+    status && status !== 'all' && status !== ATTENTION && FILTERS.some((f) => f.value === status)
       ? (status as OrderStatus)
       : undefined
 
   const orders = await db.order.findMany({
-    where: active ? { status: active } : undefined,
+    where: active
+      ? { status: active }
+      : status === ATTENTION
+        ? { attentionNote: { not: null } }
+        : undefined,
     orderBy: { createdAt: 'desc' },
     take: 100,
-    include: { items: { select: { id: true } }, payments: { select: { status: true } } },
+    include: { items: { select: { id: true } } },
   })
 
   return (
@@ -109,6 +120,9 @@ export default async function AdminOrders({
                     >
                       {statusLabelFa(order.status)}
                     </span>
+                    {order.attentionNote && (
+                      <span className="block text-2xs text-ruby">نیاز به پیگیری</span>
+                    )}
                   </td>
                   <td className="py-3 text-2xs text-lilac">
                     {toPersianDigits(order.createdAt.toLocaleDateString('fa-IR'))}

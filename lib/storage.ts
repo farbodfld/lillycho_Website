@@ -1,29 +1,52 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 
 /**
  * File storage for product photos and payment receipts.
  *
- * Two drivers behind one function. Supabase Storage when it is configured,
- * the local `public/uploads` folder when it is not — so a fresh clone with no
- * cloud credentials still runs, and moving to Liara object storage later is a
- * change to this file alone.
+ * Supabase Storage when it is configured, a local folder when it is not — so a
+ * fresh clone with no cloud credentials still runs, tests never touch the
+ * bucket, and moving to Liara object storage later is a change to this file.
  *
- * Supabase Storage is used rather than Vercel Blob because the free Blob tier
- * allows roughly a thousand writes a month, and receipt uploads would eat that.
+ * Product photos are public. Receipts carry names, card numbers and balances:
+ * they go to a separate **private** bucket, the database holds only their key,
+ * and app/api/receipts/[paymentId] hands them to signed-in staff alone.
  */
 
-const BUCKET = process.env.SUPABASE_STORAGE_BUCKET ?? 'lillycho'
+const PHOTOS = process.env.SUPABASE_STORAGE_BUCKET ?? 'lillycho'
+const RECEIPTS = process.env.SUPABASE_RECEIPTS_BUCKET ?? 'lillycho-receipts'
 
-/** 5 MB. A phone photo of a bank receipt is well under this. */
-export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+const LOCAL_PHOTOS = join(process.cwd(), 'public', 'uploads')
+/** Outside public/, so the web server never serves it. */
+const LOCAL_RECEIPTS = join(process.cwd(), '.uploads')
 
-const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'application/pdf'])
+/** Vercel refuses request bodies over 4.5 MB, so this is as high as it goes. */
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 
 export class UploadError extends Error {}
+
+const TYPES = {
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  avif: 'image/avif',
+  pdf: 'application/pdf',
+} as const
+type Kind = keyof typeof TYPES
+
+/** What a file is by its first bytes. The browser's claim is not evidence. */
+export function sniff(bytes: Buffer): Kind | null {
+  const ascii = (from: number, to: number) => bytes.toString('latin1', from, to)
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'jpg'
+  if (ascii(0, 8) === '\x89PNG\r\n\x1a\n') return 'png'
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'webp'
+  if (ascii(4, 8) === 'ftyp' && ['avif', 'avis'].includes(ascii(8, 12))) return 'avif'
+  if (ascii(0, 5) === '%PDF-') return 'pdf'
+  return null
+}
 
 function supabase() {
   const url = process.env.SUPABASE_URL
@@ -34,45 +57,71 @@ function supabase() {
   return createClient(url, key, { auth: { persistSession: false } })
 }
 
-function extensionFor(type: string): string {
-  if (type === 'application/pdf') return 'pdf'
-  if (type === 'image/png') return 'png'
-  if (type === 'image/webp') return 'webp'
-  if (type === 'image/avif') return 'avif'
-  return 'jpg'
-}
-
-/**
- * Stores one file and returns the URL to serve it from.
- *
- * `folder` groups uploads — `receipts` or `products`. Names are random: the
- * original filename is attacker-controlled and a receipt called
- * `../../etc/passwd.jpg` is not a path anybody should be constructing.
- */
-export async function uploadFile(file: File, folder: 'receipts' | 'products'): Promise<string> {
+/** Names are random: the original one is chosen by whoever uploads the file. */
+async function store(file: File, bucket: string, localRoot: string, kinds: Kind[], hint: string) {
   if (file.size === 0) throw new UploadError('فایل خالیه.')
-  if (file.size > MAX_UPLOAD_BYTES) throw new UploadError('حجم فایل نباید از ۵ مگابایت بیشتر باشه.')
-  if (!ALLOWED.has(file.type)) {
-    throw new UploadError('فقط عکس (JPG، PNG، WebP) یا PDF قابل قبوله.')
-  }
+  if (file.size > MAX_UPLOAD_BYTES) throw new UploadError('حجم فایل نباید از ۴ مگابایت بیشتر باشه.')
 
-  const name = `${folder}/${randomUUID()}.${extensionFor(file.type)}`
   const bytes = Buffer.from(await file.arrayBuffer())
+  const kind = sniff(bytes)
+  if (!kind || !kinds.includes(kind)) throw new UploadError(hint)
+
+  const folder = bucket === RECEIPTS ? 'receipts' : 'products'
+  const name = `${folder}/${randomUUID()}.${kind}`
 
   const client = supabase()
   if (client) {
     const { error } = await client.storage
-      .from(BUCKET)
-      .upload(name, bytes, { contentType: file.type, upsert: false })
-    if (error) throw new UploadError(`آپلود انجام نشد: ${error.message}`)
-
-    const { data } = client.storage.from(BUCKET).getPublicUrl(name)
-    return data.publicUrl
+      .from(bucket)
+      .upload(name, bytes, { contentType: TYPES[kind], upsert: false })
+    if (error) throw new Error(`Storage refused the upload: ${error.message}`)
+  } else {
+    await mkdir(join(localRoot, folder), { recursive: true })
+    await writeFile(join(localRoot, name), bytes)
   }
+  return { name, client }
+}
 
-  // Development fallback.
-  const dir = join(process.cwd(), 'public', 'uploads', folder)
-  await mkdir(dir, { recursive: true })
-  await writeFile(join(process.cwd(), 'public', 'uploads', name), bytes)
-  return `/uploads/${name}`
+/** Stores a product photo and returns the public URL to serve it from. */
+export async function storeProductPhoto(file: File): Promise<string> {
+  const { name, client } = await store(
+    file,
+    PHOTOS,
+    LOCAL_PHOTOS,
+    ['jpg', 'png', 'webp', 'avif'],
+    'فقط عکس JPG، PNG، WebP یا AVIF قابل قبوله.',
+  )
+  return client ? client.storage.from(PHOTOS).getPublicUrl(name).data.publicUrl : `/uploads/${name}`
+}
+
+/** Stores a receipt privately and returns its key, which is not a link. */
+export async function storeReceipt(file: File): Promise<string> {
+  const { name } = await store(
+    file,
+    RECEIPTS,
+    LOCAL_RECEIPTS,
+    ['jpg', 'png', 'webp', 'avif', 'pdf'],
+    'فقط عکس (JPG، PNG، WebP) یا PDF قابل قبوله.',
+  )
+  return name
+}
+
+/** Only for the staff route, after it has checked who is asking. */
+export async function readReceipt(key: string) {
+  const match = /^receipts\/[0-9a-f-]{36}\.(jpg|png|webp|avif|pdf)$/.exec(key)
+  if (!match) return null
+  const kind = match[1] as Kind
+
+  const client = supabase()
+  let bytes: Uint8Array<ArrayBuffer>
+  if (client) {
+    const { data, error } = await client.storage.from(RECEIPTS).download(key)
+    if (error) return null
+    bytes = new Uint8Array(await data.arrayBuffer())
+  } else {
+    const local = await readFile(join(LOCAL_RECEIPTS, key)).catch(() => null)
+    if (!local) return null
+    bytes = new Uint8Array(local)
+  }
+  return { bytes, type: TYPES[kind], isPdf: kind === 'pdf' }
 }

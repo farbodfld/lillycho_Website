@@ -54,8 +54,16 @@ export function StockAlertButton({ variantId }: { variantId: string }) {
             event.preventDefault()
             setPending(true)
             setMessage({})
-            const result = await createStockAlertAction({ variantId, contact })
-            setMessage(result.error ? { error: result.error } : { ok: result.ok })
+            try {
+              const result = await createStockAlertAction({ variantId, contact })
+              setMessage(
+                result.ok
+                  ? { ok: 'ثبت شد. به‌محض موجود شدن خبرت می‌کنیم 💜' }
+                  : { error: result.message },
+              )
+            } catch {
+              setMessage({ error: 'ارتباط با سایت برقرار نشد. دوباره امتحان کن.' })
+            }
             setPending(false)
           }}
           className="max-w-sm"

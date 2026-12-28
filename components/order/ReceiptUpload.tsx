@@ -1,7 +1,7 @@
 'use client'
 
-import { useActionState } from 'react'
-import { uploadReceiptAction, type CheckoutState } from '@/app/actions/checkout'
+import { useActionState, useState } from 'react'
+import { uploadReceiptAction, type FormState } from '@/app/actions/checkout'
 import { Button } from '@/components/ui/Button'
 
 /**
@@ -12,15 +12,19 @@ import { Button } from '@/components/ui/Button'
  * to storage through a Server Action, so no upload credentials ever reach the
  * browser.
  */
-export function ReceiptUpload({ orderNumber }: { orderNumber: string }) {
-  const [state, formAction, pending] = useActionState<CheckoutState, FormData>(
-    uploadReceiptAction,
-    {},
-  )
+const MAX_BYTES = 4 * 1024 * 1024
+
+export function ReceiptUpload({ orderNumber, accessKey }: { orderNumber: string; accessKey: string }) {
+  const [state, formAction, pending] = useActionState<FormState, FormData>(uploadReceiptAction, null)
+  // The host cuts off anything larger before our code sees it, so a file that
+  // is too big has to be caught here to get an answer at all.
+  const [tooBig, setTooBig] = useState(false)
+  const error = tooBig ? 'حجم فایل نباید از ۴ مگابایت بیشتر باشه.' : state?.message
 
   return (
     <form action={formAction} className="mt-6">
       <input type="hidden" name="orderNumber" value={orderNumber} />
+      <input type="hidden" name="key" value={accessKey} />
 
       <label htmlFor="receipt" className="block text-sm text-mauve">
         تصویر رسید پرداخت
@@ -31,9 +35,10 @@ export function ReceiptUpload({ orderNumber }: { orderNumber: string }) {
         type="file"
         accept="image/jpeg,image/png,image/webp,image/avif,application/pdf"
         required
+        onChange={(event) => setTooBig((event.target.files?.[0]?.size ?? 0) > MAX_BYTES)}
         className="mt-2 block min-h-12 w-full border border-lilac/30 px-4 py-3 text-sm text-mauve file:me-4 file:min-h-9 file:border-0 file:bg-lilac/15 file:px-4 file:text-sm file:text-cream"
       />
-      <p className="mt-1.5 text-2xs text-lilac">عکس یا PDF، حداکثر ۵ مگابایت.</p>
+      <p className="mt-1.5 text-2xs text-lilac">عکس یا PDF، حداکثر ۴ مگابایت.</p>
 
       <label htmlFor="receiptNote" className="mt-5 block text-sm text-mauve">
         توضیح
@@ -45,13 +50,13 @@ export function ReceiptUpload({ orderNumber }: { orderNumber: string }) {
         placeholder="اختیاری — مثلاً چهار رقم آخر کارت"
       />
 
-      {state.error && (
+      {error && (
         <p role="alert" className="mt-3 text-2xs text-ruby">
-          {state.error}
+          {error}
         </p>
       )}
 
-      <Button type="submit" size="lg" loading={pending} className="mt-5">
+      <Button type="submit" size="lg" loading={pending} disabled={tooBig} className="mt-5">
         ارسال رسید
       </Button>
     </form>
