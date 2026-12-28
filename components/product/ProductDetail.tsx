@@ -103,7 +103,7 @@ export function ProductDetail({ product }: { product: Product }) {
         </p>
         {hasRange && (
           <p className="mt-1.5 text-2xs text-lilac">
-            قیمت نهایی بسته به اندازه و نوع، موقع هماهنگی سفارش مشخص می‌شه.
+            قیمت با اندازه و نوعی که انتخاب می‌کنی مشخص می‌شه.
           </p>
         )}
 

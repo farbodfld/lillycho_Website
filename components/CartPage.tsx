@@ -116,8 +116,7 @@ export function CartPage() {
 
             <div className="mt-8 flex flex-wrap items-end justify-between gap-6">
               <p className="max-w-sm text-2xs leading-loose text-lilac">
-                هزینه ارسال جداگانه و بعد از هماهنگی محاسبه می‌شه. هیچ پرداختی قبل از هماهنگی
-                کامل انجام نمی‌شه.
+                محصولات رو موقع ثبت سفارش پرداخت می‌کنی. هزینه ارسال جداست و بر عهده‌ی خودته.
               </p>
               <div className="text-end">
                 <p className="text-sm text-mauve">جمع کل</p>

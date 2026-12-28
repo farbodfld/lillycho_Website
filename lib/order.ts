@@ -1,52 +1,9 @@
 /**
- * Builds the Persian order summary that a customer sends to WhatsApp or
- * Telegram. This message *is* the checkout — there is no payment gateway, and
- * the brand has always taken orders in a DM. The job here is to make that
- * message complete enough that no back-and-forth is needed to start.
+ * The Persian summary of a custom order that its buyer can send to WhatsApp or
+ * Telegram, and the links that open them with a message already written.
  */
 
 import { contact } from '@/data/site'
-import { formatToman, toPersianDigits } from './format'
-import type { CartLineView } from '@/lib/cart-view'
-
-export interface Contact {
-  name: string
-  phone: string
-  instagram?: string
-}
-
-/** Cart checkout. */
-export function buildCartSummary(lines: CartLineView[], subtotalToman: number, person: Contact) {
-  const items = lines.map((line, i) => {
-    const options = Object.entries(line.options ?? {})
-      .map(([label, value]) => `${label}: ${value}`)
-      .join('، ')
-    return [
-      `${toPersianDigits(i + 1)}. ${line.productNameFa}`,
-      `   تعداد: ${toPersianDigits(line.quantity)}`,
-      options ? `   ${options}` : null,
-      `   ${formatToman(line.lineTotalToman)}`,
-    ]
-      .filter(Boolean)
-      .join('\n')
-  })
-
-  return [
-    'سلام! می‌خوام این سفارش رو ثبت کنم 💜',
-    '',
-    ...items,
-    '',
-    `جمع کل: ${formatToman(subtotalToman)}`,
-    '',
-    `نام: ${person.name}`,
-    `شماره تماس: ${person.phone}`,
-    person.instagram ? `اینستاگرام: ${person.instagram}` : null,
-    '',
-    'می‌دونم که هزینه ارسال جداست و قبل از شروع تولید هماهنگ می‌کنیم.',
-  ]
-    .filter((line) => line !== null)
-    .join('\n')
-}
 
 export interface CustomOrderDraft {
   occasion?: string

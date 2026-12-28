@@ -4,7 +4,6 @@ import { getProductBySlug } from '@/lib/catalog'
 import { formatToman } from '@/lib/format'
 import { ProductImage } from '@/components/ProductImage'
 import { ButtonLink } from '@/components/ui/Button'
-import { contact } from '@/data/site'
 
 /** Actions refresh this page when stock or prices change; this is the safety net. */
 export const revalidate = 300
@@ -47,11 +46,8 @@ export default async function CoursePage() {
               برای راه‌اندازی کسب‌وکار خودت استفاده کنی، این دوره برای توئه.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-6">
-              <ButtonLink
-                href={`${contact.whatsapp.url}?text=${encodeURIComponent('سلام! درباره دوره آنلاین کریستال خوراکی سوال داشتم 💜')}`}
-                size="lg"
-              >
-                ثبت‌نام و هماهنگی
+              <ButtonLink href={`/product/${course.slug}`} size="lg">
+                ثبت‌نام در دوره
               </ButtonLink>
               <p className="font-display text-3xl text-gold">{formatToman(course.priceToman)}</p>
             </div>

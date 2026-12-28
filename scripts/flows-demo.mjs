@@ -136,6 +136,17 @@ try {
     await panel.screenshot({ path: `${process.env.SHOTS}/messages.png` })
   }
 
+  // The two pages Google asks for, and one rule about when to pay.
+  const read = async (path) => (await (await fetch(BASE + path)).text()).replaceAll('&quot;', '"')
+  const [home, privacy, terms, faq, product, cartPage, course] = await Promise.all(
+    ['/', '/privacy', '/terms', '/faq', '/product/' + variant.slug, '/cart', '/course'].map(read),
+  )
+  check('the footer links to privacy and terms', home.includes('href="/privacy"') && home.includes('href="/terms"'))
+  check('both say this is a demo', [privacy, terms].every((html) => html.includes('این سایت فعلاً نسخه‌ی نمایشیه')))
+  check('ready products are paid at checkout, on every page that says when',
+    [terms, faq, product].every((html) => html.includes('موقع ثبت سفارش پرداخت می‌کنی')) &&
+    [home, terms, faq, product, cartPage, course].every((html) => !/قبل از هماهنگی|پرداخت آنلاین دارید/.test(html)))
+
   const responses = await Promise.all(['/', '/product/' + variant.slug, '/api/cron/daily', '/no-such-page'].map((path) => fetch(BASE + path)))
   check('every response asks search engines to stay away', responses.every((r) => (r.headers.get('x-robots-tag') ?? '').includes('noindex')))
   check('an unknown gateway address is not found', (await fetch(`${BASE}/mock-gateway/TEST-nothing`)).status === 404)

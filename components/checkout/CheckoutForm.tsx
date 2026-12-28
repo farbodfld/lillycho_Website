@@ -339,7 +339,7 @@ export function CheckoutForm({
         )}
 
         <p className="mt-3 text-2xs leading-loose text-lilac">
-          هیچ پرداختی قبل از هماهنگی کامل انجام نمی‌شه.
+          محصولات آماده همین موقع پرداخت می‌شن؛ فقط سفارش اختصاصی بعد از هماهنگیه.
         </p>
       </aside>
     </form>

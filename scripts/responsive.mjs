@@ -22,6 +22,8 @@ const ROUTES = [
   '/course',
   '/about',
   '/faq',
+  '/terms',
+  '/privacy',
   '/contact',
   '/custom-order',
   '/cart',
