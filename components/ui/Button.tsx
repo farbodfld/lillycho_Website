@@ -75,7 +75,10 @@ export function Button({
       {...props}
     >
       {loading && <Spinner />}
-      <span className={cn(loading && 'invisible')}>{children}</span>
+      {/* A flex row of its own, so an icon stays beside the words. */}
+      <span className={cn('inline-flex items-center justify-center gap-2', loading && 'invisible')}>
+        {children}
+      </span>
     </button>
   )
 }

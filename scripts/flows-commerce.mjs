@@ -183,6 +183,7 @@ try {
     [orderNumber],
   )
   check('receipt upload moves order to review', afterUpload.status === 'PAYMENT_REVIEW', afterUpload.status)
+  check('a bank transfer shows the receipt step', (await page.textContent('ol[aria-label="مراحل سفارش"]')).includes('در حال بررسی رسید'))
   check('receipt stored', Boolean(afterUpload.receiptUrl), afterUpload.receiptUrl ?? '')
 
   // --- Admin: approve -----------------------------------------------------

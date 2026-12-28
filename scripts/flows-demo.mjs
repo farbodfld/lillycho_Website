@@ -72,6 +72,10 @@ try {
     'the page fits a phone',
     await paid.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
   )
+  const badge = paid.page.getByRole('button', { name: /^سبد خرید/ }).first()
+  check('the cart badge is empty once the order is placed, without a reload',
+    await paid.page.waitForFunction(() => [...document.querySelectorAll('header [aria-label^="سبد خرید"]')].every((el) => el.getAttribute('aria-label') === 'سبد خرید'), null, { timeout: 8000 }).then(() => true, () => false),
+    await badge.getAttribute('aria-label').catch(() => 'no badge'))
   if (process.env.SHOTS) await paid.page.screenshot({ path: `${process.env.SHOTS}/gateway.png`, fullPage: true })
 
   await Promise.all([
@@ -79,6 +83,8 @@ try {
       await paid.choose('pay')
       const now = await paid.status()
       check('pay: the order is paid', now.status === 'PAID' && now.payment === 'APPROVED', JSON.stringify(now))
+      const steps = await paid.page.textContent('ol[aria-label="مراحل سفارش"]')
+      check('a gateway order has no receipt step', !steps.includes('در حال بررسی رسید') && steps.includes('پرداخت تأیید شد'), steps)
       check('every page says it is a demo', (await paid.page.textContent('body')).includes('نسخه‌ی نمایشی'))
     })(),
     (async () => {

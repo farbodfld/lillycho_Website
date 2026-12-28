@@ -6,11 +6,11 @@ import { cn } from '@/lib/cn'
  *
  * Only the happy path is drawn as a track — a cancelled or refunded order says
  * so plainly instead, because showing it as "stuck at step two" would be a lie
- * about what happened.
+ * about what happened. Looking at a receipt is a step only for a bank transfer.
  */
 const TRACK = ['PENDING_PAYMENT', 'PAYMENT_REVIEW', 'PAID', 'PREPARING', 'SHIPPED', 'DELIVERED']
 
-export function OrderTimeline({ status }: { status: string }) {
+export function OrderTimeline({ status, byTransfer }: { status: string; byTransfer: boolean }) {
   if (status === 'CANCELLED' || status === 'REFUNDED') {
     return (
       <p className="mt-6 border border-ruby/40 px-4 py-3 text-sm text-ruby">
@@ -19,11 +19,12 @@ export function OrderTimeline({ status }: { status: string }) {
     )
   }
 
-  const current = TRACK.indexOf(status)
+  const track = byTransfer ? TRACK : TRACK.filter((step) => step !== 'PAYMENT_REVIEW')
+  const current = track.indexOf(status)
 
   return (
     <ol className="mt-8 flex flex-wrap gap-x-2 gap-y-3" aria-label="مراحل سفارش">
-      {TRACK.map((step, index) => {
+      {track.map((step, index) => {
         const done = index <= current
         return (
           <li key={step} className="flex items-center gap-2">
@@ -31,7 +32,7 @@ export function OrderTimeline({ status }: { status: string }) {
             <span className={cn('text-2xs', done ? 'text-cream' : 'text-lilac')}>
               {statusLabelFa(step)}
             </span>
-            {index < TRACK.length - 1 && <span aria-hidden className="ms-1 h-px w-5 bg-lilac/25" />}
+            {index < track.length - 1 && <span aria-hidden className="ms-1 h-px w-5 bg-lilac/25" />}
           </li>
         )
       })}

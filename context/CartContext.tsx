@@ -24,6 +24,7 @@ import {
   useState,
   useTransition,
 } from 'react'
+import { usePathname } from 'next/navigation'
 import {
   addToCartAction,
   clearCartAction,
@@ -60,8 +61,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
+  // Placing an order empties the cart on the server and moves on without a page
+  // load, so the pages an order leads to have to ask again.
+  const ordered = /^\/(order|mock-gateway)\//.test(usePathname())
+
   // The cart is keyed by a cookie, so reading it on the server would force
-  // every page into dynamic rendering. It is fetched once here instead.
+  // every page into dynamic rendering. It is fetched here instead.
   useEffect(() => {
     let cancelled = false
     void getCartAction()
@@ -77,7 +82,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [ordered])
 
   /**
    * Runs a cart action and adopts whatever cart comes back. Errors are shown

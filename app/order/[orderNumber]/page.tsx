@@ -66,6 +66,9 @@ export default async function OrderPage({
 
   const unverified = order.payments.some((p) => p.unverifiedSince)
   const receipt = order.payments.find((p) => p.provider === 'CARD_TO_CARD')
+  // The payment that counted, or the latest one while none has.
+  const payment = order.payments.find((p) => p.status === 'APPROVED') ?? order.payments[0]
+  const byTransfer = order.status === 'PAYMENT_REVIEW' || payment?.provider === 'CARD_TO_CARD'
   const underReview = receipt?.status === 'AWAITING_REVIEW' && Boolean(receipt.receiptUrl)
   const unpaid = order.status === 'PENDING_PAYMENT'
   const awaitingReceipt = unpaid || order.status === 'PAYMENT_REVIEW'
@@ -153,7 +156,7 @@ export default async function OrderPage({
           <ReceiptUpload orderNumber={order.orderNumber} accessKey={order.accessToken} />
         )}
 
-        <OrderTimeline status={order.status} />
+        <OrderTimeline status={order.status} byTransfer={byTransfer} />
 
         {awaitingReceipt && (
           <section aria-labelledby="pay-heading" className="mt-12 border border-gold/40 p-6">
