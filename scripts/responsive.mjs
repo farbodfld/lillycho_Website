@@ -8,7 +8,7 @@
  */
 import { chromium } from 'playwright'
 
-const BASE = process.env.BASE_URL ?? 'http://localhost:3000'
+const BASE = process.env.BASE_URL ?? 'http://localhost:3100'
 
 const WIDTHS = [320, 390, 768, 1024, 1440, 2560]
 

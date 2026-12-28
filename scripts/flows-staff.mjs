@@ -15,18 +15,16 @@
  * Everything it creates is deleted at the end — including the setup owner, so
  * a fresh database is left fresh.
  */
-import 'dotenv/config'
 import { randomBytes, createHmac } from 'node:crypto'
-import pg from 'pg'
+import { connectTestDb } from './lib/test-db.mjs'
 import { hashPassword } from 'better-auth/crypto'
 import { chromium } from 'playwright'
 
-const BASE = process.env.BASE_URL ?? 'http://localhost:3000'
+const BASE = process.env.BASE_URL ?? 'http://localhost:3100'
 const SECRET = process.env.BETTER_AUTH_SECRET
 const RUN = randomBytes(3).toString('hex')
 
-const db = new pg.Client({ connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL })
-await db.connect()
+const db = await connectTestDb()
 const q = async (sql, params = []) => (await db.query(sql, params)).rows
 
 const failures = []

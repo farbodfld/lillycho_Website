@@ -22,7 +22,8 @@ import { categoryMeta, contact, orderPolicy } from '../data/site'
 const connectionString = process.env.DIRECT_URL ?? process.env.DATABASE_URL
 if (!connectionString) throw new Error('DIRECT_URL or DATABASE_URL must be set to seed.')
 
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString }) })
+const schema = new URL(connectionString).searchParams.get('schema') ?? 'public'
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString }, { schema }) })
 
 /** Every combination of one value per option group, in declaration order. */
 function cartesian(groups: { label: string; values: string[] }[]): Record<string, string>[] {
@@ -225,17 +226,22 @@ async function seedSettings() {
 }
 
 async function main() {
-  console.log('seeding…')
+  console.log(`seeding schema "${schema}"…`)
   await seedCategories()
 
   let variants = 0
   let imported = 0
-  for (const [index, product] of products.entries()) {
-    const created = await seedProduct(product, index)
-    if (created === null) continue
-    imported++
-    variants += created
+  // A few at a time: every query is a round trip to the database's region.
+  const queue = [...products.entries()]
+  const worker = async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const created = await seedProduct(next[1], next[0])
+      if (created === null) continue
+      imported++
+      variants += created
+    }
   }
+  await Promise.all(Array.from({ length: 8 }, worker))
   console.log(
     `  products: ${imported} imported, ${products.length - imported} already in the database (left untouched)  variants: ${variants}`,
   )

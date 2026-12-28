@@ -5,12 +5,11 @@
  *
  *   node scripts/responsive-auth.mjs    # against a running server
  */
-import 'dotenv/config'
 import { randomBytes, createHmac } from 'node:crypto'
-import pg from 'pg'
+import { connectTestDb } from './lib/test-db.mjs'
 import { chromium } from 'playwright'
-const BASE = 'http://localhost:3000'
-const db = new pg.Client({ connectionString: process.env.DIRECT_URL }); await db.connect()
+const BASE = process.env.BASE_URL ?? 'http://localhost:3100'
+const db = await connectTestDb()
 const uid = 'e2e_' + randomBytes(8).toString('hex'), token = randomBytes(24).toString('hex')
 await db.query(`insert into "user"(id,name,email,"emailVerified",role,"createdAt","updatedAt") values($1,'تست','e2e-r-' || $1 || '@lillycho.test',true,'admin',now(),now())`, [uid])
 await db.query(`insert into session(id,token,"userId","expiresAt","createdAt","updatedAt") values($1,$2,$3,now()+interval '1 hour',now(),now())`, ['e2e_' + randomBytes(8).toString('hex'), token, uid])

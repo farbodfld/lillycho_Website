@@ -17,6 +17,20 @@ import { PrismaPg } from '@prisma/adapter-pg'
  * pool per edit until the database refuses new ones.
  */
 
+/**
+ * The Postgres schema every query goes to: `?schema=` on the connection
+ * string, the same parameter the Prisma CLI reads. Absent means `public`. The
+ * test runner sets `test`. The driver adapter ignores the parameter in the URL,
+ * so it has to be handed over explicitly.
+ */
+export const dbSchema = (() => {
+  try {
+    return new URL(process.env.DATABASE_URL ?? '').searchParams.get('schema') ?? 'public'
+  } catch {
+    return 'public'
+  }
+})()
+
 const createClient = () => {
   const connectionString = process.env.DATABASE_URL
   if (!connectionString) {
@@ -24,7 +38,7 @@ const createClient = () => {
   }
 
   return new PrismaClient({
-    adapter: new PrismaPg({ connectionString }),
+    adapter: new PrismaPg({ connectionString }, { schema: dbSchema }),
     log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
   })
 }

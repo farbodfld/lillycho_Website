@@ -4,6 +4,8 @@ import next from 'eslint-config-next'
 const config = [
   { ignores: [
       '.next/**',
+      '.next-test/**',
+      '.tmp-review/**',
       'node_modules/**',
       'out/**',
       // Build tooling, not shipped code; it logs to the terminal by design.

@@ -9,8 +9,12 @@
  * ScrollTriggers behind.
  */
 import { chromium } from 'playwright'
+import { assertTestEnv } from './lib/test-db.mjs'
 
-const BASE = process.env.BASE_URL ?? 'http://localhost:3000'
+// It fills carts, so it may only run against the test server.
+assertTestEnv()
+
+const BASE = process.env.BASE_URL ?? 'http://localhost:3100'
 
 const browser = await chromium.launch()
 const context = await browser.newContext({

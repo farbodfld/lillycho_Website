@@ -15,18 +15,16 @@
  * Auth signs its cookie. Everything the run creates is deleted at the end and
  * the borrowed variant's stock is restored, even when a check fails.
  */
-import 'dotenv/config'
 import { randomBytes, createHmac } from 'node:crypto'
-import pg from 'pg'
+import { connectTestDb } from './lib/test-db.mjs'
 import { createClient } from '@supabase/supabase-js'
 import { chromium } from 'playwright'
 
-const BASE = process.env.BASE_URL ?? 'http://localhost:3000'
+const BASE = process.env.BASE_URL ?? 'http://localhost:3100'
 const SECRET = process.env.BETTER_AUTH_SECRET
 if (!SECRET) throw new Error('BETTER_AUTH_SECRET is required.')
 
-const db = new pg.Client({ connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL })
-await db.connect()
+const db = await connectTestDb()
 const q = async (sql, params = []) => (await db.query(sql, params)).rows
 
 const failures = []

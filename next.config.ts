@@ -2,6 +2,8 @@ import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // The test build must not overwrite the one a developer is using.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   images: {
     formats: ['image/webp'],
     deviceSizes: [390, 640, 828, 1080, 1200, 1920],
