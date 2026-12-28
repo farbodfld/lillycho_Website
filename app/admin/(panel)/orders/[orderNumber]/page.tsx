@@ -1,0 +1,224 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { requireAdmin } from '@/lib/auth/dal'
+import { db } from '@/lib/db'
+import { formatToman, toPersianDigits } from '@/lib/format'
+import { statusLabelFa } from '@/lib/order-status'
+import { allowedNextStatuses } from '@/app/actions/admin-orders'
+import { PaymentReview } from '@/components/admin/PaymentReview'
+import { StatusControl } from '@/components/admin/StatusControl'
+import { DigitalGrantForm } from '@/components/admin/DigitalGrantForm'
+
+export const dynamic = 'force-dynamic'
+
+export default async function AdminOrderDetail({
+  params,
+}: {
+  params: Promise<{ orderNumber: string }>
+}) {
+  await requireAdmin()
+  const { orderNumber } = await params
+
+  const order = await db.order.findUnique({
+    where: { orderNumber },
+    include: {
+      items: true,
+      payments: { orderBy: { createdAt: 'desc' }, include: { reviewer: true } },
+      grants: true,
+      user: true,
+    },
+  })
+  if (!order) notFound()
+
+  const nextStatuses = await allowedNextStatuses(order.status)
+  const payment = order.payments[0]
+  const address = order.addressSnapshot as Record<string, string> | null
+
+  /*
+    Only digital lines still waiting on an access link. Order items carry a slug
+    snapshot while grants key on the product id, so the ids are looked up rather
+    than assumed.
+  */
+  const digitalItems = order.items.filter((item) => item.isDigital)
+  const digitalProducts = digitalItems.length
+    ? await db.product.findMany({
+        where: { slug: { in: digitalItems.map((item) => item.productSlug) } },
+        select: { id: true, slug: true, nameFa: true },
+      })
+    : []
+  const pendingDigital = digitalProducts.filter(
+    (product) => !order.grants.some((grant) => grant.productId === product.id),
+  )
+
+  return (
+    <section aria-labelledby="order-heading">
+      <Link href="/admin/orders" className="text-2xs text-lilac underline underline-offset-4">
+        ← همه‌ی سفارش‌ها
+      </Link>
+
+      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-4">
+        <h2 id="order-heading" className="font-display text-2xl text-cream" dir="ltr">
+          {order.orderNumber}
+        </h2>
+        <p className="text-sm text-gold">{statusLabelFa(order.status)}</p>
+      </div>
+
+      <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_0.8fr]">
+        <div className="space-y-10">
+          {payment && payment.provider === 'CARD_TO_CARD' && (
+            <PaymentReview
+              paymentId={payment.id}
+              status={payment.status}
+              receiptUrl={payment.receiptUrl}
+              receiptNote={payment.receiptNote}
+              rejectionReason={payment.rejectionReason}
+              amountToman={payment.amountToman}
+              reviewerName={payment.reviewer?.name ?? null}
+            />
+          )}
+
+          <section aria-labelledby="items-heading">
+            <h3 id="items-heading" className="font-display text-lg text-cream">
+              اقلام
+            </h3>
+            <ul className="mt-4 divide-y divide-lilac/10 border-y border-lilac/10">
+              {order.items.map((item) => {
+                const options = (item.optionsSnapshot ?? {}) as Record<string, string>
+                return (
+                  <li key={item.id} className="flex justify-between gap-4 py-3 text-sm">
+                    <div className="min-w-0">
+                      <p className="text-cream">{item.productNameFa}</p>
+                      {Object.keys(options).length > 0 && (
+                        <p className="mt-1 text-2xs text-lilac">
+                          {Object.entries(options)
+                            .map(([label, value]) => `${label}: ${value}`)
+                            .join('، ')}
+                        </p>
+                      )}
+                      <p className="mt-1 text-2xs text-lilac">
+                        {toPersianDigits(item.quantity)} × {formatToman(item.unitPriceToman)}
+                        {item.isDigital ? ' — محصول دیجیتال' : ''}
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-gold">{formatToman(item.lineTotalToman)}</p>
+                  </li>
+                )
+              })}
+            </ul>
+
+            <dl className="mt-4 space-y-1.5 text-sm">
+              <Row label="جمع محصولات" value={formatToman(order.subtotalToman)} />
+              {order.discountToman > 0 && (
+                <Row
+                  label={`تخفیف${order.couponCode ? ` (${order.couponCode})` : ''}`}
+                  value={`− ${formatToman(order.discountToman)}`}
+                />
+              )}
+              {order.shippingMethodNameFa && (
+                <Row
+                  label={`ارسال (${order.shippingMethodNameFa})`}
+                  value={order.shippingToman > 0 ? formatToman(order.shippingToman) : 'در هماهنگی'}
+                />
+              )}
+              <div className="flex justify-between gap-4 border-t border-lilac/15 pt-2">
+                <dt className="text-mauve">مبلغ کل</dt>
+                <dd className="font-display text-lg text-gold">{formatToman(order.totalToman)}</dd>
+              </div>
+            </dl>
+          </section>
+
+          {pendingDigital.length > 0 && order.status === 'PAID' && (
+            <DigitalGrantForm
+              orderId={order.id}
+              products={pendingDigital.map((product) => ({
+                id: product.id,
+                nameFa: product.nameFa,
+              }))}
+            />
+          )}
+
+          {order.grants.length > 0 && (
+            <section aria-labelledby="grants-heading">
+              <h3 id="grants-heading" className="font-display text-lg text-cream">
+                دسترسی‌های ثبت‌شده
+              </h3>
+              <ul className="mt-3 space-y-2 text-sm">
+                {order.grants.map((grant) => (
+                  <li key={grant.id} className="text-mauve">
+                    <a
+                      href={grant.accessUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-gold underline underline-offset-4"
+                      dir="ltr"
+                    >
+                      {grant.accessUrl}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+
+        <aside className="space-y-8 lg:border-s lg:border-lilac/15 lg:ps-8">
+          <StatusControl
+            orderId={order.id}
+            current={order.status}
+            next={nextStatuses}
+            trackingCode={order.trackingCode}
+          />
+
+          <section aria-labelledby="customer-heading">
+            <h3 id="customer-heading" className="font-display text-lg text-cream">
+              مشتری
+            </h3>
+            <dl className="mt-3 space-y-1.5 text-sm">
+              <Row label="نام" value={order.customerName} />
+              <Row label="تلفن" value={order.customerPhone} />
+              {order.customerEmail && <Row label="ایمیل" value={order.customerEmail} />}
+              <Row label="حساب" value={order.user ? 'دارد' : 'مهمان'} />
+            </dl>
+          </section>
+
+          {address?.line1 && (
+            <section aria-labelledby="addr-heading">
+              <h3 id="addr-heading" className="font-display text-lg text-cream">
+                آدرس
+              </h3>
+              <p className="mt-3 text-sm leading-loose text-mauve">
+                {address.province}، {address.city}
+                <br />
+                {address.line1}
+                {address.postalCode ? (
+                  <>
+                    <br />
+                    کد پستی: {address.postalCode}
+                  </>
+                ) : null}
+              </p>
+            </section>
+          )}
+
+          {order.noteFa && (
+            <section aria-labelledby="note-heading">
+              <h3 id="note-heading" className="font-display text-lg text-cream">
+                یادداشت مشتری
+              </h3>
+              <p className="mt-3 text-sm leading-loose text-mauve">{order.noteFa}</p>
+            </section>
+          )}
+        </aside>
+      </div>
+    </section>
+  )
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-4">
+      <dt className="text-lilac">{label}</dt>
+      <dd className="text-mauve">{value}</dd>
+    </div>
+  )
+}

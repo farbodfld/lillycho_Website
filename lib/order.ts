@@ -7,7 +7,7 @@
 
 import { contact } from '@/data/site'
 import { formatToman, toPersianDigits } from './format'
-import type { ResolvedCartLine } from '@/context/CartContext'
+import type { CartLineView } from '@/lib/cart-view'
 
 export interface Contact {
   name: string
@@ -16,13 +16,13 @@ export interface Contact {
 }
 
 /** Cart checkout. */
-export function buildCartSummary(lines: ResolvedCartLine[], subtotalToman: number, person: Contact) {
+export function buildCartSummary(lines: CartLineView[], subtotalToman: number, person: Contact) {
   const items = lines.map((line, i) => {
     const options = Object.entries(line.options ?? {})
       .map(([label, value]) => `${label}: ${value}`)
       .join('، ')
     return [
-      `${toPersianDigits(i + 1)}. ${line.product.nameFa}`,
+      `${toPersianDigits(i + 1)}. ${line.productNameFa}`,
       `   تعداد: ${toPersianDigits(line.quantity)}`,
       options ? `   ${options}` : null,
       `   ${formatToman(line.lineTotalToman)}`,

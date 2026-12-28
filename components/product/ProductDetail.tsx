@@ -11,25 +11,44 @@
  * Out-of-stock products keep this whole page and swap the action for «خبرم کن».
  */
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Image from 'next/image'
 import { contact } from '@/data/site'
 import { ProductImage } from '@/components/ProductImage'
-import type { Product } from '@/data/products'
+import type { Product } from '@/lib/catalog-types'
 import { formatToman, toPersianDigits } from '@/lib/format'
-import { useCart, type SelectedOptions } from '@/context/CartContext'
+import { useCart } from '@/context/CartContext'
 import { Button } from '@/components/ui/Button'
+import { StockAlertButton } from '@/components/product/StockAlertButton'
 import { cn } from '@/lib/cn'
 
 export function ProductDetail({ product }: { product: Product }) {
-  const { add } = useCart()
+  const { add, error } = useCart()
   const [activeImage, setActiveImage] = useState(0)
   const [quantity, setQuantity] = useState(1)
-  const [selected, setSelected] = useState<SelectedOptions>(() =>
+  const [selected, setSelected] = useState<Record<string, string>>(() =>
     Object.fromEntries((product.options ?? []).map((group) => [group.label, group.values[0]])),
   )
 
-  const hasRange = Boolean(product.priceMaxToman && product.priceMaxToman > product.priceToman)
+  /**
+   * The variant the current selection names. Everything the buyer is shown —
+   * price, availability, the add button — comes from this rather than from the
+   * product's headline figures, so picking «بزرگ» changes what they actually see.
+   */
+  const variant = useMemo(() => {
+    const variants = product.variants ?? []
+    if (!product.options?.length) return variants.find((v) => v.isDefault) ?? variants[0]
+    return variants.find((candidate) =>
+      Object.entries(selected).every(([label, value]) => candidate.options[label] === value),
+    )
+  }, [product.variants, product.options, selected])
+
+  const priceToman = variant?.priceToman ?? product.priceToman
+  const stock = variant?.stock ?? 0
+  const available = Boolean(variant) && stock > 0
+  // Only show a range while nothing narrows it down to one variant.
+  const hasRange =
+    !variant && Boolean(product.priceMaxToman && product.priceMaxToman > product.priceToman)
 
   return (
     <div className="mt-6 grid gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
@@ -80,7 +99,7 @@ export function ProductDetail({ product }: { product: Product }) {
 
         <p className="mt-4 font-display text-2xl text-gold">
           {hasRange ? 'از ' : ''}
-          {formatToman(product.priceToman)}
+          {formatToman(priceToman)}
         </p>
         {hasRange && (
           <p className="mt-1.5 text-2xs text-lilac">
@@ -89,9 +108,14 @@ export function ProductDetail({ product }: { product: Product }) {
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
-          <span className={product.inStock ? 'text-leaf' : 'text-mauve'}>
-            {product.inStock ? 'موجود' : 'ناموجود'}
+          <span className={available ? 'text-leaf' : 'text-mauve'}>
+            {available ? 'موجود' : 'ناموجود'}
           </span>
+          {available && stock <= 3 && (
+            <span className="text-tangerine">
+              فقط {toPersianDigits(stock)} تا مونده
+            </span>
+          )}
           {product.pieceCount && (
             <span className="text-lilac">{toPersianDigits(product.pieceCount)} عددی</span>
           )}
@@ -121,7 +145,7 @@ export function ProductDetail({ product }: { product: Product }) {
           </fieldset>
         ))}
 
-        {product.inStock ? (
+        {available ? (
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <div className="flex items-center border border-lilac/30">
               <button
@@ -138,39 +162,29 @@ export function ProductDetail({ product }: { product: Product }) {
               </span>
               <button
                 type="button"
-                onClick={() => setQuantity((q) => q + 1)}
-                className="inline-flex size-12 items-center justify-center text-mauve transition-colors hover:text-cream"
+                onClick={() => setQuantity((q) => Math.min(stock, q + 1))}
+                disabled={quantity >= stock}
+                className="inline-flex size-12 items-center justify-center text-mauve transition-colors hover:text-cream disabled:opacity-40"
                 aria-label="اضافه کردن تعداد"
               >
                 +
               </button>
             </div>
 
-            <Button
-              size="lg"
-              onClick={() =>
-                add(product.slug, quantity, product.options ? selected : undefined)
-              }
-            >
+            <Button size="lg" onClick={() => variant && add(variant.id, quantity)}>
               افزودن به سبد خرید
             </Button>
           </div>
         ) : (
-          <div className="mt-9">
-            <Button
-              size="lg"
-              variant="secondary"
-              onClick={() => {
-                const text = `سلام! کِی ${product.nameFa} دوباره موجود می‌شه؟ 💜`
-                window.open(`${contact.whatsapp.url}?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
-              }}
-            >
-              خبرم کن
-            </Button>
-            <p className="mt-3 max-w-sm text-2xs leading-loose text-lilac">
-              این طعم فعلاً تموم شده. پیامت رو می‌فرستی، بچ بعدی که آماده شد خبرت می‌کنیم.
-            </p>
-          </div>
+          variant && (
+            <StockAlertButton key={variant.id} variantId={variant.id} />
+          )
+        )}
+
+        {error && (
+          <p role="alert" className="mt-4 text-2xs text-ruby">
+            {error}
+          </p>
         )}
 
         <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-lilac/15 pt-6 text-sm">

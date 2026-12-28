@@ -14,14 +14,12 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { JEWELS, productsByCategory } from '@/data/products'
+import { JEWELS, type Product } from '@/lib/catalog-types'
 import { formatPrice } from '@/lib/format'
 import { ProductImage } from '@/components/ProductImage'
 import { ButtonLink } from '@/components/ui/Button'
 
-const crystals = productsByCategory('crystals')
-
-export function CrystalGallery() {
+export function CrystalGallery({ crystals }: { crystals: Product[] }) {
   const scrollerRef = useRef<HTMLUListElement>(null)
   const [activeIndex, setActiveIndex] = useState(0)
 

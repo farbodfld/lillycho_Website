@@ -13,7 +13,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
 
-const BASE = process.env.BASE_URL ?? 'http://localhost:3111'
+const BASE = process.env.BASE_URL ?? 'http://localhost:3000'
 const OUT = join(process.cwd(), '.tmp-shots')
 
 const VIEWPORTS = [

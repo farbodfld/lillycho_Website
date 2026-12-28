@@ -124,15 +124,15 @@ export function CartDrawer() {
               {lines.map((line) => (
                 <li key={line.key} className="flex gap-4 py-4">
                   <Link
-                    href={`/product/${line.product.slug}`}
+                    href={`/product/${line.productSlug}`}
                     onClick={close}
                     tabIndex={isOpen ? 0 : -1}
                     className="relative size-20 shrink-0 overflow-hidden bg-orchid/60"
                   >
-                    {line.product.images[0] && (
+                    {line.imageUrl && (
                       <Image
-                        src={line.product.images[0]}
-                        alt={line.product.nameFa}
+                        src={line.imageUrl}
+                        alt={line.productNameFa}
                         fill
                         sizes="80px"
                         className="object-contain p-1.5"
@@ -141,7 +141,7 @@ export function CartDrawer() {
                   </Link>
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm text-cream">{line.product.nameFa}</p>
+                    <p className="truncate text-sm text-cream">{line.productNameFa}</p>
                     {line.options && (
                       <p className="mt-0.5 text-2xs text-lilac">
                         {Object.entries(line.options)
@@ -157,7 +157,7 @@ export function CartDrawer() {
                           type="button"
                           onClick={() => setQuantity(line.key, line.quantity - 1)}
                           className="inline-flex size-11 items-center justify-center text-mauve transition-colors hover:text-cream"
-                          aria-label={`کم کردن تعداد ${line.product.nameFa}`}
+                          aria-label={`کم کردن تعداد ${line.productNameFa}`}
                           tabIndex={isOpen ? 0 : -1}
                         >
                           −
@@ -169,7 +169,7 @@ export function CartDrawer() {
                           type="button"
                           onClick={() => setQuantity(line.key, line.quantity + 1)}
                           className="inline-flex size-11 items-center justify-center text-mauve transition-colors hover:text-cream"
-                          aria-label={`اضافه کردن تعداد ${line.product.nameFa}`}
+                          aria-label={`اضافه کردن تعداد ${line.productNameFa}`}
                           tabIndex={isOpen ? 0 : -1}
                         >
                           +

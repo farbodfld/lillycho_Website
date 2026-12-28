@@ -1,8 +1,81 @@
 import type { Metadata } from 'next'
-import { Checkout } from '@/components/Checkout'
+import { db } from '@/lib/db'
+import { getCart } from '@/lib/cart'
+import { getSession } from '@/lib/auth/dal'
+import { activeDriverName } from '@/lib/payment'
+import { CheckoutForm } from '@/components/checkout/CheckoutForm'
+import { ButtonLink } from '@/components/ui/Button'
 
 export const metadata: Metadata = { title: 'ثبت سفارش' }
 
-export default function Page() {
-  return <Checkout />
+/** Reads the cart cookie and the session, so it can never be prerendered. */
+export const dynamic = 'force-dynamic'
+
+export default async function CheckoutPage() {
+  const [cart, session, shippingMethods] = await Promise.all([
+    getCart(),
+    getSession(),
+    db.shippingMethod.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } }),
+  ])
+
+  if (cart.lines.length === 0) {
+    return (
+      <div className="px-6 pt-16 pb-24 sm:px-10">
+        <div className="mx-auto max-w-2xl border-y border-lilac/15 py-20 text-center">
+          <h1 className="font-display text-3xl text-cream">هنوز چیزی توی سبد نیست</h1>
+          <p className="mt-4 text-base text-mauve">اول یه چیزی انتخاب کن، بعد اینجا ادامه بده.</p>
+          <ButtonLink href="/category/chocolates" className="mt-8">
+            دیدن شکلات‌ها
+          </ButtonLink>
+        </div>
+      </div>
+    )
+  }
+
+  const [bank, address] = await Promise.all([
+    db.setting.findUnique({ where: { key: 'payment.card_to_card' } }),
+    session
+      ? db.address.findFirst({
+          where: { userId: session.user.id },
+          orderBy: [{ isDefault: 'desc' }, { updatedAt: 'desc' }],
+        })
+      : null,
+  ])
+
+  return (
+    <div className="px-6 pt-16 pb-24 sm:px-10">
+      <div className="mx-auto max-w-5xl">
+        <h1 className="font-display text-4xl text-cream md:text-5xl">ثبت سفارش</h1>
+        <CheckoutForm
+          cart={cart}
+          shippingMethods={shippingMethods.map((m) => ({
+            id: m.id,
+            nameFa: m.nameFa,
+            descriptionFa: m.descriptionFa,
+            costToman: m.costToman,
+            estimatedDaysMin: m.estimatedDaysMin,
+            estimatedDaysMax: m.estimatedDaysMax,
+          }))}
+          defaultName={session?.user?.name ?? ''}
+          defaultEmail={session?.user?.email ?? ''}
+          defaultPhone={session?.user?.phone || address?.phone || ''}
+          defaultAddress={
+            address
+              ? {
+                  province: address.province,
+                  city: address.city,
+                  line1: address.line1,
+                  postalCode: address.postalCode ?? '',
+                }
+              : undefined
+          }
+          paymentDriver={activeDriverName()}
+          bankNoteFa={
+            (bank?.value as { noteFa?: string } | null)?.noteFa ??
+            'بعد از ثبت سفارش، اطلاعات کارت رو می‌بینی و رسید رو آپلود می‌کنی.'
+          }
+        />
+      </div>
+    </div>
+  )
 }

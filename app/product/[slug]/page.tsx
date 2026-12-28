@@ -1,13 +1,15 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { JEWELS, productBySlug, products, productsByCategory } from '@/data/products'
+import { getProductBySlug, getProductSlugs, getRelatedProducts } from '@/lib/catalog'
+import { JEWELS } from '@/lib/catalog-types'
 import { categoryMeta, orderPolicy } from '@/data/site'
 import { ProductDetail } from '@/components/product/ProductDetail'
 import { ProductCard } from '@/components/ProductCard'
 
-export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }))
+export async function generateStaticParams() {
+  const slugs = await getProductSlugs()
+  return slugs.map((slug) => ({ slug }))
 }
 
 export async function generateMetadata({
@@ -16,7 +18,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const product = productBySlug(slug)
+  const product = await getProductBySlug(slug)
   if (!product) return {}
   return {
     title: product.nameFa,
@@ -28,13 +30,10 @@ export async function generateMetadata({
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const product = productBySlug(slug)
+  const product = await getProductBySlug(slug)
   if (!product) notFound()
 
-  const related = productsByCategory(product.category)
-    .filter((p) => p.slug !== product.slug)
-    .sort((a, b) => Number(b.inStock) - Number(a.inStock))
-    .slice(0, 4)
+  const related = await getRelatedProducts(product)
 
   return (
     <div className="px-6 pt-8 pb-24 sm:px-10" style={{ '--accent': JEWELS[product.accent] } as React.CSSProperties}>

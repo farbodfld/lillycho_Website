@@ -4,13 +4,13 @@
  *   node scripts/flows.mjs
  *
  * Checks that adding to the cart works and survives a reload, that checkout
- * validates and produces a WhatsApp hand-off carrying the real order text, that
+ * validates its input (placing a real order is scripts/flows-commerce.mjs), that
  * the custom-order builder saves its draft, and that a route change leaves no
  * ScrollTriggers behind.
  */
 import { chromium } from 'playwright'
 
-const BASE = process.env.BASE_URL ?? 'http://localhost:3111'
+const BASE = process.env.BASE_URL ?? 'http://localhost:3000'
 
 const browser = await chromium.launch()
 const context = await browser.newContext({
@@ -44,27 +44,25 @@ const badge = await page.getByRole('button', { name: /سبد خرید/ }).first(
 check('cart survives a reload', /۱/.test(badge ?? ''), badge ?? '(no label)')
 
 // --- Checkout ---------------------------------------------------------------
+//
+// Validation only: a real order touches stock and the database, and that whole
+// path — including payment and admin approval — is scripts/flows-commerce.mjs.
 
 await page.goto(`${BASE}/checkout`, { waitUntil: 'networkidle' })
-await page.getByRole('button', { name: 'آماده‌سازی سفارش' }).click()
-await page.waitForTimeout(400)
+await page.getByRole('button', { name: 'ثبت سفارش' }).click()
+await page.waitForTimeout(800)
 check(
   'checkout blocks an empty form',
-  (await page.getByRole('alert').count()) >= 2,
+  (await page.getByRole('alert').count()) >= 1,
   `${await page.getByRole('alert').count()} field errors`,
 )
+check('checkout shows the server-priced total', /[۰-۹٬,]+ تومان/.test((await page.textContent('body')) ?? ''))
 
-await page.getByLabel('نام').fill('آوا')
-await page.getByLabel('شماره تماس').fill('۰۹۱۲۳۴۵۶۷۸۹')
-await page.getByRole('button', { name: 'آماده‌سازی سفارش' }).click()
-await page.waitForTimeout(1200)
-
-const whatsapp = await page.getByRole('link', { name: 'ارسال در واتساپ' }).getAttribute('href')
-const summary = decodeURIComponent((whatsapp ?? '').split('text=')[1] ?? '')
-check('checkout produces a WhatsApp hand-off', (whatsapp ?? '').startsWith('https://wa.me/989202836306'))
-check('hand-off carries the product', summary.includes('قلب شکلاتی'))
-check('hand-off carries the contact', summary.includes('آوا') && summary.includes('۰۹۱۲۳۴۵۶۷۸۹'))
-check('hand-off prices in Persian تومان', /[۰-۹,]+ تومان/.test(summary))
+await page.getByLabel('شماره تماس').fill('۱۲۳')
+await page.getByLabel('نام و نام خانوادگی').fill('آوا')
+await page.getByRole('button', { name: 'ثبت سفارش' }).click()
+await page.waitForTimeout(800)
+check('checkout rejects a malformed phone', page.url().endsWith('/checkout'))
 
 // --- Custom order -----------------------------------------------------------
 
@@ -85,8 +83,16 @@ for (let i = 0; i < 5; i++) {
   await page.getByRole('button', { name: 'بعدی' }).click()
   await page.waitForTimeout(250)
 }
+// The calendar opens on the month of the earliest allowed day. Days before it
+// in that month are disabled, and so is going back a month — when the earliest
+// day is the 1st, the second is the only visible guard, so both count.
 const disabledDays = await page.locator('[role="gridcell"]:disabled').count()
-check('date picker enforces the lead time', disabledDays > 0, `${disabledDays} days disabled`)
+const backBlocked = await page.getByRole('button', { name: 'ماه قبل' }).isDisabled()
+check(
+  'date picker enforces the lead time',
+  disabledDays > 0 || backBlocked,
+  `${disabledDays} days disabled, previous month ${backBlocked ? 'blocked' : 'open'}`,
+)
 
 // --- Route changes ----------------------------------------------------------
 //

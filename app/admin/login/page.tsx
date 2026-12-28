@@ -1,0 +1,49 @@
+import type { Metadata } from 'next'
+import { redirect } from 'next/navigation'
+import { getSession, getStaff } from '@/lib/auth/dal'
+import { countStaff } from '@/lib/staff'
+import { site } from '@/data/site'
+import { OwnerSetupForm, StaffLoginForm } from '@/components/admin/StaffForms'
+
+export const metadata: Metadata = { title: 'ورود مدیر', robots: { index: false, follow: false } }
+export const dynamic = 'force-dynamic'
+
+/**
+ * The staff door. Username and password — never Google.
+ *
+ * On a fresh database there is nobody to sign in as, so the same page offers
+ * to create the owner account instead. Once any staff account exists that
+ * offer is gone for good, and further admins are created inside the panel.
+ */
+export default async function AdminLoginPage() {
+  if (await getStaff()) redirect('/admin')
+  const session = await getSession()
+
+  const firstRun = (await countStaff()) === 0
+  const needsCode = Boolean(process.env.ADMIN_SETUP_CODE) || process.env.NODE_ENV === 'production'
+
+  return (
+    <div className="grid min-h-[70svh] place-items-center px-6 py-20 sm:px-10">
+      <div className="w-full max-w-sm">
+        <p className="font-latin text-center text-3xl text-cream">{site.nameLatin}</p>
+        <h1 className="font-display mt-4 text-center text-2xl text-cream">
+          {firstRun ? 'ساخت حساب مدیر' : 'ورود به پنل مدیریت'}
+        </h1>
+        <p className="mt-3 mb-8 text-center text-sm leading-loose text-mauve">
+          {firstRun
+            ? 'هنوز هیچ مدیری تعریف نشده. این حساب، مدیر اصلی فروشگاه می‌شه و بعداً از داخل پنل می‌تونی مدیرهای دیگه رو اضافه کنی.'
+            : 'با نام کاربری و رمزی که برات تعریف شده وارد شو.'}
+        </p>
+
+        {firstRun ? <OwnerSetupForm needsCode={needsCode} /> : <StaffLoginForm />}
+
+        {session?.user && !firstRun && (
+          <p className="mt-6 text-center text-2xs leading-loose text-lilac">
+            الان با حساب مشتری ({session.user.email}) وارد سایت هستی. ورود مدیر جداست و این حساب
+            رو عوض می‌کنه.
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}

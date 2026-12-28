@@ -20,6 +20,7 @@ import {
   shippingMethods,
 } from '@/data/site'
 import { buildCustomOrderSummary, handoffLinks, type CustomOrderDraft } from '@/lib/order'
+import { submitCustomOrderAction } from '@/app/actions/requests'
 import { earliestDelivery, formatJalali, type JalaliDate } from '@/lib/jalali'
 import { toPersianDigits } from '@/lib/format'
 import { Button, ButtonLink } from '@/components/ui/Button'
@@ -107,15 +108,35 @@ export function CustomOrderBuilder() {
     const summary = buildCustomOrderSummary(draft)
     setSending(true)
     try {
-      const res = await fetch('/api/order', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ kind: 'custom', summary }),
+      // The request is recorded in the admin inbox so it survives a busy week,
+      // but the customer still leaves with the message to send — that is how
+      // this brand's customers are used to talking to it.
+      const result = await submitCustomOrderAction({
+        occasion: draft.occasion,
+        productType: draft.productType,
+        chocolateTypes: draft.chocolateTypes ?? [],
+        fillings: draft.fillings,
+        crystalFlavours: draft.crystalFlavours,
+        quantity: draft.quantity,
+        packaging: draft.packaging,
+        cardMessage: draft.cardMessage,
+        deliveryDateFa: draft.deliveryDate,
+        city: draft.city,
+        shippingMethod: draft.shipping,
+        budget: draft.budget,
+        referenceNote: draft.referenceNote,
+        name: draft.name ?? '',
+        phone: draft.phone ?? '',
+        instagram: draft.instagram,
       })
-      const data = (await res.json()) as { reference?: string }
-      setSent({ summary, reference: data.reference ?? '' })
+
+      if (result.error) {
+        setErrors({ phone: result.error })
+        return
+      }
+      setSent({ summary, reference: result.reference ?? '' })
     } catch {
-      // The hand-off matters more than the log.
+      // A failure to record it must not cost the customer their message.
       setSent({ summary, reference: '' })
     } finally {
       setSending(false)

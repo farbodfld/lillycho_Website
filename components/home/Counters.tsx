@@ -4,7 +4,8 @@
  * Movement seven: the numbers.
  *
  * Only figures that can be pointed at a source appear here. The flavour count
- * is computed from the real catalogue, so it can never drift from the data. The
+ * is counted in the database by the page that renders this, so it can never
+ * drift from the data. The
  * shipping window is the banner the live shop runs. The follower count is the
  * one figure taken on trust.
  *
@@ -12,35 +13,32 @@
  * exist to verify.
  */
 
-import { productsByCategory } from '@/data/products'
 import { useGsap } from '@/lib/motion'
 import { toPersianDigits } from '@/lib/format'
 
-const crystalFlavours = productsByCategory('crystals').length
+export function Counters({ crystalFlavours }: { crystalFlavours: number }) {
+  const STATS = [
+    {
+      value: crystalFlavours,
+      suffix: '',
+      labelFa: 'طعم کریستال',
+      // Counted from the live catalogue, so it can never drift from the data.
+      decimals: 0,
+    },
+    {
+      value: 32.8,
+      suffix: 'هزار',
+      labelFa: 'دنبال‌کننده در اینستاگرام',
+      decimals: 1,
+    },
+    {
+      value: 4,
+      suffix: 'روز کاری',
+      labelFa: 'تا رسیدن سفارش آماده',
+      decimals: 0,
+    },
+  ] as const
 
-const STATS = [
-  {
-    value: crystalFlavours,
-    suffix: '',
-    labelFa: 'طعم کریستال',
-    // Counted from data/products.ts, so it tracks the catalogue automatically.
-    decimals: 0,
-  },
-  {
-    value: 32.8,
-    suffix: 'هزار',
-    labelFa: 'دنبال‌کننده در اینستاگرام',
-    decimals: 1,
-  },
-  {
-    value: 4,
-    suffix: 'روز کاری',
-    labelFa: 'تا رسیدن سفارش آماده',
-    decimals: 0,
-  },
-] as const
-
-export function Counters() {
   const ref = useGsap(({ scope, reduced, gsap }) => {
     const numbers = scope.querySelectorAll<HTMLElement>('[data-stat]')
 

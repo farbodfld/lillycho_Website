@@ -1,0 +1,598 @@
+// Lillycho — database schema.
+//
+// Conventions that hold everywhere in this file:
+//
+//   * Every money column is an Int in **تومان**, matching lib/format.ts. There
+//     is no floating point anywhere near a price. ZarinPal wants ریال, and that
+//     conversion happens only at the gateway boundary.
+//   * Every product has at least one ProductVariant, including simple ones.
+//     Stock and price live on the variant, never on the product, so the seven
+//     variant chocolates and the plain crystals share one code path.
+//   * Orders store snapshots of what was bought. Editing a product later must
+//     never rewrite somebody's past invoice.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Prisma 7 keeps connection URLs out of the schema: migrations read theirs from
+// prisma.config.ts, and the client gets one through a driver adapter. See
+// lib/db.ts, which hands it the pooled Supavisor connection.
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Auth — these four models are owned by Better Auth. Field names must match
+// what the library expects; `role`/`banned`/`banReason`/`banExpires` and
+// `impersonatedBy` come from its admin plugin.
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  /// "user" for customers (Google sign-in). "owner" and "admin" are staff,
+  /// who sign in with a username and password instead and are only ever
+  /// created from the admin panel — never by signing up.
+  role       String?   @default("user")
+  banned     Boolean?  @default(false)
+  banReason  String?
+  banExpires DateTime?
+
+  // Ours. Iranian shops run on phone numbers; Google sign-in does not provide
+  // one, so it is collected in the profile and reused to prefill checkout.
+  phone String?
+
+  // Staff sign-in (Better Auth username plugin). Null for customers.
+  username        String? @unique
+  displayUsername String?
+
+  sessions      Session[]
+  accounts      Account[]
+  addresses     Address[]
+  carts         Cart[]
+  orders        Order[]
+  customOrders  CustomOrderRequest[]
+  stockAlerts   StockAlert[]
+  digitalGrants DigitalGrant[]       @relation("GrantOwner")
+  grantsIssued  DigitalGrant[]       @relation("GrantIssuer")
+  paymentsSeen  Payment[]            @relation("PaymentReviewer")
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  impersonatedBy String?
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+/// Better Auth's rate-limit counters. Kept in the database rather than in
+/// memory because each serverless instance has its own memory, which would let
+/// a password guesser spread attempts across instances.
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rate_limit")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ---------------------------------------------------------------------------
+// Catalogue
+// ---------------------------------------------------------------------------
+
+/// The jewel accents sampled from the hero clip. Fixed brand set — an enum so
+/// the admin gets a closed dropdown rather than a free-text colour field.
+enum JewelAccent {
+  ruby
+  berry
+  rose
+  tangerine
+  amber
+  citrus
+  leaf
+  teal
+  indigo
+  grape
+  caramel
+  cocoa
+  coconut
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  /// Latin routing slug: crystals | chocolates | courses
+  slug      String    @unique
+  nameFa    String
+  leadFa    String?
+  sortOrder Int       @default(0)
+  products  Product[]
+
+  @@map("category")
+}
+
+model Product {
+  id     String @id @default(cuid())
+  /// Latin routing slug, used in /product/[slug].
+  slug   String @unique
+  /// Persian slug on lillycho.ir, kept so the importer can be re-run.
+  sourceSlug String?
+
+  nameFa          String
+  descriptionFa   String      @default("")
+  descriptionHtml String      @default("")
+  accent          JewelAccent @default(grape)
+  /// Multi-flavour products shown with the whole jewel range, not one accent.
+  rainbow         Boolean     @default(false)
+  pieceCount      Int?
+  /// The course. Digital products skip shipping and are fulfilled by a grant.
+  isDigital       Boolean     @default(false)
+  isActive        Boolean     @default(true)
+  sortOrder       Int         @default(0)
+
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  variants     ProductVariant[]
+  images       ProductImage[]
+  optionGroups ProductOptionGroup[]
+  digitalGrants DigitalGrant[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([categoryId])
+  @@map("product")
+}
+
+model ProductOptionGroup {
+  id        String @id @default(cuid())
+  productId String
+  /// e.g. «سایز» or «نوع شکلات»
+  label     String
+  sortOrder Int    @default(0)
+
+  product Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
+  values  ProductOptionValue[]
+
+  @@unique([productId, label])
+  @@map("product_option_group")
+}
+
+model ProductOptionValue {
+  id        String @id @default(cuid())
+  groupId   String
+  /// e.g. «کوچک»
+  value     String
+  sortOrder Int    @default(0)
+
+  group ProductOptionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, value])
+  @@map("product_option_value")
+}
+
+model ProductVariant {
+  id        String @id @default(cuid())
+  productId String
+
+  /// The chosen value per option group, e.g. {"سایز":"کوچک","نوع شکلات":"تلخ"}.
+  /// Empty object for a product with no options.
+  options    Json    @default("{}")
+  priceToman Int
+  stock      Int     @default(0)
+  /// When false the variant is never sellable, whatever the stock says.
+  isActive   Boolean @default(true)
+  /// The variant shown before the buyer picks anything.
+  isDefault  Boolean @default(false)
+  sku        String?
+  sortOrder  Int     @default(0)
+
+  product     Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
+  stockAlerts StockAlert[]
+
+  @@index([productId])
+  @@map("product_variant")
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  url       String
+  alt       String?
+  sortOrder Int     @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_image")
+}
+
+// ---------------------------------------------------------------------------
+// Cart
+// ---------------------------------------------------------------------------
+
+model Cart {
+  id String @id @default(cuid())
+
+  /// Exactly one of these is set. A guest cart is keyed by an opaque cookie
+  /// token and merges into the account cart on sign-in.
+  userId String? @unique
+  token  String? @unique
+
+  user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("cart")
+}
+
+model CartItem {
+  id        String @id @default(cuid())
+  cartId    String
+  variantId String
+  quantity  Int    @default(1)
+
+  cart    Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  /// One row per variant per cart; adding again bumps the quantity.
+  @@unique([cartId, variantId])
+  @@map("cart_item")
+}
+
+// ---------------------------------------------------------------------------
+// Orders
+// ---------------------------------------------------------------------------
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAYMENT_REVIEW
+  PAID
+  PREPARING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  CARD_TO_CARD
+  ZARINPAL
+}
+
+enum PaymentStatus {
+  PENDING
+  AWAITING_REVIEW
+  APPROVED
+  REJECTED
+  FAILED
+}
+
+enum CouponType {
+  PERCENT
+  FIXED
+}
+
+model Address {
+  id       String  @id @default(cuid())
+  userId   String
+  fullName String
+  phone    String
+  province String
+  city     String
+  line1    String
+  postalCode String?
+  isDefault Boolean @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("address")
+}
+
+model ShippingMethod {
+  id               String  @id @default(cuid())
+  nameFa           String
+  descriptionFa    String?
+  costToman        Int     @default(0)
+  /// Free shipping above this subtotal. Null means never free.
+  freeOverToman    Int?
+  estimatedDaysMin Int     @default(3)
+  estimatedDaysMax Int     @default(4)
+  isActive         Boolean @default(true)
+  sortOrder        Int     @default(0)
+
+  orders Order[]
+
+  @@map("shipping_method")
+}
+
+model Coupon {
+  id               String     @id @default(cuid())
+  code             String     @unique
+  type             CouponType @default(PERCENT)
+  /// Percent (1–100) or a flat تومان amount, per `type`.
+  value            Int
+  minSubtotalToman Int?
+  /// Null means unlimited.
+  maxUses          Int?
+  usedCount        Int        @default(0)
+  startsAt         DateTime?
+  endsAt           DateTime?
+  isActive         Boolean    @default(true)
+
+  orders Order[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("coupon")
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  /// Human-quotable reference, e.g. LC-7F3K2M.
+  orderNumber String      @unique
+  status      OrderStatus @default(PENDING_PAYMENT)
+
+  /// Null for a guest order; the contact fields below always carry the details.
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  customerName  String
+  customerPhone String
+  customerEmail String?
+
+  /// Frozen copy of the address as it was at checkout.
+  addressSnapshot Json?
+
+  shippingMethodId     String?
+  shippingMethod       ShippingMethod? @relation(fields: [shippingMethodId], references: [id], onDelete: SetNull)
+  shippingMethodNameFa String?
+
+  couponId   String?
+  coupon     Coupon? @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  couponCode String?
+
+  subtotalToman Int
+  discountToman Int @default(0)
+  shippingToman Int @default(0)
+  totalToman    Int
+
+  noteFa       String?
+  trackingCode String?
+
+  items    OrderItem[]
+  payments Payment[]
+  grants   DigitalGrant[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  paidAt      DateTime?
+  shippedAt   DateTime?
+  deliveredAt DateTime?
+  cancelledAt DateTime?
+
+  @@index([userId])
+  @@index([status])
+  @@map("order")
+}
+
+model OrderItem {
+  id      String @id @default(cuid())
+  orderId String
+
+  /// Kept for reporting, but nulled rather than blocking a product deletion.
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  // Snapshots. These are what the invoice shows, forever.
+  productSlug      String
+  productNameFa    String
+  optionsSnapshot  Json?
+  imageUrl         String?
+  unitPriceToman   Int
+  quantity         Int
+  lineTotalToman   Int
+  isDigital        Boolean @default(false)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_item")
+}
+
+model Payment {
+  id       String          @id @default(cuid())
+  orderId  String
+  provider PaymentProvider
+  status   PaymentStatus   @default(PENDING)
+  /// Always تومان. The ریال conversion lives only inside the ZarinPal driver.
+  amountToman Int
+
+  // Card-to-card
+  receiptUrl      String?
+  receiptNote     String?
+  rejectionReason String?
+  reviewedById    String?
+  reviewer        User?     @relation("PaymentReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt      DateTime?
+
+  // ZarinPal
+  authority String? @unique
+  refId     String?
+  cardPan   String?
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId])
+  @@map("payment")
+}
+
+// ---------------------------------------------------------------------------
+// Everything else the shop needs
+// ---------------------------------------------------------------------------
+
+enum CustomOrderStatus {
+  NEW
+  QUOTED
+  ACCEPTED
+  REJECTED
+  CONVERTED
+}
+
+/// The ten-step bespoke order builder, which is the DM conversation written down.
+model CustomOrderRequest {
+  id     String  @id @default(cuid())
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  occasion        String?
+  productType     String?
+  chocolateTypes  String[]
+  fillings        String?
+  crystalFlavours String?
+  quantity        String?
+  packaging       String?
+  cardMessage     String?
+  /// Stored as the Jalali string the customer chose, plus the real date.
+  deliveryDateFa  String?
+  deliveryDate    DateTime?
+  city            String?
+  shippingMethod  String?
+  budget          String?
+  referenceNote   String?
+
+  name      String
+  phone     String
+  instagram String?
+
+  status     CustomOrderStatus @default(NEW)
+  quoteToman Int?
+  adminNote  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@map("custom_order_request")
+}
+
+/// «خبرم کن» — notify this person when the variant is back.
+model StockAlert {
+  id        String @id @default(cuid())
+  variantId String
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Email or phone, whichever they gave.
+  contact String
+
+  notifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([variantId, contact])
+  @@index([variantId])
+  @@map("stock_alert")
+}
+
+/// Manual fulfilment for the online course: the admin records the access link
+/// after payment and the buyer sees it in their profile.
+model DigitalGrant {
+  id        String @id @default(cuid())
+  orderId   String
+  userId    String
+  productId String
+
+  accessUrl String
+  note      String?
+
+  grantedById String?
+  grantedBy   User?   @relation("GrantIssuer", fields: [grantedById], references: [id], onDelete: SetNull)
+  grantedAt   DateTime @default(now())
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user    User    @relation("GrantOwner", fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, productId])
+  @@index([userId])
+  @@map("digital_grant")
+}
+
+/// Small key/value store for things the brand should own without a deploy:
+/// the card-to-card bank details, lead times, contact channels.
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("setting")
+}

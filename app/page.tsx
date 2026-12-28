@@ -1,3 +1,4 @@
+import { getProductsByCategory } from '@/lib/catalog'
 import { Hero } from '@/components/hero/Hero'
 import { BrandStatement } from '@/components/home/BrandStatement'
 import { CrystalGallery } from '@/components/home/CrystalGallery'
@@ -17,16 +18,20 @@ import { FaqSection } from '@/components/home/FaqSection'
  * from-end → rise. That variety is the difference between choreography and one
  * effect on repeat.
  */
-export default function HomePage() {
+export default async function HomePage() {
+  // The two client sections below cannot read the database themselves, so the
+  // page fetches once and hands them what they need.
+  const crystals = await getProductsByCategory('crystals')
+
   return (
     <>
       <Hero />
       <BrandStatement />
-      <CrystalGallery />
+      <CrystalGallery crystals={crystals} />
       <HowItsMade />
       <ChocolateGrid />
       <Marquee />
-      <Counters />
+      <Counters crystalFlavours={crystals.length} />
       <CourseBlock />
       <CustomOrderInvite />
       <FaqSection />

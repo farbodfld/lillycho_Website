@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { JEWELS, type Product } from '@/data/products'
+import { JEWELS, type Product } from '@/lib/catalog-types'
 import { formatPrice } from '@/lib/format'
 import { ProductImage } from '@/components/ProductImage'
 import { cn } from '@/lib/cn'

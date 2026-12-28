@@ -1,41 +1,48 @@
 'use client'
 
 /**
- * Cart state. Front-end only — there is no payment gateway and no commerce
- * backend. Checkout produces a Persian order summary that the customer sends to
- * WhatsApp or Telegram, which is how the brand already takes orders.
+ * Cart state, client side.
  *
- * State lives in `localStorage` so a half-filled cart survives a refresh.
+ * This used to own the cart in `localStorage`. It no longer owns anything: the
+ * cart lives in the database, and this is a thin shell that calls server
+ * actions and holds whatever the server said the cart now is.
+ *
+ * That matters for more than tidiness. A cart the browser owns is a cart the
+ * browser can edit, and the browser is where the customer is. Prices, stock
+ * limits and totals are all decided on the server now.
+ *
+ * The public API is unchanged, so `CartDrawer`, `CartPage`, `SiteHeader`,
+ * `PersistentCta` and `Checkout` did not have to change.
  */
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { productBySlug, type Product } from '@/data/products'
-import { useIsMounted } from '@/lib/useMediaQuery'
-
-/** Chosen variant values, keyed by the option label (سایز, نوع شکلات, ...). */
-export type SelectedOptions = Record<string, string>
-
-export interface CartLine {
-  slug: string
-  quantity: number
-  options?: SelectedOptions
-}
-
-export interface ResolvedCartLine extends CartLine {
-  product: Product
-  /** Stable identity for a slug + option combination. */
-  key: string
-  lineTotalToman: number
-}
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+} from 'react'
+import {
+  addToCartAction,
+  clearCartAction,
+  getCartAction,
+  removeFromCartAction,
+  setCartQuantityAction,
+} from '@/app/actions/cart'
+import { EMPTY_CART_VIEW, type CartLineView, type CartView } from '@/lib/cart-view'
 
 interface CartValue {
-  lines: ResolvedCartLine[]
+  lines: CartLineView[]
   count: number
   subtotalToman: number
-  /** True once localStorage has been read, so the UI can avoid a hydration flash. */
+  /** False until the cart has been read, and while a mutation is in flight. */
   ready: boolean
   isOpen: boolean
-  add: (slug: string, quantity?: number, options?: SelectedOptions) => void
+  /** The last thing the server refused, in Persian, or null. */
+  error: string | null
+  add: (variantId: string, quantity?: number) => void
   setQuantity: (key: string, quantity: number) => void
   remove: (key: string) => void
   clear: () => void
@@ -43,111 +50,70 @@ interface CartValue {
   close: () => void
 }
 
-const STORAGE_KEY = 'lillycho.cart.v1'
-
 const CartContext = createContext<CartValue | null>(null)
 
-const lineKey = (line: CartLine) =>
-  [line.slug, ...Object.entries(line.options ?? {}).sort().flat()].join('|')
-
-function readStored(): CartLine[] {
-  if (typeof window === 'undefined') return []
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (!raw) return []
-    const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-    // Drop anything whose product no longer exists after a re-scrape.
-    return parsed.filter(
-      (l): l is CartLine =>
-        typeof l === 'object' &&
-        l !== null &&
-        typeof (l as CartLine).slug === 'string' &&
-        Number.isFinite((l as CartLine).quantity) &&
-        Boolean(productBySlug((l as CartLine).slug)),
-    )
-  } catch {
-    // Private mode, cleared storage, or corrupt JSON: start empty.
-    return []
-  }
-}
-
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  // Read once, lazily, rather than in a mount effect: that avoids a second
-  // render pass and the flash of an empty cart it produces.
-  const [lines, setLines] = useState<CartLine[]>(readStored)
+  const [cart, setCart] = useState<CartView>(EMPTY_CART_VIEW)
+  const [loaded, setLoaded] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [pending, startTransition] = useTransition()
 
-  // The server has no localStorage, so its markup shows an empty cart. `ready`
-  // is false for the hydrating render and true from the next one, and the value
-  // below holds the cart back until then — so hydration always matches, and
-  // consumers get one flag to show a skeleton against.
-  const ready = useIsMounted()
-
+  // The cart is keyed by a cookie, so reading it on the server would force
+  // every page into dynamic rendering. It is fetched once here instead.
   useEffect(() => {
-    if (!ready) return
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines))
-    } catch {
-      // Storage unavailable; the cart still works for this session.
+    let cancelled = false
+    void getCartAction()
+      .then((next) => {
+        if (!cancelled) setCart(next)
+      })
+      .catch(() => {
+        // An unreachable cart is an empty cart, not a broken page.
+      })
+      .finally(() => {
+        if (!cancelled) setLoaded(true)
+      })
+    return () => {
+      cancelled = true
     }
-  }, [lines, ready])
+  }, [])
 
-  const add = useCallback((slug: string, quantity = 1, options?: SelectedOptions) => {
-    if (!productBySlug(slug)) return
-    setLines((current) => {
-      const key = lineKey({ slug, quantity, options })
-      const existing = current.find((l) => lineKey(l) === key)
-      if (existing) {
-        return current.map((l) =>
-          lineKey(l) === key ? { ...l, quantity: l.quantity + quantity } : l,
-        )
+  /**
+   * Runs a cart action and adopts whatever cart comes back. Errors are shown
+   * rather than swallowed: "nothing happened" is the worst outcome when
+   * someone taps «افزودن به سبد».
+   */
+  const run = useCallback((action: () => Promise<CartView>, openOnSuccess = false) => {
+    setError(null)
+    startTransition(async () => {
+      try {
+        const next = await action()
+        setCart(next)
+        if (openOnSuccess) setIsOpen(true)
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'یه چیزی درست پیش نرفت.')
       }
-      return [...current, { slug, quantity, ...(options ? { options } : {}) }]
     })
-    setIsOpen(true)
   }, [])
 
-  const setQuantity = useCallback((key: string, quantity: number) => {
-    setLines((current) =>
-      quantity <= 0
-        ? current.filter((l) => lineKey(l) !== key)
-        : current.map((l) => (lineKey(l) === key ? { ...l, quantity } : l)),
-    )
-  }, [])
-
-  const remove = useCallback((key: string) => {
-    setLines((current) => current.filter((l) => lineKey(l) !== key))
-  }, [])
-
-  const value = useMemo<CartValue>(() => {
-    const resolved = (ready ? lines : []).flatMap<ResolvedCartLine>((line) => {
-      const product = productBySlug(line.slug)
-      if (!product) return []
-      return [
-        {
-          ...line,
-          product,
-          key: lineKey(line),
-          lineTotalToman: product.priceToman * line.quantity,
-        },
-      ]
-    })
-
-    return {
-      lines: resolved,
-      count: resolved.reduce((sum, l) => sum + l.quantity, 0),
-      subtotalToman: resolved.reduce((sum, l) => sum + l.lineTotalToman, 0),
-      ready,
+  const value = useMemo<CartValue>(
+    () => ({
+      lines: cart.lines,
+      count: cart.count,
+      subtotalToman: cart.subtotalToman,
+      ready: loaded && !pending,
       isOpen,
-      add,
-      setQuantity,
-      remove,
-      clear: () => setLines([]),
+      error,
+      add: (variantId, quantity = 1) =>
+        run(() => addToCartAction({ variantId, quantity }), true),
+      setQuantity: (key, quantity) => run(() => setCartQuantityAction({ key, quantity })),
+      remove: (key) => run(() => removeFromCartAction(key)),
+      clear: () => run(() => clearCartAction()),
       open: () => setIsOpen(true),
       close: () => setIsOpen(false),
-    }
-  }, [lines, ready, isOpen, add, setQuantity, remove])
+    }),
+    [cart, loaded, pending, isOpen, error, run],
+  )
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }
@@ -157,3 +123,6 @@ export function useCart(): CartValue {
   if (!value) throw new Error('useCart must be used inside CartProvider')
   return value
 }
+
+export { EMPTY_CART_VIEW }
+export type { CartLineView, CartView }

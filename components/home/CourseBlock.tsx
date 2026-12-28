@@ -8,7 +8,7 @@
  * Entrance: `settle`.
  */
 
-import { productBySlug } from '@/data/products'
+import { getProductBySlug } from '@/lib/catalog'
 import { formatToman } from '@/lib/format'
 import { Reveal } from '@/components/Reveal'
 import { ProductImage } from '@/components/ProductImage'
@@ -29,8 +29,8 @@ const CURRICULUM = [
   'پشتیبانی و راهنمایی برای رفع اشکالات',
 ] as const
 
-export function CourseBlock() {
-  const course = productBySlug('edible-crystal-course')
+export async function CourseBlock() {
+  const course = await getProductBySlug('edible-crystal-course')
   if (!course) return null
 
   return (

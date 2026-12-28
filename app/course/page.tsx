@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { productBySlug } from '@/data/products'
+import { getProductBySlug } from '@/lib/catalog'
 import { formatToman } from '@/lib/format'
 import { ProductImage } from '@/components/ProductImage'
 import { ButtonLink } from '@/components/ui/Button'
@@ -26,8 +26,8 @@ const CURRICULUM = [
   'پشتیبانی و راهنمایی برای رفع اشکالات',
 ] as const
 
-export default function CoursePage() {
-  const course = productBySlug('edible-crystal-course')
+export default async function CoursePage() {
+  const course = await getProductBySlug('edible-crystal-course')
   if (!course) notFound()
 
   return (

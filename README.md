@@ -3,16 +3,30 @@
 The storefront for a Tehran handmade chocolate and edible-crystal-candy brand.
 Persian, RTL, mobile-first, built around a scroll-scrubbed film of the product.
 
-Front-end only: there is no payment gateway and no commerce backend. An order
-ends as a formatted Persian message the customer sends to WhatsApp or Telegram,
-which is how the brand has always taken orders.
+A complete shop: Postgres catalogue with per-variant price and stock, Google
+sign-in, a server-side cart, checkout with coupons and shipping methods,
+card-to-card payment with receipt upload (ZarinPal behind the same interface),
+order tracking for the customer and an admin panel for the brand. It replaces
+the Sazito shop at lillycho.ir. Stack: Next.js 16, Prisma 7 on Supabase
+Postgres, Supabase Storage, Better Auth, Resend.
 
 ## Running it
 
+First time: copy `.env.example` to `.env` and fill it in. Each value is explained
+there, with where to get it. Then:
+
 ```bash
 npm install
-npm run dev          # http://localhost:3000
+npx prisma migrate deploy        # create the tables
+npx prisma db seed               # load the 33 products, shipping methods, settings
+npx tsx scripts/storage-setup.ts # create the public Storage bucket
+npm run dev                      # http://localhost:3000
 ```
+
+Customers sign in (and sign up) with Google. Staff never do: they sign in at
+`/admin/login` with a username and password. On a fresh database that page
+creates the owner account instead, guarded by `ADMIN_SETUP_CODE`; the owner
+adds further admins under «مدیرها و رمز» in the panel.
 
 ```bash
 npm run build        # production build
@@ -72,19 +86,14 @@ Fonts at runtime.
 
 ## Adding or editing a product
 
-The catalogue is generated, so the source of truth is the live shop:
+The database is the source of truth. Names, descriptions, photos, per-variant
+prices and stock, and visibility are edited in **/admin/products**; saving
+revalidates the storefront pages that show the product. Raising a variant's
+stock from zero emails everyone who pressed «خبرم کن».
 
-1. Add the product on `lillycho.ir`.
-2. Add an entry to `scripts/catalog-map.ts` giving it a Latin routing slug and a
-   jewel accent. The scrape **fails loudly** on any product without one, rather
-   than silently skipping it.
-3. Delete `.scrape-cache/home.html` and run `npm run scrape`.
-
-To change only an accent colour, edit `JEWELS` in `scripts/catalog-map.ts` and
-re-run the scrape. Run `node scripts/contrast.mjs` afterwards: every jewel has
-to clear 3:1 against both dark grounds, and that script is the gate.
-
-Never edit `data/products.ts` by hand — the next scrape overwrites it.
+`npm run scrape` and `data/products.ts` survive only as the one-time import from
+the old Sazito shop: `prisma/seed.ts` reads that file and imports only slugs not
+yet in the database, so re-running it never undoes edits made in the panel.
 
 ## Checks
 
@@ -94,20 +103,30 @@ Never edit `data/products.ts` by hand — the next scrape overwrites it.
 | `npm run lint` | ESLint, including the React hooks rules. |
 | `node scripts/contrast.mjs` | Every colour pair the site uses clears WCAG AA. |
 | `node scripts/responsive.mjs` | Every route at 320–2560px: no horizontal overflow, no touch target under 44px, no console errors. |
-| `node scripts/flows.mjs` | Cart, checkout hand-off, and the custom-order builder, end to end on a phone. |
+| `node scripts/flows.mjs` | Cart, checkout validation, and the custom-order builder, end to end on a phone. |
+| `node scripts/flows-commerce.mjs` | The real thing against the database: cart → checkout with coupon and a tampered price → receipt upload → admin approval → PAID; cancel restores stock; two buyers racing for the last box get exactly one order. Cleans up after itself. |
+| `node scripts/flows-staff.mjs` | Staff accounts: first-run owner setup (wrong code refused), owner creates an admin, username/password sign-in, a plain admin cannot manage staff, a reset ends sessions at once, removal locks out, a Google customer cannot enter `/admin`, sign-in is rate limited. Cleans up after itself. |
+| `node scripts/responsive-auth.mjs` | The signed-in `/account` and `/admin` pages at four widths. |
 | `node scripts/shots.mjs <route> [scroll…]` | Screenshots at real viewports. `REDUCED=1` forces reduced motion. |
 
-The three Playwright scripts need the dev or production server running, and
-`BASE_URL` if it is not on `http://localhost:3111`.
+The Playwright scripts need the dev or production server running, and
+`BASE_URL` if it is not on `http://localhost:3000`. The two that sign in write a
+throwaway session straight into the database (Google sign-in cannot be scripted)
+and delete it afterwards.
 
 ## Layout
 
 ```
-app/                routes; everything is static except the order stub
-components/         hero/ the canvas renderer, home/ the movements, ui/ primitives
-data/               products.ts (generated) and site.ts (hand-written copy)
-lib/                motion vocabulary, Persian formatting, order messages, Jalali dates
-scripts/            scrape, frames, fonts, and the QA gates above
+app/                routes; product and category pages are prerendered
+app/actions/        Server Actions — every one authorizes itself first
+app/admin/          the admin panel        app/account/  the customer's account
+components/         hero/ the canvas renderer, home/ the movements, ui/ primitives,
+                    admin/, account/, checkout/, order/
+data/               products.ts (Sazito import fixture) and site.ts (copy)
+lib/                catalog, cart, orders (the transaction), payment/ drivers,
+                    storage, notify/, auth + auth/dal, formatting, Jalali dates
+prisma/             schema, migrations, seed
+scripts/            scrape, frames, fonts, storage setup, and the QA gates above
 public/hero/        the two frame sequences and their manifest
 public/products/    product photography, downloaded from the live shop
 ```

@@ -1,0 +1,135 @@
+import 'server-only'
+import { db } from '@/lib/db'
+import {
+  leadVariant,
+  type Category,
+  type JewelName,
+  type OptionGroup,
+  type Product,
+  type Variant,
+} from '@/lib/catalog-types'
+
+/**
+ * Reading the catalogue out of the database.
+ *
+ * Everything here returns the same `Product` shape the storefront was already
+ * built against, so `ProductCard`, `ProductImage`, `CategoryBrowser`,
+ * `CrystalGallery` and `ProductDetail` did not have to change when the source
+ * moved from a generated file to Postgres.
+ *
+ * Prices and stock are derived from the variants on the way out. A product is
+ * in stock when any active variant has stock; it leads with its cheapest
+ * variant's price and shows a range when the dearest costs more.
+ */
+
+const PRODUCT_INCLUDE = {
+  category: true,
+  images: { orderBy: { sortOrder: 'asc' } },
+  optionGroups: {
+    orderBy: { sortOrder: 'asc' },
+    include: { values: { orderBy: { sortOrder: 'asc' } } },
+  },
+  variants: {
+    where: { isActive: true },
+    orderBy: { sortOrder: 'asc' },
+  },
+} as const
+
+type Row = Awaited<ReturnType<typeof db.product.findFirstOrThrow<{ include: typeof PRODUCT_INCLUDE }>>>
+
+function toProduct(row: Row): Product {
+  const variants: Variant[] = row.variants.map((variant) => ({
+    id: variant.id,
+    options: (variant.options ?? {}) as Record<string, string>,
+    priceToman: variant.priceToman,
+    stock: variant.stock,
+    isDefault: variant.isDefault,
+  }))
+
+  const lead = leadVariant(variants)
+  const prices = variants.map((v) => v.priceToman)
+  const max = prices.length ? Math.max(...prices) : 0
+  const min = lead?.priceToman ?? 0
+
+  const options: OptionGroup[] = row.optionGroups.map((group) => ({
+    label: group.label,
+    values: group.values.map((value) => value.value),
+  }))
+
+  return {
+    slug: row.slug,
+    ...(row.sourceSlug ? { sourceSlug: row.sourceSlug } : {}),
+    nameFa: row.nameFa,
+    category: row.category.slug as Category,
+    priceToman: min,
+    ...(max > min ? { priceMaxToman: max } : {}),
+    inStock: variants.some((variant) => variant.stock > 0),
+    ...(row.pieceCount !== null ? { pieceCount: row.pieceCount } : {}),
+    accent: row.accent as JewelName,
+    ...(row.rainbow ? { rainbow: true as const } : {}),
+    ...(options.length ? { options } : {}),
+    variants,
+    isDigital: row.isDigital,
+    images: row.images.map((image) => image.url),
+    descriptionFa: row.descriptionFa,
+    descriptionHtml: row.descriptionHtml,
+  }
+}
+
+/** In-stock first, then dearest first — the order the storefront already used. */
+const STOREFRONT_ORDER = (a: Product, b: Product) =>
+  Number(b.inStock) - Number(a.inStock) || b.priceToman - a.priceToman
+
+export async function getProducts(): Promise<Product[]> {
+  const rows = await db.product.findMany({
+    where: { isActive: true },
+    include: PRODUCT_INCLUDE,
+    orderBy: [{ category: { sortOrder: 'asc' } }, { sortOrder: 'asc' }],
+  })
+  return rows.map(toProduct)
+}
+
+export async function getProductsByCategory(category: Category): Promise<Product[]> {
+  const rows = await db.product.findMany({
+    where: { isActive: true, category: { slug: category } },
+    include: PRODUCT_INCLUDE,
+    orderBy: { sortOrder: 'asc' },
+  })
+  return rows.map(toProduct).sort(STOREFRONT_ORDER)
+}
+
+export async function getProductBySlug(slug: string): Promise<Product | null> {
+  const row = await db.product.findFirst({
+    where: { slug, isActive: true },
+    include: PRODUCT_INCLUDE,
+  })
+  return row ? toProduct(row) : null
+}
+
+/** Slugs for `generateStaticParams`. Inactive products are not pre-rendered. */
+export async function getProductSlugs(): Promise<string[]> {
+  const rows = await db.product.findMany({
+    where: { isActive: true },
+    select: { slug: true },
+  })
+  return rows.map((row) => row.slug)
+}
+
+export async function getCategories() {
+  return db.category.findMany({ orderBy: { sortOrder: 'asc' } })
+}
+
+/** Related products in the same category, in-stock first. */
+export async function getRelatedProducts(product: Product, take = 4): Promise<Product[]> {
+  const rows = await db.product.findMany({
+    where: { isActive: true, category: { slug: product.category }, slug: { not: product.slug } },
+    include: PRODUCT_INCLUDE,
+    orderBy: { sortOrder: 'asc' },
+  })
+  return rows.map(toProduct).sort(STOREFRONT_ORDER).slice(0, take)
+}
+
+/** Counted from the real catalogue, so the home page's figure can never drift. */
+export async function countActiveByCategory(category: Category): Promise<number> {
+  return db.product.count({ where: { isActive: true, category: { slug: category } } })
+}

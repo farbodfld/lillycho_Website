@@ -9,7 +9,7 @@
  */
 
 import { useMemo, useState } from 'react'
-import type { Product } from '@/data/products'
+import type { Product } from '@/lib/catalog-types'
 import { toPersianDigits } from '@/lib/format'
 import { ProductCard } from '@/components/ProductCard'
 import { cn } from '@/lib/cn'

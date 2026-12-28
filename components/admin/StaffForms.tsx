@@ -1,0 +1,254 @@
+'use client'
+
+import { useActionState, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { signIn } from '@/lib/auth-client'
+import {
+  changeOwnPasswordAction,
+  createAdminAction,
+  removeAdminAction,
+  resetAdminPasswordAction,
+  setupOwnerAction,
+  type StaffState,
+} from '@/app/actions/staff'
+import { Button } from '@/components/ui/Button'
+import { Field } from '@/components/ui/Field'
+
+function Result({ state }: { state: StaffState }) {
+  if (state.error) {
+    return (
+      <p role="alert" className="text-2xs text-ruby">
+        {state.error}
+      </p>
+    )
+  }
+  if (state.ok) return <p className="text-2xs text-leaf">{state.ok}</p>
+  return null
+}
+
+const PASSWORD_HINT = 'حداقل ۱۰ کاراکتر.'
+const USERNAME_HINT = 'حروف کوچک انگلیسی، عدد، نقطه یا _ — مثلاً sara.k'
+
+/**
+ * Staff sign-in. Goes through Better Auth's HTTP endpoint rather than a Server
+ * Action on purpose: that endpoint is rate limited (lib/auth.ts).
+ */
+export function StaffLoginForm() {
+  const router = useRouter()
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  return (
+    <form
+      className="grid gap-5"
+      onSubmit={async (event) => {
+        event.preventDefault()
+        setPending(true)
+        setError(null)
+        const { error: failure } = await signIn.username({
+          username: username.trim().toLowerCase(),
+          password,
+        })
+        if (failure) {
+          setError(
+            failure.status === 429
+              ? 'تعداد تلاش‌ها زیاد شد. یک دقیقه صبر کن و دوباره امتحان کن.'
+              : 'نام کاربری یا رمز درست نیست.',
+          )
+          setPending(false)
+          return
+        }
+        router.replace('/admin')
+        router.refresh()
+      }}
+    >
+      <Field
+        label="نام کاربری"
+        value={username}
+        onChange={setUsername}
+        autoComplete="username"
+        ltr
+        required
+      />
+      <Field
+        label="رمز عبور"
+        value={password}
+        onChange={setPassword}
+        type="password"
+        autoComplete="current-password"
+        ltr
+        required
+      />
+      {error && (
+        <p role="alert" className="text-2xs text-ruby">
+          {error}
+        </p>
+      )}
+      <Button type="submit" size="lg" loading={pending} className="w-full">
+        ورود به پنل
+      </Button>
+    </form>
+  )
+}
+
+/** The first visit on a fresh database: create the owner account. */
+export function OwnerSetupForm({ needsCode }: { needsCode: boolean }) {
+  const [state, formAction, pending] = useActionState(setupOwnerAction, {})
+
+  return (
+    <form action={formAction} className="grid gap-5">
+      {needsCode && (
+        <Field
+          label="کد راه‌اندازی"
+          name="setupCode"
+          hint="مقدار ADMIN_SETUP_CODE از تنظیمات سرور. فقط همین یک بار لازمه."
+          autoComplete="off"
+          ltr
+          required
+        />
+      )}
+      <Field label="اسم شما" name="name" autoComplete="name" required />
+      <Field label="نام کاربری" name="username" hint={USERNAME_HINT} autoComplete="username" ltr required />
+      <Field
+        label="رمز عبور"
+        name="password"
+        type="password"
+        hint={PASSWORD_HINT}
+        autoComplete="new-password"
+        ltr
+        required
+      />
+      <Field label="تکرار رمز" name="confirm" type="password" autoComplete="new-password" ltr required />
+      <Result state={state} />
+      <Button type="submit" size="lg" loading={pending} className="w-full">
+        ساخت حساب مدیر اصلی
+      </Button>
+    </form>
+  )
+}
+
+export function CreateAdminForm() {
+  const [state, formAction, pending] = useActionState(createAdminAction, {})
+
+  return (
+    <form action={formAction} className="grid max-w-2xl gap-5 sm:grid-cols-2">
+      <Field label="اسم" name="name" required />
+      <Field label="نام کاربری" name="username" hint={USERNAME_HINT} autoComplete="off" ltr required />
+      <Field
+        label="رمز عبور"
+        name="password"
+        type="password"
+        hint={PASSWORD_HINT}
+        autoComplete="new-password"
+        ltr
+        required
+      />
+      <Field label="تکرار رمز" name="confirm" type="password" autoComplete="new-password" ltr required />
+
+      <fieldset className="sm:col-span-2">
+        <legend className="text-sm text-mauve">سطح دسترسی</legend>
+        <div className="mt-2 flex flex-wrap gap-x-6">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-mauve">
+            <input type="radio" name="role" value="admin" defaultChecked className="size-5 accent-[var(--color-gold)]" />
+            مدیر — همه‌ی بخش‌های فروشگاه
+          </label>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-mauve">
+            <input type="radio" name="role" value="owner" className="size-5 accent-[var(--color-gold)]" />
+            مدیر اصلی — به‌اضافه‌ی مدیریت مدیرها
+          </label>
+        </div>
+      </fieldset>
+
+      <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
+        <Button type="submit" loading={pending}>
+          ساخت حساب
+        </Button>
+        <Result state={state} />
+      </div>
+    </form>
+  )
+}
+
+/** Reset and remove, for one staff member other than yourself. */
+export function StaffRowActions({ userId, username }: { userId: string; username: string }) {
+  const [mode, setMode] = useState<'idle' | 'reset' | 'remove'>('idle')
+  const [resetState, resetAction, resetting] = useActionState(resetAdminPasswordAction, {})
+  const [removeState, removeAction, removing] = useActionState(removeAdminAction, {})
+
+  if (mode === 'reset') {
+    return (
+      <form action={resetAction} className="mt-4 grid max-w-lg gap-4 sm:grid-cols-2">
+        <input type="hidden" name="userId" value={userId} />
+        <Field label="رمز جدید" name="password" type="password" hint={PASSWORD_HINT} autoComplete="new-password" ltr required />
+        <Field label="تکرار رمز" name="confirm" type="password" autoComplete="new-password" ltr required />
+        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+          <Button type="submit" loading={resetting}>
+            ذخیره رمز
+          </Button>
+          <Button type="button" variant="ghost" onClick={() => setMode('idle')}>
+            بی‌خیال
+          </Button>
+          <Result state={resetState} />
+        </div>
+      </form>
+    )
+  }
+
+  if (mode === 'remove') {
+    return (
+      <form action={removeAction} className="mt-4 flex flex-wrap items-center gap-3">
+        <input type="hidden" name="userId" value={userId} />
+        <p className="text-sm text-mauve">
+          حساب <span dir="ltr">{username}</span> حذف بشه؟
+        </p>
+        <Button type="submit" variant="secondary" loading={removing}>
+          بله، حذف کن
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => setMode('idle')}>
+          نه
+        </Button>
+        <Result state={removeState} />
+      </form>
+    )
+  }
+
+  return (
+    <div className="mt-2 flex flex-wrap gap-x-5">
+      <button
+        type="button"
+        onClick={() => setMode('reset')}
+        className="inline-flex min-h-11 min-w-11 items-center text-2xs text-mauve underline underline-offset-4 hover:text-cream"
+      >
+        تعیین رمز جدید
+      </button>
+      <button
+        type="button"
+        onClick={() => setMode('remove')}
+        className="inline-flex min-h-11 min-w-11 items-center text-2xs text-lilac underline underline-offset-4 hover:text-ruby"
+      >
+        حذف
+      </button>
+      <Result state={resetState.ok ? resetState : removeState} />
+    </div>
+  )
+}
+
+export function ChangeOwnPasswordForm() {
+  const [state, formAction, pending] = useActionState(changeOwnPasswordAction, {})
+
+  return (
+    <form action={formAction} className="grid max-w-2xl gap-5 sm:grid-cols-3">
+      <Field label="رمز فعلی" name="current" type="password" autoComplete="current-password" ltr required />
+      <Field label="رمز جدید" name="password" type="password" hint={PASSWORD_HINT} autoComplete="new-password" ltr required />
+      <Field label="تکرار رمز جدید" name="confirm" type="password" autoComplete="new-password" ltr required />
+      <div className="flex flex-wrap items-center gap-4 sm:col-span-3">
+        <Button type="submit" loading={pending}>
+          تغییر رمز
+        </Button>
+        <Result state={state} />
+      </div>
+    </form>
+  )
+}

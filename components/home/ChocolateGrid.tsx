@@ -5,14 +5,14 @@
  * and on the course block, and never next to another section that uses it.
  */
 
-import { productsByCategory } from '@/data/products'
+import { getProductsByCategory } from '@/lib/catalog'
 import { Reveal } from '@/components/Reveal'
 import { ProductCard } from '@/components/ProductCard'
 import { ButtonLink } from '@/components/ui/Button'
 
-const chocolates = productsByCategory('chocolates')
+export async function ChocolateGrid() {
+  const chocolates = await getProductsByCategory('chocolates')
 
-export function ChocolateGrid() {
   return (
     <Reveal
       type="facet"

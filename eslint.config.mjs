@@ -8,6 +8,7 @@ const config = [
       'out/**',
       // Build tooling, not shipped code; it logs to the terminal by design.
       'scripts/**',
+      'prisma/seed.ts',
       '.tmp-shots/**',
       '.tmp-frames/**',
       'data/products.ts',

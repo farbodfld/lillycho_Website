@@ -2,55 +2,18 @@
 // Descriptions and prices come verbatim from the live shop JSON-LD.
 // Prices are converted from ریال to تومان (divided by ten).
 
-export const JEWELS = {
-  ruby: "#E23644",
-  berry: "#D03A7C",
-  rose: "#F0619B",
-  tangerine: "#F57A23",
-  amber: "#F5A623",
-  citrus: "#E8C22A",
-  leaf: "#5FA318",
-  teal: "#1A8D97",
-  indigo: "#5A6BD4",
-  grape: "#9A54C6",
-  caramel: "#C98A3E",
-  cocoa: "#A87450",
-  coconut: "#D6C39B",
-} as const
+import type { JewelName, OptionGroup, Product } from '../lib/catalog-types'
 
-export type JewelName = keyof typeof JEWELS
+export { JEWELS } from '../lib/catalog-types'
+export type { JewelName, OptionGroup, Product }
+
 export type Category = 'crystals' | 'chocolates' | 'courses'
 
-/** A variant selector on the source shop, e.g. سایز → کوچک / متوسط / بزرگ. */
-export interface OptionGroup {
-  label: string
-  values: string[]
-}
-
-export interface Product {
-  /** Latin routing slug. */
-  slug: string
-  /** Persian slug on lillycho.ir, kept so the scrape can be re-run. */
-  sourceSlug: string
-  nameFa: string
-  category: Category
-  /** Lowest price across variants, in تومان. */
-  priceToman: number
-  /** Present only when variants price differently; the top of the range. */
-  priceMaxToman?: number
-  inStock: boolean
-  pieceCount?: number
-  accent: JewelName
-  /** Multi-flavour products shown with the full jewel range rather than one accent. */
-  rainbow?: true
-  options?: OptionGroup[]
-  images: string[]
-  /** Flattened copy from JSON-LD; used for meta descriptions and previews. */
-  descriptionFa: string
-  /** The brand's own copy with its paragraph structure, reduced to a safe tag subset. */
-  descriptionHtml: string
-}
-
+/**
+ * Seed fixture: the catalogue as it stood on lillycho.ir when it was imported.
+ * The database is the source of truth at runtime — see lib/catalog.ts. This
+ * file only feeds prisma/seed.ts.
+ */
 export const products: Product[] = [
   {
     slug: "crystal-bubblegum",
@@ -468,9 +431,3 @@ export const products: Product[] = [
     descriptionHtml: "<p><strong>دوره آنلاین آموزش کریستال خوراکی 💜✨</strong></p><p>اگر دوست داری <strong>کریستال‌های خوراکی خوش‌رنگ و جذاب</strong> رو یاد بگیری و بتونی از این مهارت برای راه‌اندازی کسب‌وکار خودت استفاده کنی، این دوره برای توئه! 🍬💎</p><p>در <strong>دوره آنلاین کریستال خوراکی</strong>، تمام مراحل آماده‌سازی و ساخت کریستال‌های خوراکی به‌صورت کامل و کاربردی آموزش داده میشه؛ از اصول اولیه و مواد لازم تا تکنیک‌های حرفه‌ای، رنگ‌بندی، طعم‌دهی و رفع اشکالات رایج.</p><p><strong>توی این دوره چی یاد می‌گیری؟ 🎓</strong></p><p><strong>سر فصل های دوره آموزشی 🪄</strong></p><p><strong>• تاریخچه کریستال ها&nbsp;</strong></p><p><strong>• توضیحات و نکات مواد اولیه</strong></p><p><strong>• توضیحات و نکات ابزار</strong></p><p><strong>• مراحل درست کردن کریستال ها</strong></p><p><strong>• ۶ مدل مختلف کریستال&nbsp;</strong></p><p><strong>• بریدن و کاتر زدن کریستال ها</strong></p><p><strong>• خشک کردن درست کریستال ها</strong></p><p><strong>• ۳ مدل مختلف دکور&nbsp;</strong></p><p><strong>• راهنمای بسته بندی&nbsp;</strong></p><p><strong>• راهنمای قیمت گذاری</strong></p><p><br />✨ پشتیبانی و راهنمایی برای رفع اشکالات</p><p><strong>این دوره مناسب چه کسانیه؟ 💜</strong></p><p>فرقی نمی‌کنه که کاملاً مبتدی باشی یا قبلاً تجربه کار با کریستال خوراکی رو داشته باشی؛ این دوره از پایه آموزش داده میشه و می‌تونی قدم‌به‌قدم همراه آموزش‌ها پیش بری.</p><p>اگر به دنبال یادگیری یک مهارت جدید، راه‌اندازی یک کسب‌وکار خانگی یا اضافه کردن کریستال خوراکی به محصولاتت هستی، این دوره می‌تونه شروع خوبی برات باشه. ✨</p><p><strong>آموزش آنلاین و دسترسی راحت 📱</strong></p><p>تمام آموزش‌ها به‌صورت آنلاین ارائه میشن و می‌تونی در هر زمان و هر جایی که هستی آموزش‌ها رو ببینی و همزمان تمرین کنی.</p><p><strong>یاد بگیر، تمرین کن و کریستال‌های خوراکی خودت رو بساز. 💎💜</strong></p><p><strong>نحوه ثبت‌نام</strong></p><p>بعد از خرید دوره، لطفاً <strong>فیش واریزی خودتون رو به آیدی تلگرام [lillycho]</strong> ارسال کنید تا ثبت‌نام شما تأیید و اطلاعات دسترسی به دوره براتون ارسال بشه.</p><p>💜 <strong>لطفاً حتماً بعد از پرداخت، فیش واریزی رو ارسال کنید.</strong></p>",
   },
 ]
-
-export const productBySlug = (slug: string): Product | undefined =>
-  products.find((p) => p.slug === slug)
-
-export const productsByCategory = (category: Category): Product[] =>
-  products.filter((p) => p.category === category)

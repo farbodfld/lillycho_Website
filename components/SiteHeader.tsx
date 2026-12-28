@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { nav, site, copy } from '@/data/site'
 import { useCart } from '@/context/CartContext'
+import { useSession } from '@/lib/auth-client'
 import { toPersianDigits } from '@/lib/format'
 import { cn } from '@/lib/cn'
 
@@ -25,6 +26,7 @@ export function SiteHeader() {
   const { count, open, ready } = useCart()
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const pastHero = usePastHero()
+  const account = useAccountLink()
 
   // Off the home page there is no hero to sit over, so the ground is always on.
   const scrolled = !isHome || pastHero
@@ -94,6 +96,17 @@ export function SiteHeader() {
           </nav>
 
           <div className="flex items-center gap-1">
+            <Link
+              href={account.href}
+              aria-current={pathname.startsWith(account.href) ? 'page' : undefined}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2 text-sm text-mauve transition-colors hover:text-cream"
+            >
+              <PersonIcon />
+              {/* Icon only on a phone, where the header has no room for words;
+                  the text stays available to screen readers. */}
+              <span className="sr-only sm:not-sr-only">{account.labelFa}</span>
+            </Link>
+
             <button
               type="button"
               onClick={open}
@@ -141,11 +154,32 @@ export function SiteHeader() {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link
+                href={account.href}
+                className="flex min-h-12 items-center text-base text-gold transition-colors hover:text-cream"
+              >
+                {account.labelFa}
+              </Link>
+            </li>
           </ul>
         </nav>
       </header>
     </div>
   )
+}
+
+/**
+ * Where the person icon goes. Read on the client so every page can stay
+ * prerendered: signed out it is the way in (signing in with Google for the
+ * first time *is* creating the account), signed in it is the account.
+ */
+function useAccountLink() {
+  const { data } = useSession()
+  const role = data?.user?.role
+  if (role === 'owner' || role === 'admin') return { href: '/admin', labelFa: 'پنل مدیریت' }
+  if (data?.user) return { href: '/account', labelFa: 'حساب من' }
+  return { href: '/sign-in', labelFa: 'ورود / ثبت‌نام' }
 }
 
 /**
@@ -191,6 +225,20 @@ function MenuIcon({ open }: { open: boolean }) {
       ) : (
         <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       )}
+    </svg>
+  )
+}
+
+function PersonIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden focusable="false">
+      <path
+        d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   )
 }

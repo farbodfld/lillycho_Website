@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { productsByCategory, type Category } from '@/data/products'
+import { getProductsByCategory } from '@/lib/catalog'
+import type { Category } from '@/lib/catalog-types'
 import { categoryMeta } from '@/data/site'
 import { CategoryBrowser } from '@/components/CategoryBrowser'
 
@@ -27,7 +28,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
 
   const category = slug as Category
   const meta = categoryMeta[category]
-  const products = productsByCategory(category)
+  const products = await getProductsByCategory(category)
 
   return (
     <div className="px-6 pt-14 pb-24 sm:px-10">

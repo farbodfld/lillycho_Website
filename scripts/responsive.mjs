@@ -8,7 +8,7 @@
  */
 import { chromium } from 'playwright'
 
-const BASE = process.env.BASE_URL ?? 'http://localhost:3111'
+const BASE = process.env.BASE_URL ?? 'http://localhost:3000'
 
 const WIDTHS = [320, 390, 768, 1024, 1440, 2560]
 
@@ -26,6 +26,7 @@ const ROUTES = [
   '/custom-order',
   '/cart',
   '/checkout',
+  '/sign-in',
 ]
 
 /** Anything a finger has to hit must be at least this tall and wide. */

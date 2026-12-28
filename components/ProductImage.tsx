@@ -1,6 +1,6 @@
 import Image from 'next/image'
-import type { Product } from '@/data/products'
-import { JEWELS } from '@/data/products'
+import type { Product } from '@/lib/catalog-types'
+import { JEWELS } from '@/lib/catalog-types'
 import { cn } from '@/lib/cn'
 
 /**

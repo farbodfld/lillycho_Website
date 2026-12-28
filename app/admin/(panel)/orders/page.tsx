@@ -1,0 +1,124 @@
+import Link from 'next/link'
+import type { OrderStatus } from '@prisma/client'
+import { requireAdmin } from '@/lib/auth/dal'
+import { db } from '@/lib/db'
+import { formatToman, toPersianDigits } from '@/lib/format'
+import { statusLabelFa } from '@/lib/order-status'
+import { cn } from '@/lib/cn'
+
+export const dynamic = 'force-dynamic'
+
+const FILTERS: { value: string; labelFa: string }[] = [
+  { value: 'all', labelFa: 'همه' },
+  { value: 'PAYMENT_REVIEW', labelFa: 'در انتظار بررسی رسید' },
+  { value: 'PENDING_PAYMENT', labelFa: 'در انتظار پرداخت' },
+  { value: 'PAID', labelFa: 'پرداخت‌شده' },
+  { value: 'PREPARING', labelFa: 'در حال آماده‌سازی' },
+  { value: 'SHIPPED', labelFa: 'ارسال‌شده' },
+  { value: 'DELIVERED', labelFa: 'تحویل‌شده' },
+  { value: 'CANCELLED', labelFa: 'لغوشده' },
+  { value: 'REFUNDED', labelFa: 'عودت‌شده' },
+]
+
+export default async function AdminOrders({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>
+}) {
+  await requireAdmin()
+  const { status } = await searchParams
+  // Only values from the filter list reach Prisma; anything else means «همه».
+  const active =
+    status && status !== 'all' && FILTERS.some((f) => f.value === status)
+      ? (status as OrderStatus)
+      : undefined
+
+  const orders = await db.order.findMany({
+    where: active ? { status: active } : undefined,
+    orderBy: { createdAt: 'desc' },
+    take: 100,
+    include: { items: { select: { id: true } }, payments: { select: { status: true } } },
+  })
+
+  return (
+    <section aria-labelledby="orders-heading">
+      <h2 id="orders-heading" className="font-display text-xl text-cream">
+        سفارش‌ها
+      </h2>
+
+      <nav aria-label="فیلتر وضعیت" className="mt-5 flex flex-wrap gap-1">
+        {FILTERS.map((filter) => {
+          const current = (status ?? 'all') === filter.value
+          return (
+            <Link
+              key={filter.value}
+              href={`/admin/orders?status=${filter.value}`}
+              aria-current={current ? 'page' : undefined}
+              className={cn(
+                'inline-flex min-h-11 min-w-11 items-center border px-3 text-2xs transition-colors',
+                current ? 'border-gold text-gold' : 'border-lilac/25 text-mauve hover:text-cream',
+              )}
+            >
+              {filter.labelFa}
+            </Link>
+          )
+        })}
+      </nav>
+
+      {orders.length === 0 ? (
+        <p className="mt-12 border-y border-lilac/15 py-16 text-center text-sm text-mauve">
+          هنوز سفارشی با این وضعیت نیست.
+        </p>
+      ) : (
+        <div className="mt-8 overflow-x-auto">
+          <table className="w-full min-w-[640px] text-start text-sm">
+            <thead>
+              <tr className="border-b border-lilac/20 text-2xs text-lilac">
+                <th scope="col" className="pb-3 text-start font-normal">شماره</th>
+                <th scope="col" className="pb-3 text-start font-normal">مشتری</th>
+                <th scope="col" className="pb-3 text-start font-normal">اقلام</th>
+                <th scope="col" className="pb-3 text-start font-normal">مبلغ</th>
+                <th scope="col" className="pb-3 text-start font-normal">وضعیت</th>
+                <th scope="col" className="pb-3 text-start font-normal">تاریخ</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-lilac/10">
+              {orders.map((order) => (
+                <tr key={order.id}>
+                  <td className="py-3">
+                    <Link
+                      href={`/admin/orders/${order.orderNumber}`}
+                      className="inline-flex min-h-11 min-w-11 items-center text-gold underline underline-offset-4"
+                      dir="ltr"
+                    >
+                      {order.orderNumber}
+                    </Link>
+                  </td>
+                  <td className="py-3 text-mauve">
+                    {order.customerName}
+                    <span className="block text-2xs text-lilac">{order.customerPhone}</span>
+                  </td>
+                  <td className="py-3 text-mauve">{toPersianDigits(order.items.length)}</td>
+                  <td className="py-3 text-gold">{formatToman(order.totalToman)}</td>
+                  <td className="py-3">
+                    <span
+                      className={cn(
+                        'text-2xs',
+                        order.status === 'PAYMENT_REVIEW' ? 'text-gold' : 'text-mauve',
+                      )}
+                    >
+                      {statusLabelFa(order.status)}
+                    </span>
+                  </td>
+                  <td className="py-3 text-2xs text-lilac">
+                    {toPersianDigits(order.createdAt.toLocaleDateString('fa-IR'))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}
