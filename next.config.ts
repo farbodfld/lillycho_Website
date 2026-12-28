@@ -1,4 +1,8 @@
 import type { NextConfig } from 'next'
+import { assertAppEnv, isDemo } from './lib/app-env'
+
+// Read by every build, dev server and start, so this is where a wrong pair stops.
+assertAppEnv()
 
 /** The project's own Storage host, where product photos uploaded by the brand live. */
 const storageOrigin = process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL).origin : ''
@@ -40,6 +44,10 @@ const securityHeaders = [
     value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
   },
 ]
+
+// The demo shows the real shop's products and must not compete with it in Google.
+// A header covers every response, whatever a page's own metadata says.
+if (isDemo()) securityHeaders.push({ key: 'X-Robots-Tag', value: 'noindex, nofollow' })
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,

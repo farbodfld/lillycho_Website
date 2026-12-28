@@ -1,7 +1,7 @@
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/lib/db'
 import { mayOpenOrder } from '@/lib/order-access'
-import { releaseExpiredOrders } from '@/lib/order-state'
+import { releaseExpiredOrders } from '@/lib/expiry'
 import { sanitizeDescription } from '@/lib/sanitize-html'
 import { sniff } from '@/lib/storage'
 import { readOrderStatus } from '@/lib/shop/orders'

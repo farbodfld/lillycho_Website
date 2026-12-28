@@ -328,6 +328,8 @@ enum OrderStatus {
 enum PaymentProvider {
   CARD_TO_CARD
   ZARINPAL
+  /// The demo's pretend bank. An order with such a payment is a test order.
+  MOCK
 }
 
 enum PaymentStatus {
@@ -448,6 +450,7 @@ model Order {
   items    OrderItem[]
   payments Payment[]
   grants   DigitalGrant[]
+  messages Message[]
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -618,6 +621,47 @@ model DigitalGrant {
   @@index([productId])
   @@index([grantedById])
   @@map("digital_grant")
+}
+
+enum MessageStatus {
+  SENT
+  /// Written down only: nothing is set up that could send it.
+  NOT_SENT
+  FAILED
+}
+
+/// Every message the shop wrote, to customers and to its owner, sent or not.
+model Message {
+  id        String        @id @default(cuid())
+  /// e.g. order.placed, order.paid, owner.receipt
+  kind      String
+  /// An email address or a phone number. Null: the owner, with no address set.
+  recipient String?
+  subject   String
+  body      String
+  status    MessageStatus
+
+  orderId String?
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([orderId])
+  @@map("message")
+}
+
+/// What the demo's pretend bank knows about a payment. The shop itself never
+/// reads this; it asks through the driver, as it would ask a real bank.
+model MockBankPayment {
+  authority   String    @id
+  amountToman Int
+  paid        Boolean   @default(false)
+  /// Until then the bank does not answer.
+  silentUntil DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@map("mock_bank_payment")
 }
 
 /// Who changed what in the panel: prices, stock, orders, staff. The name is a

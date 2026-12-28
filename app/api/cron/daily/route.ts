@@ -1,8 +1,8 @@
 import { timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
-import { releaseExpiredOrders } from '@/lib/order-state'
-import { settleUnverified } from '@/lib/payments'
-import { forgetOldLimits } from '@/lib/rate-limit'
+import { releaseExpiredOrders } from '@/lib/expiry'
+import { settleOpenPayments } from '@/lib/payments'
+import { forgetOldRows } from '@/lib/cleanup'
 
 /**
  * The once-a-day job, scheduled in vercel.json. Vercel's Hobby plan allows one
@@ -27,10 +27,10 @@ function allowed(request: Request) {
 export async function GET(request: Request) {
   if (!allowed(request)) return NextResponse.json({ ok: false }, { status: 401 })
 
-  // First ask about payments: an order that turns out to be paid must not be
-  // cancelled a moment earlier.
-  const asked = await settleUnverified({ take: 50 })
+  // First the payments a gateway once failed to answer about, on orders that
+  // may be closed by now. The expiry sweep asks about its own.
+  const asked = await settleOpenPayments()
   const released = await releaseExpiredOrders({ take: 100 })
-  await forgetOldLimits()
-  return NextResponse.json({ ok: true, asked, released, at: new Date().toISOString() })
+  const removed = await forgetOldRows()
+  return NextResponse.json({ ok: true, asked, released, removed, at: new Date().toISOString() })
 }

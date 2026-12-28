@@ -7,6 +7,7 @@ import { SiteHeader } from '@/components/SiteHeader'
 import { SiteFooter } from '@/components/SiteFooter'
 import { CartDrawer } from '@/components/CartDrawer'
 import { PersistentCta } from '@/components/PersistentCta'
+import { isDemo } from '@/lib/app-env'
 import './globals.css'
 
 /**
@@ -105,6 +106,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <SiteFooter />
           <CartDrawer />
           <PersistentCta />
+          {isDemo() && (
+            <p className="pointer-events-none fixed start-3 bottom-3 z-30 bg-ink/85 px-2.5 py-1 text-2xs text-gold">
+              نسخه‌ی نمایشی
+            </p>
+          )}
         </CartProvider>
       </body>
     </html>

@@ -3,18 +3,18 @@ import { after } from 'next/server'
 import { z } from 'zod'
 import type { OrderStatus } from '@prisma/client'
 import { db } from '@/lib/db'
-import { notifyOrderPlaced } from '@/lib/notify'
+import { notifyOrderPlaced, notifyReceipt } from '@/lib/notify'
 import { mayOpenOrder } from '@/lib/order-access'
 import {
   AWAITING_PAYMENT,
   GATEWAY_HOLD,
   inFuture,
   moveOrder,
-  releaseExpiredOrders,
 } from '@/lib/order-state'
+import { releaseExpiredOrders } from '@/lib/expiry'
 import { CheckoutError, createOrder, quoteCart, SignInRequiredError, StockError } from '@/lib/orders'
-import { activeDriverName } from '@/lib/payment'
-import { openGateway, settleUnverified } from '@/lib/payments'
+import { activeProvider, isGateway } from '@/lib/payment'
+import { openGateway, settleOpenPayments } from '@/lib/payments'
 import { allow, isOver } from '@/lib/rate-limit'
 import { fail, ok, TOO_MANY, type Result } from '@/lib/result'
 import { fitCartToStock, readCart } from '@/lib/shop/cart'
@@ -198,7 +198,7 @@ export async function placeOrder(
   // From here on the order exists, and nothing below may report otherwise.
   after(() => notifyOrderPlaced(order.id))
 
-  const wantsGateway = activeDriverName() === 'zarinpal'
+  const wantsGateway = isGateway(order.payments[0].provider)
   const [gatewayUrl] = await Promise.all([
     wantsGateway ? openGateway(order.payments[0], order.orderNumber) : null,
     shopper.userId && !allDigital ? rememberAddress(shopper.userId, details) : null,
@@ -250,13 +250,14 @@ export async function retryPayment(
   shopper: Shopper,
   ref: OrderRef,
 ): Promise<Result<{ gatewayUrl: string }>> {
-  if (activeDriverName() !== 'zarinpal') return fail('پرداخت آنلاین الان فعال نیست.')
+  const provider = activeProvider()
+  if (!isGateway(provider)) return fail('پرداخت آنلاین الان فعال نیست.')
   const found = await findOwn(shopper, ref)
   if (!found) return fail(NO_SUCH_ORDER)
   if (!(await allow({ 'payment-retry.order': found.id }))) return fail(TOO_MANY)
 
-  // They may already have paid while the gateway was not answering us.
-  await settleUnverified({ orderId: found.id })
+  // They may already have paid, and closed the page or met a silent gateway.
+  await settleOpenPayments({ orderIds: [found.id], alsoFailed: true })
   const order = await findOwn(shopper, ref)
   if (order?.status !== 'PENDING_PAYMENT') return fail('این سفارش دیگه منتظر پرداخت نیست.')
   if (order.payments.some((payment) => payment.unverifiedSince)) {
@@ -276,14 +277,14 @@ export async function retryPayment(
 
   const unused = order.payments.find(
     (payment) =>
-      payment.provider === 'ZARINPAL' && payment.status === 'PENDING' && !payment.authority,
+      payment.provider === provider && payment.status === 'PENDING' && !payment.authority,
   )
   const payment =
     unused ??
     (await db.payment.create({
       data: {
         orderId: order.id,
-        provider: 'ZARINPAL',
+        provider,
         status: 'PENDING',
         amountToman: order.totalToman,
       },
@@ -365,6 +366,7 @@ export async function submitReceipt(
     },
     { timeout: 20_000, maxWait: 10_000 },
   )
+  after(() => notifyReceipt(order.id))
   return ok(null)
 }
 

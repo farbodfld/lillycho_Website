@@ -1,6 +1,7 @@
 import 'server-only'
 import { PrismaClient } from '@prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
+import { connectionFor } from '@/lib/db-connection.mjs'
 
 /**
  * The Prisma client.
@@ -38,7 +39,16 @@ const createClient = () => {
   }
 
   return new PrismaClient({
-    adapter: new PrismaPg({ connectionString }, { schema: dbSchema }),
+    adapter: new PrismaPg(
+      {
+        ...connectionFor(connectionString),
+        // One instance serves several requests at once, but the pooler is shared
+        // by all instances. Idle connections are given back before it is frozen.
+        max: 5,
+        idleTimeoutMillis: 10_000,
+      },
+      { schema: dbSchema },
+    ),
     log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
   })
 }

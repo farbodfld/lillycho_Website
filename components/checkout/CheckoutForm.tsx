@@ -56,7 +56,7 @@ export function CheckoutForm({
   defaultPhone: string
   /** The signed-in buyer's default address, so a repeat order is a few taps. */
   defaultAddress?: { province: string; city: string; line1: string; postalCode: string }
-  paymentDriver: 'card_to_card' | 'zarinpal'
+  paymentDriver: 'card_to_card' | 'zarinpal' | 'mock'
   bankNoteFa: string
   /** Why this cart cannot be ordered without an account, or null if it can. */
   needsSignIn: string | null
@@ -242,7 +242,9 @@ export function CheckoutForm({
           <p className="mt-4 max-w-md text-sm leading-loose text-mauve">
             {paymentDriver === 'card_to_card'
               ? bankNoteFa
-              : 'بعد از ثبت سفارش به درگاه بانکی منتقل می‌شی.'}
+              : paymentDriver === 'mock'
+                ? 'این نسخه نمایشیه: به یه درگاه آزمایشی می‌ری و هیچ پولی جابه‌جا نمی‌شه.'
+                : 'بعد از ثبت سفارش به درگاه بانکی منتقل می‌شی.'}
           </p>
         </section>
       </div>

@@ -24,7 +24,7 @@ for (const width of [360, 390, 768, 1280]) {
   await ctx.addCookies([{ name: 'better-auth.session_token', value: cookie, url: BASE }])
   const page = await ctx.newPage()
   const errors = []; page.on('console', m => m.type() === 'error' && errors.push(m.text()))
-  for (const path of ['/account', '/account/orders', '/account/addresses', '/admin', '/admin/products', '/admin/products/chocolate-heart', '/admin/orders', '/admin/custom-orders', '/admin/coupons', '/admin/shipping', '/admin/settings']) {
+  for (const path of ['/account', '/account/orders', '/account/addresses', '/admin', '/admin/products', '/admin/products/chocolate-heart', '/admin/orders', '/admin/messages', '/admin/custom-orders', '/admin/coupons', '/admin/shipping', '/admin/settings']) {
     await page.goto(BASE + path, { waitUntil: 'networkidle' })
     const r = await page.evaluate(() => {
       const d = document.documentElement

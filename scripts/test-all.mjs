@@ -13,7 +13,10 @@
  * before and after; any difference fails the run.
  */
 import { spawn } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import pg from 'pg'
+import { connectionFor } from '../lib/db-connection.mjs'
 import { TEST_PORT, TEST_SCHEMA, assertTestEnv, testEnv } from './lib/test-db.mjs'
 
 const only = process.argv[2]
@@ -30,10 +33,10 @@ const seconds = (from) => `${((Date.now() - from) / 1000).toFixed(0)}s`
 const failed = []
 
 /** Runs one command; its output is printed in one piece when it finishes. */
-function run(label, command) {
+function run(label, command, extra = {}) {
   const from = Date.now()
   return new Promise((resolve) => {
-    const child = spawn(command, { shell: true, cwd, env })
+    const child = spawn(command, { shell: true, cwd, env: { ...env, ...extra } })
     let out = ''
     child.stdout.on('data', (chunk) => (out += chunk))
     child.stderr.on('data', (chunk) => (out += chunk))
@@ -46,7 +49,7 @@ function run(label, command) {
   })
 }
 
-const admin = new pg.Client({ connectionString: env.DIRECT_URL })
+const admin = new pg.Client(connectionFor(env.DIRECT_URL))
 await admin.connect()
 
 async function fingerprintPublic() {
@@ -64,7 +67,25 @@ async function fingerprintPublic() {
   return print
 }
 
-let server
+/** Starts the built site and waits until it answers. */
+const servers = []
+async function serve(port, extra = {}) {
+  const url = `http://localhost:${port}`
+  const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', String(port)], {
+    cwd,
+    env: { ...env, BETTER_AUTH_URL: url, ...extra },
+  })
+  const server = { child, log: '' }
+  servers.push(server)
+  child.stdout.on('data', (chunk) => (server.log += chunk))
+  child.stderr.on('data', (chunk) => (server.log += chunk))
+  for (let i = 0; ; i++) {
+    if (await fetch(url).then((r) => r.ok, () => false)) return url
+    if (i > 60) throw new Error(`the test server on ${port} did not start\n${server.log}`)
+    await new Promise((r) => setTimeout(r, 500))
+  }
+}
+
 try {
   const before = await fingerprintPublic()
 
@@ -79,15 +100,8 @@ try {
   if (wantUnit) await run('server logic', 'npx vitest run')
 
   if (wantFlows && built) {
-    server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', String(TEST_PORT)], { cwd, env })
-    let log = ''
-    server.stdout.on('data', (chunk) => (log += chunk))
-    server.stderr.on('data', (chunk) => (log += chunk))
-    for (let i = 0; ; i++) {
-      if (await fetch(env.BASE_URL).then((r) => r.ok, () => false)) break
-      if (i > 60) throw new Error(`the test server did not start\n${log}`)
-      await new Promise((r) => setTimeout(r, 500))
-    }
+    // The same build twice: paying card to card, and through the mock gateway.
+    const [, demoUrl] = await Promise.all([serve(TEST_PORT), serve(TEST_PORT + 1, { PAYMENT_DRIVER: 'mock' })])
 
     // The staff flow walks the first-run setup, which only exists while there
     // is no staff account, so nothing that creates one may run beside it.
@@ -102,12 +116,16 @@ try {
           run('commerce flows', 'node scripts/flows-commerce.mjs'),
           run('security flows', 'node scripts/flows-security.mjs'),
           run('responsive, signed-in pages', 'node scripts/responsive-auth.mjs'),
+          run('demo flows', 'node scripts/flows-demo.mjs', { DEMO_URL: demoUrl }),
         ]),
       ),
     ])
-    const errors = log.split('\n').filter((line) => /error/i.test(line))
+    const errors = servers.map((server) => server.log).join('\n').split('\n').filter((line) => /error/i.test(line))
     if (errors.length) console.log(`\n=== server log, error lines\n${errors.slice(0, 20).join('\n')}`)
   }
+
+  // Last, because it empties what the others left.
+  await run('demo reset', 'node scripts/flows-reset.mjs', { DB_EXPORT_DIR: join(tmpdir(), 'lillycho-test-exports') })
 
   const after = await fingerprintPublic()
   const changed = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
@@ -124,7 +142,7 @@ try {
   console.error(error)
   failed.push(String(error?.message ?? error))
 } finally {
-  server?.kill()
+  for (const { child } of servers) child.kill()
   await admin.end()
 }
 

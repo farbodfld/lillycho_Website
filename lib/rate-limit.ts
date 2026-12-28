@@ -74,6 +74,3 @@ export async function isOver(subjects: Subjects): Promise<boolean> {
   const rows = await db.actionLimit.findMany({ where: { key: { in: [...limits.keys()] } } })
   return rows.some((row) => row.count >= (limits.get(row.key) ?? Infinity))
 }
-
-export const forgetOldLimits = () =>
-  db.actionLimit.deleteMany({ where: { resetAt: { lt: new Date() } } })

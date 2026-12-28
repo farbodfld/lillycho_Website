@@ -1,5 +1,5 @@
 import 'server-only'
-import type { VerifyPaymentResult } from './index'
+import type { PaymentDriver } from './index'
 
 /**
  * ZarinPal.
@@ -23,6 +23,15 @@ const host = () =>
     ? 'https://sandbox.zarinpal.com'
     : 'https://payment.zarinpal.com'
 
+/**
+ * The codes that say something about this payment: the amount differs, it was
+ * not paid, or there is no such payment. Every other error is about us or about
+ * them — a wrong merchant id, a suspended terminal, too many requests — and must
+ * not be read as "the buyer did not pay".
+ * https://www.zarinpal.com/docs/paymentGateway/errorList
+ */
+const NOT_PAID = [-50, -51, -54, -55]
+
 interface Reply {
   data?: { code?: number; authority?: string; ref_id?: number; card_pan?: string }
   errors?: { code?: number; message?: string }
@@ -41,14 +50,13 @@ async function call(path: string, body: object): Promise<Reply> {
   return (await response.json()) as Reply
 }
 
-/** Opens a payment and says where to send the buyer. Throws if it cannot. */
-export async function startZarinpal(input: { orderNumber: string; amountToman: number }) {
+const start: PaymentDriver['start'] = async (input) => {
   if (!process.env.ZARINPAL_MERCHANT_ID) throw new Error('ZARINPAL_MERCHANT_ID is not set.')
-  const base = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'
 
   const { data, errors } = await call('request', {
     amount: input.amountToman * RIAL_PER_TOMAN,
-    callback_url: `${base}/api/payment/zarinpal/callback`,
+    currency: 'IRR',
+    callback_url: input.callbackUrl,
     description: `سفارش ${input.orderNumber} — لی‌لی‌چو`,
   })
   if (data?.code !== 100 || !data.authority) {
@@ -57,10 +65,7 @@ export async function startZarinpal(input: { orderNumber: string; amountToman: n
   return { authority: data.authority, redirectUrl: `${host()}/pg/StartPay/${data.authority}` }
 }
 
-export async function verifyZarinpal(input: {
-  authority: string
-  amountToman: number
-}): Promise<VerifyPaymentResult> {
+const verify: PaymentDriver['verify'] = async (input) => {
   // Without credentials nobody has said no; the payment stays open.
   if (!process.env.ZARINPAL_MERCHANT_ID) return { status: 'unreachable' }
 
@@ -85,9 +90,11 @@ export async function verifyZarinpal(input: {
       cardPan: data.card_pan,
     }
   }
-  // Only a numbered error is an answer about this payment.
-  if (typeof errors?.code === 'number') {
-    return { status: 'refused', message: errors.message ?? 'پرداخت تأیید نشد.' }
+  if (NOT_PAID.includes(Number(errors?.code))) {
+    return { status: 'refused', message: errors?.message ?? 'پرداخت تأیید نشد.' }
   }
+  console.error('[zarinpal] verify gave no usable answer', errors)
   return { status: 'unreachable' }
 }
+
+export const zarinpal: PaymentDriver = { start, verify }

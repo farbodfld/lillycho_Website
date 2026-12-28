@@ -4,8 +4,10 @@ import { requireAdmin } from '@/lib/auth/dal'
 import { db } from '@/lib/db'
 import { formatToman, toPersianDigits } from '@/lib/format'
 import { statusLabelFa } from '@/lib/order-status'
-import { allowedNextStatuses, releaseExpiredOrders } from '@/lib/order-state'
-import { settleUnverified } from '@/lib/payments'
+import { releaseExpiredOrders } from '@/lib/expiry'
+import { isGateway } from '@/lib/payment'
+import { allowedNextStatuses } from '@/lib/order-state'
+import { settleOpenPayments } from '@/lib/payments'
 import { AttentionNote } from '@/components/admin/AttentionNote'
 import { PaymentReview } from '@/components/admin/PaymentReview'
 import { StatusControl } from '@/components/admin/StatusControl'
@@ -24,7 +26,7 @@ export default async function AdminOrderDetail({
   // Settle what time or the gateway has decided since, then show the result.
   const found = await db.order.findUnique({ where: { orderNumber }, select: { id: true } })
   if (!found) notFound()
-  await settleUnverified({ orderId: found.id })
+  await settleOpenPayments({ orderIds: [found.id] })
   await releaseExpiredOrders()
 
   const order = await db.order.findUnique({
@@ -40,7 +42,7 @@ export default async function AdminOrderDetail({
 
   const nextStatuses = [...allowedNextStatuses(order.status)]
   const receipt = order.payments.find((payment) => payment.provider === 'CARD_TO_CARD')
-  const gateway = order.payments.filter((payment) => payment.provider === 'ZARINPAL')
+  const gateway = order.payments.filter((payment) => isGateway(payment.provider))
   const address = order.addressSnapshot as Record<string, string> | null
 
   /*
@@ -71,6 +73,12 @@ export default async function AdminOrderDetail({
         </h2>
         <p className="text-sm text-gold">{statusLabelFa(order.status)}</p>
       </div>
+
+      {gateway.some((payment) => payment.provider === 'MOCK') && (
+        <p className="mt-4 border-s-2 border-lilac ps-4 text-sm text-mauve">
+          سفارش آزمایشی: از درگاه آزمایشی رد شده و پول واقعی پشتش نیست.
+        </p>
+      )}
 
       {order.attentionNote && <AttentionNote orderId={order.id} note={order.attentionNote} />}
 

@@ -4,7 +4,7 @@ import { after } from 'next/server'
 import type { CartView } from '@/lib/cart-view'
 import { currentShopper } from '@/lib/cart'
 import { guarded } from '@/lib/guarded'
-import { releaseExpiredOrders } from '@/lib/order-state'
+import { releaseExpiredOrders } from '@/lib/expiry'
 import { ok, type Result } from '@/lib/result'
 import {
   addToCart,

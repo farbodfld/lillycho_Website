@@ -39,7 +39,12 @@ Requires Node 20+, a free Supabase project and a Google OAuth client.
 5. **Secrets.** Generate `BETTER_AUTH_SECRET` with `openssl rand -base64 32` and
    `ADMIN_SETUP_CODE` with `openssl rand -hex 16`.
 
-6. **Create the tables, load the catalogue and start.**
+6. **Demo or real shop.** `APP_ENV=demo` shows «نسخه‌ی نمایشی», asks search engines
+   to stay away and allows `PAYMENT_DRIVER=mock`, a pretend bank page. Any other
+   value, or none, is the real shop, and the site refuses to start with the mock
+   gateway there.
+
+7. **Create the tables, load the catalogue and start.**
 
    ```bash
    npx prisma migrate deploy        # create the tables
@@ -48,12 +53,13 @@ Requires Node 20+, a free Supabase project and a Google OAuth client.
    npm run dev                      # http://localhost:3000
    ```
 
-7. **Create the owner account** at `/admin/login` with the setup code, then enter
+8. **Create the owner account** at `/admin/login` with the setup code, then enter
    the bank card number under `/admin/settings`. Without it, buyers paying card to
    card see no card number.
 
-Optional: `RESEND_API_KEY` sends the emails (empty: they are logged to the
-console), `ZARINPAL_MERCHANT_ID` is for the online gateway, and `CRON_SECRET`
+Optional: `RESEND_API_KEY` sends the emails and `OWNER_EMAIL` receives the ones
+about new orders and receipts (without them, messages only appear in the admin
+panel), `ZARINPAL_MERCHANT_ID` is for the online gateway, and `CRON_SECRET`
 protects the daily cron. In production the cron stays closed without it.
 
 Customers sign in (and sign up) with Google. Staff never do: they sign in at
@@ -69,7 +75,15 @@ npm start            # serve the production build
 To deploy, give the host the same variables, with `BETTER_AUTH_URL` set to the
 site's own address and `CRON_SECRET` filled in, and add that address and its
 `/api/auth/callback/google` to the Google client. A build never changes the
-database: run `npx prisma migrate deploy` yourself.
+database: run `npx prisma migrate deploy` yourself. `vercel.json` puts the
+functions in Dublin, next to a Supabase project in `eu-west-1`; change `regions`
+if yours is elsewhere.
+
+```bash
+npm run db:export            # save every table to ~/lillycho-backups first
+npm run demo:reset           # demo only: what a reset would remove
+npm run demo:reset -- --yes  # export, then empty orders, carts and messages
+```
 
 ## Tests
 
@@ -91,14 +105,19 @@ after. Do not run two at once: they share the schema.
   Server Actions only translate to and from them.
 - `lib/order-state.ts` is the only place an order changes status. It also puts
   back stock and coupon uses, exactly once.
-- `lib/payments.ts` talks to the gateway and records the answer. "Could not
-  reach it" is never treated as "not paid".
+- `lib/payment/` has one driver per gateway; `lib/payments.ts` opens, verifies and
+  records payments the same way for all of them. "Could not reach it" is never
+  treated as "not paid".
+- `lib/expiry.ts` cancels unpaid orders whose time is up, but asks the gateway
+  first: the buyer may have paid and closed the browser.
+- `lib/notify/` writes every message to customers and to the owner.
 - `lib/revalidate.ts` knows which prerendered pages show a product.
 - Actions a customer can call return `Result` from `lib/result.ts`, never throw.
 
 Unpaid orders hold stock for 30 minutes (gateway) or 24 hours (card-to-card),
-then cancel themselves: whenever anybody opens a page, at checkout, when the
-admin opens the orders, and in the daily cron.
+then cancel themselves. While a gateway does not answer, an order is kept for up
+to 24 hours and asked about every half hour. This happens whenever anybody opens
+a page, at checkout, when the admin opens the orders, and in the daily cron.
 
 The frame and font scripts additionally need **ffmpeg** and **ffprobe** on
 `PATH`.
@@ -173,6 +192,7 @@ yet in the database, so re-running it never undoes edits made in the panel.
 | `node scripts/flows.mjs` | Cart, checkout validation, and the custom-order builder, end to end on a phone. |
 | `node scripts/flows-commerce.mjs` | The real thing against the database: cart → checkout with coupon and a tampered price → receipt upload → admin approval → PAID; cancel restores stock; two buyers racing for the last box get exactly one order. Cleans up after itself. |
 | `node scripts/flows-staff.mjs` | Staff accounts: first-run owner setup (wrong code refused), owner creates an admin, username/password sign-in, a plain admin cannot manage staff, a reset ends sessions at once, removal locks out, a Google customer cannot enter `/admin`, sign-in is rate limited. Cleans up after itself. |
+| `node scripts/flows-demo.mjs` | A purchase through the mock gateway, all five outcomes, and what the panel shows. |
 | `node scripts/responsive-auth.mjs` | The signed-in `/account` and `/admin` pages at four widths. |
 | `node scripts/shots.mjs <route> [scroll…]` | Screenshots at real viewports. `REDUCED=1` forces reduced motion. |
 

@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { placeOrderAction, uploadReceiptAction } from '@/app/actions/checkout'
 import { reviewPaymentAction, setOrderStatusAction } from '@/app/actions/admin-orders'
 import { updateVariantAction } from '@/app/actions/admin-products'
-import { GET as zarinpalCallback } from '@/app/api/payment/zarinpal/callback/route'
+import { GET as paymentCallback } from '@/app/api/payment/callback/route'
 import { as, visitor, type Visitor } from './context'
 import {
   ageOrder, checkoutForm, cleanUp, formOf, guestWithCart, makeCoupon, makeProduct, makeUser,
@@ -38,8 +38,8 @@ const started = (authority: string) => ({ data: { code: 100, authority }, errors
 const comeBack = async (authority: string, status = 'OK') => {
   const { NextRequest } = await import('next/server')
   return as(visitor(), () =>
-    zarinpalCallback(
-      new NextRequest(`http://localhost:3100/api/payment/zarinpal/callback?Authority=${authority}&Status=${status}`),
+    paymentCallback(
+      new NextRequest(`http://localhost:3100/api/payment/callback?Authority=${authority}&Status=${status}`),
     ),
   )
 }

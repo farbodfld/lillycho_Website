@@ -10,6 +10,7 @@ const NAV = [
   { href: '/admin/products', labelFa: 'محصولات' },
   { href: '/admin/orders', labelFa: 'سفارش‌ها' },
   { href: '/admin/custom-orders', labelFa: 'سفارش‌های اختصاصی' },
+  { href: '/admin/messages', labelFa: 'پیام‌های ارسال‌شده' },
   { href: '/admin/coupons', labelFa: 'کدهای تخفیف' },
   { href: '/admin/shipping', labelFa: 'روش‌های ارسال' },
   { href: '/admin/settings', labelFa: 'تنظیمات' },

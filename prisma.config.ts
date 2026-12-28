@@ -1,5 +1,5 @@
 import 'dotenv/config'
-import { defineConfig, env } from 'prisma/config'
+import { defineConfig } from 'prisma/config'
 
 /**
  * Prisma CLI configuration.
@@ -12,7 +12,9 @@ import { defineConfig, env } from 'prisma/config'
 export default defineConfig({
   schema: 'prisma/schema.prisma',
   datasource: {
-    url: env('DIRECT_URL'),
+    // Empty rather than an error: `npm install` generates the client before there
+    // is a .env. Commands that need the database still stop without it.
+    url: process.env.DIRECT_URL ?? '',
   },
   migrations: {
     seed: 'tsx prisma/seed.ts',

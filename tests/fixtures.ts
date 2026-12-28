@@ -107,17 +107,17 @@ export async function ageOrder(orderNumber: string, hours: number) {
     hours,
     orderNumber,
   )
-  const columns = await db.$queryRawUnsafe<unknown[]>(
-    `select 1 from information_schema.columns
-     where table_schema = 'test' and table_name = 'order' and column_name = 'expiresAt'`,
+  await db.$executeRawUnsafe(
+    `update ${T}."order" set "expiresAt" = "expiresAt" - make_interval(hours => $1) where "orderNumber" = $2`,
+    hours,
+    orderNumber,
   )
-  if (columns.length) {
-    await db.$executeRawUnsafe(
-      `update ${T}."order" set "expiresAt" = "expiresAt" - make_interval(hours => $1) where "orderNumber" = $2`,
-      hours,
-      orderNumber,
-    )
-  }
+  await db.$executeRawUnsafe(
+    `update ${T}.payment set "unverifiedSince" = "unverifiedSince" - make_interval(hours => $1)
+     where "orderId" = (select id from ${T}."order" where "orderNumber" = $2)`,
+    hours,
+    orderNumber,
+  )
 }
 
 export async function cleanUp() {

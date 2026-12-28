@@ -4,7 +4,7 @@ import { Prisma, type CouponType } from '@prisma/client'
 import { db } from '@/lib/db'
 import { toPersianDigits } from '@/lib/format'
 import { CARD_HOLD, GATEWAY_HOLD, inFuture } from '@/lib/order-state'
-import { activeProvider } from '@/lib/payment'
+import { activeProvider, isGateway } from '@/lib/payment'
 
 /**
  * Turning a cart into an order.
@@ -253,7 +253,7 @@ export async function createOrder(input: CheckoutInput) {
           orderNumber: orderNumber(),
           status: 'PENDING_PAYMENT',
           accessToken: randomBytes(24).toString('base64url'),
-          expiresAt: inFuture(provider === 'ZARINPAL' ? GATEWAY_HOLD : CARD_HOLD),
+          expiresAt: inFuture(isGateway(provider) ? GATEWAY_HOLD : CARD_HOLD),
           payments: { create: { provider, status: 'PENDING', amountToman: totalToman } },
           userId: input.userId ?? null,
           customerName: input.customerName,

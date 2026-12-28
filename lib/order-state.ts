@@ -2,8 +2,7 @@ import 'server-only'
 import { after } from 'next/server'
 import type { OrderStatus, Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
-import { notifyOrderStatus, notifyRestock } from '@/lib/notify'
-import { revalidateStorefront } from '@/lib/revalidate'
+import { notifyRestock } from '@/lib/notify'
 
 /**
  * The order state machine.
@@ -115,52 +114,4 @@ export function announceRestock(orderIds: string[]) {
     })
     for (const { variantId } of items) if (variantId) await notifyRestock(variantId)
   })
-}
-
-/**
- * Cancels unpaid orders whose time is up, puts their stock back and refreshes
- * the pages that show it. Returns how many. Safe to run twice, or in two places
- * at once, and from a page, an action or a route. Orders with a receipt under review are not PENDING_PAYMENT, so they are
- * never touched.
- */
-export async function releaseExpiredOrders(
-  options: { variantIds?: string[]; take?: number } = {},
-): Promise<number> {
-  const expired: Prisma.OrderWhereInput = {
-    status: 'PENDING_PAYMENT',
-    expiresAt: { lte: new Date() },
-  }
-  const due = await db.order.findMany({
-    where: {
-      ...expired,
-      ...(options.variantIds
-        ? { items: { some: { variantId: { in: options.variantIds } } } }
-        : {}),
-    },
-    select: { id: true, status: true, couponId: true, items: { select: { productSlug: true } } },
-    orderBy: { expiresAt: 'asc' },
-    take: options.take ?? 50,
-  })
-
-  const released: typeof due = []
-  for (const order of due) {
-    const moved = await db.$transaction(
-      (tx) =>
-        // Re-checked in the update: a retried payment may have bought more time.
-        moveOrder(tx, order, 'CANCELLED', { only: expired, data: { expiredAt: new Date() } }),
-      { timeout: 20_000, maxWait: 10_000 },
-    )
-    if (moved) released.push(order)
-  }
-
-  if (released.length) {
-    announceRestock(released.map((order) => order.id))
-    after(async () => {
-      await revalidateStorefront(
-        released.flatMap((order) => order.items.map((item) => item.productSlug)),
-      )
-      for (const order of released) await notifyOrderStatus(order.id)
-    })
-  }
-  return released.length
 }

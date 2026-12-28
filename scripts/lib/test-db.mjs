@@ -8,6 +8,7 @@
  */
 import dotenv from 'dotenv'
 import pg from 'pg'
+import { connectionFor } from '../../lib/db-connection.mjs'
 
 export const TEST_SCHEMA = 'test'
 export const TEST_PORT = 3100
@@ -40,7 +41,10 @@ export function testEnv() {
     // Uploads go to a local folder, never to the Supabase bucket.
     SUPABASE_URL: '',
     SUPABASE_SERVICE_ROLE_KEY: '',
-    // No email, no gateway.
+    // No email, no real gateway. APP_ENV=demo also lets the mock one run; the
+    // server that uses it is started separately, in test-all.mjs.
+    APP_ENV: 'demo',
+    OWNER_EMAIL: 'owner@lillycho.test',
     RESEND_API_KEY: '',
     PAYMENT_DRIVER: 'card_to_card',
     ZARINPAL_MERCHANT_ID: '',
@@ -63,7 +67,7 @@ export function assertTestEnv(env = process.env) {
 export async function connectTestDb() {
   assertTestEnv()
   const db = new pg.Client({
-    connectionString: process.env.DIRECT_URL,
+    ...connectionFor(process.env.DIRECT_URL),
     options: `-c search_path=${TEST_SCHEMA}`,
   })
   await db.connect()

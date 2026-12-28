@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { orderPath } from '@/lib/order-access'
+import { isGateway } from '@/lib/payment'
 import { settleGatewayPayment } from '@/lib/payments'
 
 /**
- * Where ZarinPal sends the buyer back: `?Authority=…&Status=OK|NOK`.
+ * Where the gateway sends the buyer back: `?Authority=…&Status=OK|NOK`.
  *
  * Nothing in the query string is trusted. `Status=OK` only means the buyer
  * says they paid; the payment is confirmed by calling verify with the amount
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
     where: { authority },
     include: { order: { select: { orderNumber: true, accessToken: true } } },
   })
-  if (!payment || payment.provider !== 'ZARINPAL') return NextResponse.redirect(home)
+  if (!payment || !isGateway(payment.provider)) return NextResponse.redirect(home)
 
   const show = (result?: 'failed' | 'unverified') =>
     NextResponse.redirect(new URL(orderPath(payment.order, result), request.url))

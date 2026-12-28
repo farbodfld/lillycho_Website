@@ -6,8 +6,8 @@ import { formatToman, toPersianDigits } from '@/lib/format'
 import { statusLabelFa } from '@/lib/order-status'
 import { handoffLinks } from '@/lib/order'
 import { mayOpenOrder } from '@/lib/order-access'
-import { activeDriverName } from '@/lib/payment'
-import { settleUnverified } from '@/lib/payments'
+import { activeProvider, isGateway } from '@/lib/payment'
+import { settleOpenPayments } from '@/lib/payments'
 import { OrderTimeline } from '@/components/order/OrderTimeline'
 import { ReceiptUpload } from '@/components/order/ReceiptUpload'
 import { RetryPayment } from '@/components/order/RetryPayment'
@@ -56,9 +56,10 @@ export default async function OrderPage({
   })
   if (!mayOpen && !(await getStaff())) notFound()
 
-  // The gateway did not answer last time. Ask again before showing anything.
-  if (order.payments.some((p) => p.unverifiedSince)) {
-    await settleUnverified({ orderId: order.id })
+  // Opened at the gateway and never settled: it did not answer, or the buyer
+  // closed the page there. Ask before showing anything.
+  if (order.payments.some((p) => isGateway(p.provider) && p.status === 'PENDING' && p.authority)) {
+    await settleOpenPayments({ orderIds: [order.id] })
     order = await readOrder()
     if (!order) notFound()
   }
@@ -69,7 +70,7 @@ export default async function OrderPage({
   const unpaid = order.status === 'PENDING_PAYMENT'
   const awaitingReceipt = unpaid || order.status === 'PAYMENT_REVIEW'
   const closedUnpaid = order.status === 'CANCELLED' && !order.paidAt
-  const online = unpaid && !unverified && activeDriverName() === 'zarinpal'
+  const online = unpaid && !unverified && isGateway(activeProvider())
 
   const bank = await db.setting.findUnique({ where: { key: 'payment.card_to_card' } })
   const card = (bank?.value ?? {}) as {
@@ -128,7 +129,7 @@ export default async function OrderPage({
           </p>
         )}
 
-        {unpaid && order.expiresAt && (
+        {unpaid && !unverified && order.expiresAt && (
           <p className="mt-6 text-sm leading-loose text-mauve">
             این سفارش تا{' '}
             <time dateTime={order.expiresAt.toISOString()} className="text-cream">

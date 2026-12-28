@@ -3,7 +3,7 @@ import type { OrderStatus } from '@prisma/client'
 import { requireAdmin } from '@/lib/auth/dal'
 import { db } from '@/lib/db'
 import { formatToman, toPersianDigits } from '@/lib/format'
-import { releaseExpiredOrders } from '@/lib/order-state'
+import { releaseExpiredOrders } from '@/lib/expiry'
 import { statusLabelFa } from '@/lib/order-status'
 import { cn } from '@/lib/cn'
 
@@ -48,7 +48,7 @@ export default async function AdminOrders({
         : undefined,
     orderBy: { createdAt: 'desc' },
     take: 100,
-    include: { items: { select: { id: true } } },
+    include: { items: { select: { id: true } }, payments: { select: { provider: true } } },
   })
 
   return (
@@ -120,6 +120,9 @@ export default async function AdminOrders({
                     >
                       {statusLabelFa(order.status)}
                     </span>
+                    {order.payments.some((payment) => payment.provider === 'MOCK') && (
+                      <span className="block text-2xs text-lilac">آزمایشی</span>
+                    )}
                     {order.attentionNote && (
                       <span className="block text-2xs text-ruby">نیاز به پیگیری</span>
                     )}

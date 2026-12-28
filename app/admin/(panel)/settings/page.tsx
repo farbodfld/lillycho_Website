@@ -19,7 +19,7 @@ export default async function AdminSettings() {
         </h2>
         <p className="mt-2 text-sm text-mauve">
           درگاه فعال:{' '}
-          <span className="text-gold">{driver === 'zarinpal' ? 'زرین‌پال' : 'کارت به کارت'}</span>
+          <span className="text-gold">{{ zarinpal: 'زرین‌پال', mock: 'درگاه آزمایشی', card_to_card: 'کارت به کارت' }[driver]}</span>
         </p>
         <p className="mt-2 max-w-2xl text-2xs leading-loose text-lilac">
           درگاه با متغیر محیطی <span dir="ltr">PAYMENT_DRIVER</span> انتخاب می‌شه. زرین‌پال فقط وقتی

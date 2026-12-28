@@ -1,10 +1,13 @@
 import 'server-only'
 import { after } from 'next/server'
-import type { Payment } from '@prisma/client'
+import type { Payment, Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
 import { notifyOrderStatus } from '@/lib/notify'
-import { CARD_HOLD, inFuture, moveOrder } from '@/lib/order-state'
-import { startZarinpal, verifyZarinpal } from '@/lib/payment/zarinpal'
+import { CARD_HOLD, GATEWAY_HOLD, moveOrder } from '@/lib/order-state'
+import { driverOf, GATEWAYS } from '@/lib/payment'
+
+const callbackUrl = () =>
+  `${process.env.BETTER_AUTH_URL ?? 'http://localhost:3000'}/api/payment/callback`
 
 /**
  * Sends a waiting payment to the gateway. Returns where the buyer goes next, or
@@ -12,13 +15,14 @@ import { startZarinpal, verifyZarinpal } from '@/lib/payment/zarinpal'
  * already saved by then, so the buyer can try again.
  */
 export async function openGateway(
-  payment: { id: string; amountToman: number },
+  payment: Pick<Payment, 'id' | 'provider' | 'amountToman'>,
   orderNumber: string,
 ): Promise<string | null> {
   try {
-    const { authority, redirectUrl } = await startZarinpal({
+    const { authority, redirectUrl } = await driverOf(payment.provider).start({
       orderNumber,
       amountToman: payment.amountToman,
+      callbackUrl: callbackUrl(),
     })
     await db.payment.update({ where: { id: payment.id }, data: { authority } })
     return redirectUrl
@@ -28,7 +32,10 @@ export async function openGateway(
   }
 }
 
-type GatewayPayment = Pick<Payment, 'id' | 'orderId' | 'authority' | 'amountToman'>
+type GatewayPayment = Pick<
+  Payment,
+  'id' | 'orderId' | 'provider' | 'authority' | 'amountToman' | 'unverifiedSince'
+>
 
 /**
  * Asks the gateway about a payment and records the answer.
@@ -40,7 +47,7 @@ type GatewayPayment = Pick<Payment, 'id' | 'orderId' | 'authority' | 'amountToma
 export async function settleGatewayPayment(
   payment: GatewayPayment,
 ): Promise<'paid' | 'refused' | 'unreachable'> {
-  const answer = await verifyZarinpal({
+  const answer = await driverOf(payment.provider).verify({
     authority: payment.authority ?? '',
     amountToman: payment.amountToman,
   })
@@ -54,15 +61,18 @@ export async function settleGatewayPayment(
   }
 
   if (answer.status === 'unreachable') {
+    const since = payment.unverifiedSince ?? new Date()
     const { count } = await db.payment.updateMany({
-      where: { id: payment.id, status: { in: ['PENDING', 'FAILED'] }, unverifiedSince: null },
-      data: { status: 'PENDING', unverifiedSince: new Date() },
+      where: { id: payment.id, status: { in: ['PENDING', 'FAILED'] } },
+      data: { status: 'PENDING', unverifiedSince: since },
     })
-    // The first time only, so an endless outage cannot hold stock for ever.
+    // Half an hour more, then the expiry sweep asks again — but no longer than a
+    // day in all, so a gateway that stays away cannot hold stock for ever.
+    const keepUntil = new Date(Math.min(Date.now() + GATEWAY_HOLD, since.getTime() + CARD_HOLD))
     if (count === 1) {
       await db.order.updateMany({
-        where: { id: payment.orderId, status: 'PENDING_PAYMENT' },
-        data: { expiresAt: inFuture(CARD_HOLD) },
+        where: { id: payment.orderId, status: 'PENDING_PAYMENT', expiresAt: { lt: keepUntil } },
+        data: { expiresAt: keepUntil },
       })
     }
     return 'unreachable'
@@ -103,22 +113,33 @@ export async function settleGatewayPayment(
 }
 
 /**
- * Asks again about payments the gateway could not be reached for: when the
- * buyer or the admin opens the order, and once a day for the rest.
+ * Asks about payments that were opened and never settled: the buyer closed the
+ * page after paying, or the gateway did not answer.
+ *
+ * With orders: everything open on those. `alsoFailed` adds payments already
+ * marked failed, for the two moments when being wrong costs money: cancelling
+ * the order, and sending the buyer to pay again. Without orders: whatever the
+ * gateway once failed to answer about, newest first.
  */
-export async function settleUnverified(options: { orderId?: string; take?: number } = {}) {
-  const waiting = await db.payment.findMany({
+export async function settleOpenPayments(
+  options: { orderIds?: string[]; alsoFailed?: boolean; take?: number } = {},
+) {
+  const about: Prisma.PaymentWhereInput = options.orderIds
+    ? { orderId: { in: options.orderIds } }
+    : { unverifiedSince: { not: null } }
+  const open = await db.payment.findMany({
     where: {
-      provider: 'ZARINPAL',
-      status: 'PENDING',
-      unverifiedSince: { not: null },
+      ...about,
+      provider: { in: GATEWAYS },
+      status: { in: options.alsoFailed ? ['PENDING', 'FAILED'] : ['PENDING'] },
       authority: { not: null },
-      ...(options.orderId ? { orderId: options.orderId } : {}),
     },
-    orderBy: { unverifiedSince: 'desc' },
-    take: options.take ?? 5,
+    orderBy: { createdAt: 'desc' },
+    take: options.take ?? 50,
   })
-  await Promise.all(waiting.map((payment) => settleGatewayPayment(payment)))
-  return waiting.length
+  // A few at a time: each may take a connection, and there are not many.
+  for (let i = 0; i < open.length; i += 5) {
+    await Promise.all(open.slice(i, i + 5).map((payment) => settleGatewayPayment(payment)))
+  }
+  return open.length
 }
-

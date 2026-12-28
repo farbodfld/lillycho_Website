@@ -17,13 +17,14 @@
 import { PrismaClient, type JewelAccent, type Prisma } from '@prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { products, type Product } from '../data/products'
+import { connectionFor } from '../lib/db-connection.mjs'
 import { categoryMeta, contact, orderPolicy } from '../data/site'
 
 const connectionString = process.env.DIRECT_URL ?? process.env.DATABASE_URL
 if (!connectionString) throw new Error('DIRECT_URL or DATABASE_URL must be set to seed.')
 
 const schema = new URL(connectionString).searchParams.get('schema') ?? 'public'
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString }, { schema }) })
+const db = new PrismaClient({ adapter: new PrismaPg(connectionFor(connectionString), { schema }) })
 
 /** Every combination of one value per option group, in declaration order. */
 function cartesian(groups: { label: string; values: string[] }[]): Record<string, string>[] {
