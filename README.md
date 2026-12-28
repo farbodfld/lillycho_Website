@@ -3,8 +3,8 @@
 The storefront for a Tehran handmade chocolate and edible-crystal-candy brand.
 Persian, RTL, mobile-first, built around a scroll-scrubbed film of the product.
 
-A complete shop: Postgres catalogue with per-variant price and stock, Google
-sign-in, a server-side cart, checkout with coupons and shipping methods,
+A complete shop: Postgres catalogue with per-variant price and stock,
+sign-in by SMS code or Google, a server-side cart, checkout with coupons and shipping methods,
 card-to-card payment with receipt upload (ZarinPal behind the same interface),
 order tracking for the customer and an admin panel for the brand. It replaces
 the Sazito shop at lillycho.ir. Stack: Next.js 16, Prisma 7 on Supabase
@@ -12,7 +12,8 @@ Postgres, Supabase Storage, Better Auth, Resend.
 
 ## Running it
 
-Requires Node 20+, a free Supabase project and a Google OAuth client.
+Requires Node 20+, a free Supabase project and, for Google sign-in, a
+Google OAuth client.
 
 1. **Install**, then copy `.env.example` to `.env`. The steps below fill it in.
 
@@ -34,7 +35,8 @@ Requires Node 20+, a free Supabase project and a Google OAuth client.
    *Web application* with origin `http://localhost:3000` and redirect URI
    `http://localhost:3000/api/auth/callback/google`. Copy `GOOGLE_CLIENT_ID` and
    `GOOGLE_CLIENT_SECRET`. Publish the consent screen, or only listed test users
-   can sign in.
+   can sign in. Without the keys, or with `GOOGLE_SIGN_IN=off`, the button is not
+   shown and nothing else changes.
 
 5. **Secrets.** Generate `BETTER_AUTH_SECRET` with `openssl rand -base64 32` and
    `ADMIN_SETUP_CODE` with `openssl rand -hex 16`.
@@ -62,7 +64,11 @@ about new orders and receipts (without them, messages only appear in the admin
 panel), `ZARINPAL_MERCHANT_ID` is for the online gateway, and `CRON_SECRET`
 protects the daily cron. In production the cron stays closed without it.
 
-Customers sign in (and sign up) with Google. Staff never do: they sign in at
+Customers sign in, and sign up, with a code sent to their phone or with Google.
+No SMS provider is connected yet: in the demo, the numbers in
+`DEMO_PHONE_NUMBERS` get their code on the page, and no other number can use SMS.
+Accounts are never merged by themselves; a signed-in customer adds the other way
+in from `/account`. Staff use neither: they sign in at
 `/admin/login` with a username and password. On a fresh database that page
 creates the owner account instead, guarded by `ADMIN_SETUP_CODE`; the owner
 adds further admins under «مدیرها و رمز» in the panel.
@@ -193,6 +199,7 @@ yet in the database, so re-running it never undoes edits made in the panel.
 | `node scripts/flows-commerce.mjs` | The real thing against the database: cart → checkout with coupon and a tampered price → receipt upload → admin approval → PAID; cancel restores stock; two buyers racing for the last box get exactly one order. Cleans up after itself. |
 | `node scripts/flows-staff.mjs` | Staff accounts: first-run owner setup (wrong code refused), owner creates an admin, username/password sign-in, a plain admin cannot manage staff, a reset ends sessions at once, removal locks out, a Google customer cannot enter `/admin`, sign-in is rate limited. Cleans up after itself. |
 | `node scripts/flows-demo.mjs` | A purchase through the mock gateway, all five outcomes, and what the panel shows. |
+| `node scripts/flows-signin.mjs` | Sign-in by code, adding a number, a number that is taken, Google blocked, silent and switched off. |
 | `node scripts/responsive-auth.mjs` | The signed-in `/account` and `/admin` pages at four widths. |
 | `node scripts/shots.mjs <route> [scroll…]` | Screenshots at real viewports. `REDUCED=1` forces reduced motion. |
 

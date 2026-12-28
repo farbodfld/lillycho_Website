@@ -11,6 +11,8 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
     setupFiles: ['tests/setup.ts'],
+    // So that the cookies it sets go through the stand-in in tests/setup.ts.
+    server: { deps: { inline: [/better-auth/] } },
     // Every query crosses the internet to Supabase.
     testTimeout: 40_000,
     hookTimeout: 40_000,

@@ -193,7 +193,10 @@ try {
   const signUp = visitor.getByRole('link', { name: 'ورود / ثبت‌نام' }).first()
   check('header offers sign-up to visitors', (await signUp.getAttribute('href')) === '/sign-in')
   await visitor.goto(`${BASE}/sign-in`, { waitUntil: 'networkidle' })
-  check('the customer door is Google', (await visitor.getByRole('button', { name: 'ادامه با گوگل' }).count()) === 1)
+  check('the customer door is a phone or Google, never a password',
+    (await visitor.getByRole('button', { name: 'فرستادن کد' }).count()) === 1 &&
+    (await visitor.getByRole('button', { name: 'ورود با گوگل' }).count()) === 1 &&
+    (await visitor.locator('input[type=password]').count()) === 0)
 
   // --- Rate limit (last: it blocks this IP's sign-ins for a minute) ----------
 

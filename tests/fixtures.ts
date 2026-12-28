@@ -6,7 +6,13 @@ import { visitor, type Visitor } from './context'
 const RUN = randomBytes(4).toString('hex')
 const uid = () => `t_${RUN}_${randomBytes(6).toString('hex')}`
 
-export const testPhone = () => `09${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}`
+const phones: string[] = []
+export const testPhone = () => {
+  const phone = `09${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}`
+  phones.push(phone)
+  return phone
+}
+export const testEmail = () => `${uid()}@lillycho.test`
 export const T = '"test"'
 
 export async function makeProduct(
@@ -128,6 +134,12 @@ export async function cleanUp() {
   await db.cart.deleteMany({ where: { items: { some: { variant: { product: { slug: mine } } } } } })
   await db.product.deleteMany({ where: { slug: mine } })
   await db.coupon.deleteMany({ where: { code: { startsWith: `T${RUN}`.toUpperCase() } } })
-  await db.user.deleteMany({ where: { id: mine } })
+  await db.order.deleteMany({ where: { customerPhone: { in: phones } } })
+  await db.user.deleteMany({
+    where: { OR: [{ id: mine }, { email: mine }, { phoneNumber: { in: phones } }] },
+  })
+  await db.verification.deleteMany({
+    where: { identifier: { in: phones.map((phone) => `phone-number-otp-${phone}`) } },
+  })
   await db.$disconnect()
 }

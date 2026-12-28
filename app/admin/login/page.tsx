@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getSession, getStaff } from '@/lib/auth/dal'
+import { realEmail } from '@/lib/account-email'
 import { countStaff } from '@/lib/staff'
 import { site } from '@/data/site'
 import { OwnerSetupForm, StaffLoginForm } from '@/components/admin/StaffForms'
@@ -39,7 +40,7 @@ export default async function AdminLoginPage() {
 
         {session?.user && !firstRun && (
           <p className="mt-6 text-center text-2xs leading-loose text-lilac">
-            الان با حساب مشتری ({session.user.email}) وارد سایت هستی. ورود مدیر جداست و این حساب
+            الان با حساب مشتری{realEmail(session.user.email) && ` (${realEmail(session.user.email)})`} وارد سایت هستی. ورود مدیر جداست و این حساب
             رو عوض می‌کنه.
           </p>
         )}

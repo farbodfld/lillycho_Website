@@ -6,6 +6,7 @@ import { db } from '@/lib/db'
 import { assertAppEnv, isDemo } from '@/lib/app-env'
 import { activeDriverName, driverOf } from '@/lib/payment'
 import { notifyRestock } from '@/lib/notify'
+import { demoNumbers } from '@/lib/sms'
 import { placeOrderAction, uploadReceiptAction } from '@/app/actions/checkout'
 import { POST as mockBank } from '@/app/api/mock-gateway/route'
 import { GET as daily } from '@/app/api/cron/daily/route'
@@ -31,6 +32,7 @@ const choose = (authority: string, choice: string) =>
 
 const headersFor = async (appEnv: string) => {
   vi.stubEnv('APP_ENV', appEnv)
+  vi.stubEnv('DEMO_PHONE_NUMBERS', '')
   vi.resetModules()
   const { default: config } = await import('../next.config')
   const all = (await config.headers?.())?.find((entry) => entry.source === '/:path*')
@@ -38,6 +40,16 @@ const headersFor = async (appEnv: string) => {
 }
 
 describe('demo and production', () => {
+  it('never shows sign-in codes on the real site', () => {
+    const numbers = { DEMO_PHONE_NUMBERS: '09000000001' }
+    expect(() => assertAppEnv({ APP_ENV: 'production', ...numbers })).toThrow(/DEMO_PHONE_NUMBERS/)
+    expect(() => assertAppEnv(numbers)).toThrow(/DEMO_PHONE_NUMBERS/)
+    expect(() => assertAppEnv({ APP_ENV: 'demo', ...numbers })).not.toThrow()
+    expect(demoNumbers({ APP_ENV: 'production', ...numbers })).toEqual([])
+    expect(demoNumbers({ APP_ENV: 'demo', DEMO_PHONE_NUMBERS: '+989000000001، ۰۹۰۰۰۰۰۰۰۰۲ nonsense' }))
+      .toEqual(['09000000001', '09000000002'])
+  })
+
   it('refuses the mock gateway unless APP_ENV is exactly "demo"', async () => {
     for (const APP_ENV of [undefined, '', 'production', 'Demo', 'test']) {
       expect(() => assertAppEnv({ APP_ENV, PAYMENT_DRIVER: 'mock' })).toThrow(/APP_ENV=demo/)

@@ -1,6 +1,7 @@
 import 'server-only'
 import type { MessageStatus } from '@prisma/client'
 import { site } from '@/data/site'
+import { isPlaceholderEmail } from '@/lib/account-email'
 import { db } from '@/lib/db'
 import { formatToman, toPersianDigits } from '@/lib/format'
 import { orderPath } from '@/lib/order-access'
@@ -33,7 +34,7 @@ interface Outgoing {
 
 async function email(to: string, subject: string, text: string): Promise<MessageStatus> {
   const key = process.env.RESEND_API_KEY
-  if (!key) return 'NOT_SENT'
+  if (!key || isPlaceholderEmail(to)) return 'NOT_SENT'
   try {
     const { Resend } = await import('resend')
     const { error } = await new Resend(key).emails.send({

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { realEmail } from '@/lib/account-email'
 import { db } from '@/lib/db'
 import { getCart } from '@/lib/cart'
 import { getSession } from '@/lib/auth/dal'
@@ -58,7 +59,7 @@ export default async function CheckoutPage() {
             estimatedDaysMax: m.estimatedDaysMax,
           }))}
           defaultName={session?.user?.name ?? ''}
-          defaultEmail={session?.user?.email ?? ''}
+          defaultEmail={realEmail(session?.user?.email)}
           defaultPhone={session?.user?.phone || address?.phone || ''}
           defaultAddress={
             address

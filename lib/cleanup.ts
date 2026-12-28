@@ -22,6 +22,10 @@ export async function forgetOldRows() {
     }),
     db.message.deleteMany({ where: { createdAt: { lt: before(MESSAGE_DAYS) } } }),
     db.actionLimit.deleteMany({ where: { resetAt: { lt: new Date() } } }),
+    // Expired sign-ins hold an IP address, and expired codes a phone number.
+    db.session.deleteMany({ where: { expiresAt: { lt: new Date() } } }),
+    db.verification.deleteMany({ where: { expiresAt: { lt: new Date() } } }),
+    db.rateLimit.deleteMany({ where: { lastRequest: { lt: before(1).getTime() } } }),
   ])
   return { carts: carts.count, messages: messages.count }
 }

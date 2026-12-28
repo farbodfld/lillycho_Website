@@ -310,15 +310,15 @@ export default async function OrderPage({
               این صفحه رو بعداً هم می‌خوای ببینی؟
             </h2>
             <p className="mt-2 text-sm leading-loose text-mauve">
-              {order.customerEmail
-                ? `با حساب گوگل ${order.customerEmail} وارد شو تا این سفارش و سفارش‌های بعدی توی حسابت بمونن.`
-                : 'یه حساب بساز تا سفارش‌های بعدی و وضعیتشون توی حسابت بمونه. تا اون موقع، لینک همین صفحه رو نگه دار.'}
+              با همین شماره‌ی {order.customerPhone}
+              {order.customerEmail && ` یا حساب گوگل ${order.customerEmail}`} وارد شو تا این سفارش و
+              سفارش‌های بعدی توی حسابت بمونن. تا اون موقع، لینک همین صفحه رو نگه دار.
             </p>
             <a
               href={`/sign-in?next=${encodeURIComponent('/account/orders')}`}
               className="mt-3 inline-flex min-h-11 items-center text-sm text-gold underline underline-offset-4"
             >
-              ورود یا ساخت حساب با گوگل
+              ورود یا ساخت حساب
             </a>
           </section>
         )}

@@ -37,7 +37,7 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  /// "user" for customers (Google sign-in). "owner" and "admin" are staff,
+  /// "user" for customers (phone or Google). "owner" and "admin" are staff,
   /// who sign in with a username and password instead and are only ever
   /// created from the admin panel — never by signing up.
   role       String?   @default("user")
@@ -48,6 +48,11 @@ model User {
   // Ours. Iranian shops run on phone numbers; Google sign-in does not provide
   // one, so it is collected in the profile and reused to prefill checkout.
   phone String?
+
+  /// The number they sign in with, confirmed with a code. `phone` above is only
+  /// typed in and proves nothing.
+  phoneNumber         String?  @unique
+  phoneNumberVerified Boolean? @default(false)
 
   // Staff sign-in (Better Auth username plugin). Null for customers.
   username        String? @unique

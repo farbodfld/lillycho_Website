@@ -26,7 +26,8 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: https://trustseal.enamad.ir ${storageOrigin}`.trim(),
   "font-src 'self' data:",
-  `connect-src 'self'${dev ? ' ws:' : ''}`,
+  // Google: asked whether it can be reached before anybody is sent there.
+  `connect-src 'self' https://accounts.google.com${dev ? ' ws:' : ''}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self' https://payment.zarinpal.com https://sandbox.zarinpal.com https://accounts.google.com",

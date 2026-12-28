@@ -9,10 +9,10 @@ export const toLatinDigits = (value: string) =>
     .replace(/[۰-۹]/g, (d) => String(PERSIAN_DIGITS.indexOf(d)))
     .replace(/[٠-٩]/g, (d) => String(ARABIC_DIGITS.indexOf(d)))
 
-/** An Iranian mobile number, typed with any digits, normalised to 09xxxxxxxxx. */
+/** An Iranian mobile number, typed with any digits or as +98/0098, normalised to 09xxxxxxxxx. */
 export const mobile = z
   .string('شماره موبایل لازمه.')
-  .transform((v) => toLatinDigits(v).trim())
+  .transform((v) => toLatinDigits(v).replace(/[\s\u200e\u200f\u202a-\u202e()-]/g, '').replace(/^(\+|00)98/, '0'))
   .refine((v) => /^09\d{9}$/.test(v), 'شماره موبایل باید با ۰۹ شروع بشه و ۱۱ رقم باشه.')
 
 const PERSIAN = /[\u0600-\u06ff]/

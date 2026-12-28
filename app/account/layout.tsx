@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth/dal'
+import { realEmail } from '@/lib/account-email'
 import { isStaffRole } from '@/lib/staff'
 import { SignOutButton } from '@/components/auth/SignOutButton'
 
@@ -26,7 +27,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-3xl text-cream md:text-4xl">حساب کاربری</h1>
-            <p className="mt-2 text-sm text-mauve">{user.name || user.email}</p>
+            <p className="mt-2 text-sm text-mauve">{user.name || realEmail(user.email) || user.phone}</p>
           </div>
           <SignOutButton />
         </header>

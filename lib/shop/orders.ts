@@ -2,6 +2,7 @@ import 'server-only'
 import { after } from 'next/server'
 import { z } from 'zod'
 import type { OrderStatus } from '@prisma/client'
+import { realEmail } from '@/lib/account-email'
 import { db } from '@/lib/db'
 import { notifyOrderPlaced, notifyReceipt } from '@/lib/notify'
 import { mayOpenOrder } from '@/lib/order-access'
@@ -173,7 +174,7 @@ export async function placeOrder(
       userId: shopper.userId ?? undefined,
       customerName: details.customerName,
       customerPhone: details.customerPhone,
-      customerEmail: details.customerEmail || account?.email,
+      customerEmail: details.customerEmail || realEmail(account?.email) || undefined,
       shippingMethodId: allDigital ? undefined : details.shippingMethodId,
       address: allDigital
         ? undefined

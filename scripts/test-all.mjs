@@ -100,8 +100,9 @@ try {
   if (wantUnit) await run('server logic', 'npx vitest run')
 
   if (wantFlows && built) {
-    // The same build twice: paying card to card, and through the mock gateway.
-    const [, demoUrl] = await Promise.all([serve(TEST_PORT), serve(TEST_PORT + 1, { PAYMENT_DRIVER: 'mock' })])
+    // The same build twice: paying card to card, and through the mock gateway
+    // with Google sign-in switched off.
+    const [, demoUrl] = await Promise.all([serve(TEST_PORT), serve(TEST_PORT + 1, { PAYMENT_DRIVER: 'mock', GOOGLE_SIGN_IN: 'off' })])
 
     // The staff flow walks the first-run setup, which only exists while there
     // is no staff account, so nothing that creates one may run beside it.
@@ -117,6 +118,7 @@ try {
           run('security flows', 'node scripts/flows-security.mjs'),
           run('responsive, signed-in pages', 'node scripts/responsive-auth.mjs'),
           run('demo flows', 'node scripts/flows-demo.mjs', { DEMO_URL: demoUrl }),
+          run('sign-in flows', 'node scripts/flows-signin.mjs', { DEMO_URL: demoUrl }),
         ]),
       ),
     ])

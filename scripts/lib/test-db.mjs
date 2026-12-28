@@ -48,6 +48,11 @@ export function testEnv() {
     RESEND_API_KEY: '',
     PAYMENT_DRIVER: 'card_to_card',
     ZARINPAL_MERCHANT_ID: '',
+    // Google is stood in for; codes show on the page for these numbers.
+    GOOGLE_CLIENT_ID: 'test-client',
+    GOOGLE_CLIENT_SECRET: 'test-secret',
+    GOOGLE_SIGN_IN: '',
+    DEMO_PHONE_NUMBERS: '09000000001, 09000000002, 09000000003',
   }
 }
 

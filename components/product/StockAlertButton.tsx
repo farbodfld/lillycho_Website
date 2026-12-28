@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { createStockAlertAction } from '@/app/actions/requests'
+import { realEmail } from '@/lib/account-email'
 import { useSession } from '@/lib/auth-client'
 import { Button } from '@/components/ui/Button'
 
@@ -38,7 +39,9 @@ export function StockAlertButton({ variantId }: { variantId: string }) {
             size="lg"
             variant="secondary"
             onClick={() => {
-              if (!contact && session?.user?.email) setContact(session.user.email)
+              if (!contact && session?.user) {
+                setContact(realEmail(session.user.email) || session.user.phone || '')
+              }
               setOpen(true)
             }}
           >
