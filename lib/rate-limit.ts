@@ -30,7 +30,7 @@ const PER_HOUR = {
   'receipt.order': 10,
   'receipt.ip': 200,
   'payment-retry.order': 10,
-  // Guesses at an owner's recovery code.
+  // New passwords for an owner, in the demo.
   'recover.username': 5,
   'recover.ip': 10,
   // Codes sent by SMS, and codes typed in. One code also allows only five tries.

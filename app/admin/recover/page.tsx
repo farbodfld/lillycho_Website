@@ -1,14 +1,16 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
+import { isDemo } from '@/lib/app-env'
 import { getStaff } from '@/lib/auth/dal'
 import { RecoverForm } from '@/components/admin/StaffForms'
 
 export const metadata: Metadata = { title: 'رمز فراموش‌شده', robots: { index: false, follow: false } }
 export const dynamic = 'force-dynamic'
 
-/** For staff who cannot sign in. Says nothing about who has an account. */
+/** For staff who cannot sign in. Only the demo has it. */
 export default async function RecoverPage() {
+  if (!isDemo()) notFound()
   if (await getStaff()) redirect('/admin')
 
   return (
@@ -23,7 +25,7 @@ export default async function RecoverPage() {
 
         <h2 className="mt-8 font-bold text-strong">اگه مدیر اصلی هستی</h2>
         <p className="mt-1 mb-6 text-sm leading-loose text-body">
-          با نام کاربری و کد بازیابی، خودت رمز تازه بذار. بعدش حسابت از همه‌ی دستگاه‌ها خارج می‌شه.
+          نام کاربریت رو بنویس تا یه رمز تازه بگیری. رمز قبلی از کار میفته و حسابت از همه‌ی دستگاه‌ها خارج می‌شه.
         </p>
         <RecoverForm />
 

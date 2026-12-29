@@ -12,7 +12,8 @@ import {
   setupOwnerAction,
   type StaffState,
 } from '@/app/actions/staff'
-import { Button } from '@/components/ui/Button'
+import { Button, ButtonLink } from '@/components/ui/Button'
+import { CopyButton } from '@/components/ui/CopyButton'
 import { Field } from '@/components/ui/Field'
 
 function Result({ state }: { state: StaffState }) {
@@ -94,13 +95,31 @@ export function StaffLoginForm() {
   )
 }
 
-/** The owner sets a new password with the recovery code. */
+/** Shows the owner a new random password, once. Only the demo has this. */
 export function RecoverForm() {
   const [state, act, pending] = useActionState(recoverOwnerPasswordAction, {})
 
+  if (state.password) {
+    return (
+      <div role="status" className="rounded-2xl border border-line bg-surface p-4">
+        <p className="text-sm font-bold text-ok">رمز تازه ساخته شد.</p>
+        <p dir="ltr" data-password className="my-3 text-center font-mono text-xl break-all text-strong select-all">
+          {state.password}
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <CopyButton text={state.password} label="کپی رمز تازه" />
+          <ButtonLink href="/admin/login">ورود به پنل</ButtonLink>
+        </div>
+        <p className="mt-3 text-sm leading-loose text-body">
+          همین الان کپیش کن: وقتی از این صفحه بری، دیگه نشون داده نمی‌شه. بعد از ورود می‌تونی از «مدیرها و رمز» عوضش کنی.
+        </p>
+      </div>
+    )
+  }
+
   return (
     <form
-      // Sent by hand so that a wrong code does not empty the other fields.
+      // Sent by hand so that a wrong name stays in the field.
       onSubmit={(event) => {
         event.preventDefault()
         const data = new FormData(event.currentTarget)
@@ -108,13 +127,10 @@ export function RecoverForm() {
       }}
       className="grid gap-5"
     >
-      <Field label="نام کاربری" name="username" autoComplete="username" ltr required />
-      <Field label="کد بازیابی" name="code" hint="کدی که موقع راه‌اندازی سایت، روی سرور گذاشته شده." autoComplete="off" ltr required />
-      <Field label="رمز جدید" name="password" type="password" hint={PASSWORD_HINT} autoComplete="new-password" ltr required />
-      <Field label="تکرار رمز جدید" name="confirm" type="password" autoComplete="new-password" ltr required />
+      <Field label="نام کاربری مدیر اصلی" name="username" autoComplete="username" ltr required />
       <Result state={state} />
       <Button type="submit" size="lg" loading={pending} className="w-full">
-        گذاشتن رمز تازه
+        ساختن رمز تازه
       </Button>
     </form>
   )

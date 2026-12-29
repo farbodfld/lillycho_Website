@@ -1,18 +1,18 @@
 'use server'
 
-import { after } from 'next/server'
+import { randomInt } from 'node:crypto'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
+import { isDemo } from '@/lib/app-env'
 import { db } from '@/lib/db'
 import { auth } from '@/lib/auth'
 import { audit } from '@/lib/audit'
 import { requireAdmin, requireOwner } from '@/lib/auth/dal'
 import { currentShopper } from '@/lib/cart'
-import { notifyOwnerPasswordReset } from '@/lib/notify'
 import { allow } from '@/lib/rate-limit'
-import { recoveryCodeMatches, setupCodeMatches } from '@/lib/setup-code'
+import { setupCodeMatches } from '@/lib/setup-code'
 import {
   countStaff,
   createStaff,
@@ -30,7 +30,7 @@ import {
  * Every action authorizes itself: the one-time setup checks that no staff
  * exists yet (and the setup code), everything else requires an owner, except
  * changing your own password, which any staff member may do, and recovering an
- * owner's, which needs the recovery code instead of a session.
+ * owner's, which only the demo has.
  */
 
 export interface StaffState {
@@ -221,23 +221,27 @@ export async function changeOwnPasswordAction(
   return { ok: 'رمزت عوض شد. بقیه‌ی دستگاه‌ها خارج شدن.' }
 }
 
-const RecoverInput = z
-  .object({ username: z.string().trim().min(1, 'نام کاربری رو بنویس.').max(60), code: z.string().trim().min(1, 'کد بازیابی رو بنویس.').max(200), password, confirm: z.string() })
-  .refine((v) => v.password === v.confirm, { message: 'رمز و تکرارش یکی نیستن.' })
+export interface RecoverState {
+  error?: string
+  /** The new password, to be shown once. It is stored only as a hash. */
+  password?: string
+}
 
-/** The same for a wrong code, an unknown name and a plain admin, so it tells nobody which. */
-const NOT_RECOVERED = 'نام کاربری یا کد بازیابی درست نیست.'
+/** Without the letters and digits that look alike. */
+const LETTERS = 'abcdefghjkmnpqrstuvwxyzACDEFGHJKLMNPQRTUVWXY34679'
+const newPassword = () => Array.from({ length: 16 }, () => LETTERS[randomInt(LETTERS.length)]).join('')
 
-/** An owner who forgot the password sets a new one with the recovery code. */
-export async function recoverOwnerPasswordAction(_prev: StaffState, formData: FormData): Promise<StaffState> {
-  const parsed = RecoverInput.safeParse({
-    username: field(formData, 'username'),
-    code: field(formData, 'code'),
-    password: field(formData, 'password'),
-    confirm: field(formData, 'confirm'),
-  })
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبره.' }
-  const username = normalizeUsername(parsed.data.username)
+/**
+ * An owner who forgot the password gets a new random one.
+ *
+ * Nothing proves who is asking, so this exists only in the demo. A real shop
+ * needs a link sent to the owner first.
+ */
+export async function recoverOwnerPasswordAction(_prev: RecoverState, formData: FormData): Promise<RecoverState> {
+  if (!isDemo()) return { error: 'این امکان فعال نیست.' }
+
+  const username = normalizeUsername(field(formData, 'username')).slice(0, 60)
+  if (!username) return { error: 'نام کاربری رو بنویس.' }
 
   // Counted by the name that was typed, whether or not there is such an account.
   const allowed = await allow({
@@ -247,16 +251,12 @@ export async function recoverOwnerPasswordAction(_prev: StaffState, formData: Fo
   })
   if (!allowed) return { error: 'تعداد تلاش‌ها زیاد شد. چند ساعت دیگه دوباره امتحان کن.' }
 
-  // Both are always looked up, so the time it takes tells nothing either.
-  const [codeIsRight, owner] = await Promise.all([
-    recoveryCodeMatches(username, parsed.data.code),
-    db.user.findFirst({ where: { username, role: 'owner' }, select: { id: true, name: true } }),
-  ])
-  if (!codeIsRight || !owner) return { error: NOT_RECOVERED }
+  const owner = await db.user.findFirst({ where: { username, role: 'owner' }, select: { id: true, name: true } })
+  if (!owner) return { error: 'مدیر اصلی با این نام کاربری پیدا نشد.' }
 
-  await setStaffPassword(owner.id, parsed.data.password)
+  const password = newPassword()
+  await setStaffPassword(owner.id, password)
   await revokeSessions(owner.id)
   await audit(owner, 'staff.password.recover', owner.id, { username })
-  after(() => notifyOwnerPasswordReset(username))
-  redirect('/admin/login?recovered=1')
+  return { password }
 }

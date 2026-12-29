@@ -1,21 +1,17 @@
 import { randomBytes } from 'node:crypto'
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { recoverOwnerPasswordAction } from '@/app/actions/staff'
 import { db } from '@/lib/db'
 import { createStaff, verifyStaffPassword } from '@/lib/staff'
 import { as, visitor } from './context'
 import { formOf } from './fixtures'
 
-const CODE = randomBytes(12).toString('hex')
 const OLD = 'old-password-1'
-const NEXT = 'next-password-2'
 const RUN = randomBytes(3).toString('hex')
 const made: string[] = []
 
-beforeEach(() => void vi.stubEnv('ADMIN_SETUP_CODE', CODE))
 afterEach(() => void vi.unstubAllEnvs())
 afterAll(async () => {
-  await db.message.deleteMany({ where: { kind: 'owner.password', body: { contains: RUN } } })
   await db.user.deleteMany({ where: { id: { in: made } } })
   await db.$disconnect()
 })
@@ -27,77 +23,60 @@ async function staff(role: 'owner' | 'admin') {
   await db.session.create({ data: { id: `t_${randomBytes(8).toString('hex')}`, token: randomBytes(16).toString('hex'), userId: id, expiresAt: new Date(Date.now() + 3_600_000) } })
   return { id, username }
 }
-const recover = (values: Record<string, string>, who = visitor()) =>
-  as(who, () => recoverOwnerPasswordAction({}, formOf({ code: CODE, password: NEXT, confirm: NEXT, ...values })))
+const recover = async (username: string, who = visitor()) =>
+  (await as(who, () => recoverOwnerPasswordAction({}, formOf({ username })))).value!
 const sessions = (userId: string) => db.session.count({ where: { userId } })
+const unchanged = async (id: string) => (await verifyStaffPassword(id, OLD)) && (await sessions(id)) === 1
 
 describe('an owner who forgot the password', () => {
-  it('sets a new one with the code, and every session ends', async () => {
+  it('gets a new random one, and every session ends', async () => {
     const owner = await staff('owner')
-    const written = vi.spyOn(console, 'log').mockImplementation(() => {})
-    const done = await recover({ username: ` ${owner.username.toUpperCase()} ` })
-    const logged = JSON.stringify(written.mock.calls)
-    written.mockRestore()
+    const spies = (['log', 'info', 'warn', 'error'] as const).map((name) => vi.spyOn(console, name).mockImplementation(() => {}))
+    const { password } = await recover(` ${owner.username.toUpperCase()} `)
+    const again = await recover(owner.username)
+    const logged = JSON.stringify(spies.map((spy) => spy.mock.calls))
+    spies.forEach((spy) => spy.mockRestore())
 
-    expect(done.redirect).toBe('/admin/login?recovered=1')
-    expect(await verifyStaffPassword(owner.id, NEXT)).toBe(true)
+    expect(password).toMatch(/^\w{16}$/)
+    expect(again.password).not.toBe(password)
+    expect(await verifyStaffPassword(owner.id, again.password!)).toBe(true)
+    expect(await verifyStaffPassword(owner.id, OLD)).toBe(false)
     expect(await sessions(owner.id)).toBe(0)
-    const entry = await db.auditLog.findFirstOrThrow({ where: { action: 'staff.password.recover', entityId: owner.id } })
-    const message = await db.message.findFirstOrThrow({ where: { kind: 'owner.password', body: { contains: owner.username } } })
-    // Neither the code nor the password is written down anywhere.
-    for (const text of [logged, JSON.stringify(entry), JSON.stringify(message)]) {
-      expect(text).not.toContain(CODE)
-      expect(text).not.toContain(NEXT)
+    const entries = await db.auditLog.findMany({ where: { action: 'staff.password.recover', entityId: owner.id } })
+    expect(entries).toHaveLength(2)
+    for (const secret of [password!, again.password!]) {
+      expect(logged).not.toContain(secret)
+      expect(JSON.stringify(entries)).not.toContain(secret)
     }
   })
 
-  it('gets the same answer for a wrong code, an unknown name and a plain admin', async () => {
-    const [owner, admin] = await Promise.all([staff('owner'), staff('admin')])
-    const answers = await Promise.all([
-      recover({ username: owner.username, code: 'wrong' }),
-      recover({ username: `nobody_${RUN}` }),
-      recover({ username: `nobody2_${RUN}`, code: 'wrong' }),
-      recover({ username: admin.username }),
-    ])
-    expect(answers[0].value?.error).toBeTruthy()
-    expect(new Set(answers.map((answer) => JSON.stringify(answer))).size).toBe(1)
-    for (const { id } of [owner, admin]) {
-      expect(await verifyStaffPassword(id, OLD)).toBe(true)
-      expect(await sessions(id)).toBe(1)
+  it('is refused outside the demo, whatever the environment is called', async () => {
+    const owner = await staff('owner')
+    for (const name of ['production', '', 'Demo']) {
+      vi.stubEnv('APP_ENV', name)
+      expect(await recover(owner.username)).toEqual({ error: expect.any(String) })
     }
+    expect(await unchanged(owner.id)).toBe(true)
   })
 
-  it('is stopped after five tries for one name, even with the right code', async () => {
-    const owner = await staff('owner')
-    for (let i = 0; i < 5; i++) await recover({ username: owner.username, code: `wrong-${i}` })
-    const blocked = await recover({ username: owner.username })
-    expect(blocked.value?.error).toContain('تعداد تلاش‌ها')
-    expect(await verifyStaffPassword(owner.id, OLD)).toBe(true)
-
-    // A name that does not exist is stopped in the same way.
-    for (let i = 0; i < 5; i++) await recover({ username: `ghost_${RUN}`, code: 'wrong' })
-    expect(await recover({ username: `ghost_${RUN}`, code: 'wrong' })).toEqual(blocked)
+  it('is refused for a plain admin, an unknown name and an empty one', async () => {
+    const admin = await staff('admin')
+    const plain = await recover(admin.username)
+    expect(plain.error).toBeTruthy()
+    expect(await recover(`nobody_${RUN}`)).toEqual(plain)
+    expect((await recover('  ')).error).toBeTruthy()
+    expect(await unchanged(admin.id)).toBe(true)
   })
 
-  it('is stopped after ten tries from one address', async () => {
+  it('is stopped after five tries for one name and ten from one address', async () => {
     const owner = await staff('owner')
+    for (let i = 0; i < 5; i++) expect((await recover(owner.username)).password).toBeTruthy()
+    expect((await recover(owner.username)).error).toContain('تعداد تلاش‌ها')
+
+    const other = await staff('owner')
     const guesser = visitor()
-    for (let i = 0; i < 10; i++) await recover({ username: `n${i}_${RUN}`, code: 'wrong' }, guesser)
-    expect((await recover({ username: owner.username }, guesser)).value?.error).toContain('تعداد تلاش‌ها')
-    expect((await recover({ username: owner.username })).redirect).toBeTruthy()
-  })
-
-  it('cannot do it when the server has no code', async () => {
-    const owner = await staff('owner')
-    vi.stubEnv('ADMIN_SETUP_CODE', '')
-    for (const code of ['', ' ', 'anything']) expect((await recover({ username: owner.username, code })).value?.error).toBeTruthy()
-    expect(await verifyStaffPassword(owner.id, OLD)).toBe(true)
-  })
-
-  it('is told about a short or mistyped password before anything is counted', async () => {
-    const owner = await staff('owner')
-    for (let i = 0; i < 6; i++) await recover({ username: owner.username, confirm: 'something else' })
-    expect((await recover({ username: owner.username, password: 'x', confirm: 'x' })).value?.error).toBeTruthy()
-    expect((await recover({ username: owner.username })).redirect).toBeTruthy()
+    for (let i = 0; i < 10; i++) await recover(`n${i}_${RUN}`, guesser)
+    expect((await recover(other.username, guesser)).error).toContain('تعداد تلاش‌ها')
+    expect(await unchanged(other.id)).toBe(true)
   })
 })

@@ -24,7 +24,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
       </Button>
       <span role="status" className={state === 'failed' ? 'text-2xs text-danger' : 'sr-only'}>
         {state === 'done' && 'کپی شد'}
-        {state === 'failed' && 'کپی نشد. شماره رو نگه دار و دستی کپی کن.'}
+        {state === 'failed' && 'کپی نشد. انگشتت رو روش نگه دار و دستی کپی کن.'}
       </span>
     </>
   )

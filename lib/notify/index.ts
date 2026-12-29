@@ -230,18 +230,3 @@ export const notifyRestock = (variantId: string) =>
       }
     }
   })
-
-/** Somebody used the recovery code. If it was not the owner, they have to know. */
-export const notifyOwnerPasswordReset = (username: string) =>
-  quietly(() =>
-    sendToOwner({
-      kind: 'owner.password',
-      subject: 'رمز مدیر اصلی با کد بازیابی عوض شد',
-      lines: [
-        `رمز حساب ${username} با کد بازیابی عوض شد و این حساب از همه‌ی دستگاه‌ها خارج شد.`,
-        `زمان: ${formatTehran(new Date(), { dateStyle: 'medium', timeStyle: 'short' })}`,
-        '',
-        'اگه کار خودت نبود، همین الان کد بازیابی رو روی سرور عوض کن و رمز تازه بذار.',
-      ],
-    }),
-  )
