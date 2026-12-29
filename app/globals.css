@@ -10,6 +10,14 @@
    `node scripts/contrast.mjs` asserts every pair used below.
 --------------------------------------------------------------------------- */
 
+/* The header while it floats over the film: the page contains one, and it is not
+   behind the visitor yet. */
+@custom-variant over-film {
+  body:has(#hero) .site-header:not([data-past]) & {
+    @slot;
+  }
+}
+
 @theme {
   /* Ground, darkest to lightest */
   --color-ink: #150a20;
@@ -214,6 +222,10 @@
    the words on the right, and what does not fit is cut from the empty strip left
    of the candy first.
 ---------------------------------------------------------------------------- */
+
+body:has(#hero) .site-header {
+  position: fixed;
+}
 
 .hero {
   position: relative;

@@ -13,13 +13,15 @@ import { usePastHero } from '@/lib/usePastHero'
 /**
  * Site header.
  *
- * On the home page it starts transparent over the hero and only takes on a
- * ground once you have scrolled past it, so nothing sits on top of the film at
- * first paint. Everywhere else it is opaque from the start.
+ * On a page with the film it floats over it, transparent until the film is
+ * behind you. Everywhere else it holds its own space and is opaque from the
+ * start. CSS tells the two apart by whether the page contains the film: the
+ * pathname is not reliable in the first HTML, because a page the host
+ * regenerates is rendered as `/index` rather than `/`. So the markup is the same
+ * on every page.
  */
 export function SiteHeader() {
   const pathname = usePathname()
-  const isHome = pathname === '/'
   // The menu belongs to the route it was opened on. Deriving it that way closes
   // it on navigation without an effect that fights the render.
   const [menuOpenFor, setMenuOpenFor] = useState<string | null>(null)
@@ -28,9 +30,6 @@ export function SiteHeader() {
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const pastHero = usePastHero(0.9)
   const account = useAccountLink()
-
-  // Off the home page there is no hero to sit over, so the ground is always on.
-  const scrolled = !isHome || pastHero
 
   // Escape closes the mobile menu and returns focus to the control that opened it.
   useEffect(() => {
@@ -45,26 +44,12 @@ export function SiteHeader() {
   }, [menuOpen])
 
   return (
-    /* On the home page the header floats over the film rather than sitting
-       above it, so the hero starts at the very top of the page and nothing
-       chops into the first impression. Everywhere else it holds its own space
-       in the flow and sticks as you scroll. */
-    <div className={cn('top-0 z-40', isHome ? 'fixed inset-x-0' : 'sticky')}>
-      <p
-        className={cn(
-          'px-4 py-2 text-center text-2xs transition-colors duration-500',
-          isHome && !scrolled ? 'bg-ink/35 text-blush backdrop-blur-sm' : 'bg-plum text-mauve',
-        )}
-      >
+    <div className="site-header sticky inset-x-0 top-0 z-40" data-past={pastHero || undefined}>
+      <p className="bg-plum px-4 py-2 text-center text-2xs text-mauve transition-colors duration-500 over-film:bg-ink/35 over-film:text-blush over-film:backdrop-blur-sm">
         {copy.shippingBanner}
       </p>
 
-      <header
-        className={cn(
-          'transition-colors duration-500',
-          scrolled ? 'bg-ink/92 backdrop-blur-sm' : 'bg-transparent',
-        )}
-      >
+      <header className="bg-ink/92 backdrop-blur-sm transition-colors duration-500 over-film:bg-transparent over-film:backdrop-blur-none">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link
             href="/"
@@ -85,7 +70,7 @@ export function SiteHeader() {
                       aria-current={active ? 'page' : undefined}
                       className={cn(
                         'inline-flex min-h-11 items-center px-3 text-sm transition-colors',
-                        active ? 'text-gold' : scrolled ? 'text-mauve hover:text-cream' : 'text-cream hover:text-gold',
+                        active ? 'text-gold' : 'text-mauve hover:text-cream over-film:text-cream over-film:hover:text-gold',
                       )}
                     >
                       {item.labelFa}
@@ -100,7 +85,7 @@ export function SiteHeader() {
             <Link
               href={account.href}
               aria-current={pathname.startsWith(account.href) ? 'page' : undefined}
-              className={cn('inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2 text-sm transition-colors hover:text-cream', scrolled ? 'text-mauve' : 'text-cream')}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2 text-sm text-mauve transition-colors hover:text-cream over-film:text-cream"
             >
               <PersonIcon />
               {/* Icon only on a phone, where the header has no room for words;
@@ -111,7 +96,7 @@ export function SiteHeader() {
             <button
               type="button"
               onClick={open}
-              className={cn('inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2 text-sm transition-colors hover:text-cream', scrolled ? 'text-mauve' : 'text-cream')}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2 text-sm text-mauve transition-colors hover:text-cream over-film:text-cream"
               aria-label={
                 ready && count > 0 ? `سبد خرید، ${toPersianDigits(count)} مورد` : 'سبد خرید'
               }
@@ -128,7 +113,7 @@ export function SiteHeader() {
               ref={menuButtonRef}
               type="button"
               onClick={() => setMenuOpenFor((open) => (open === pathname ? null : pathname))}
-              className={cn('inline-flex min-h-11 min-w-11 items-center justify-center transition-colors hover:text-cream lg:hidden', scrolled ? 'text-mauve' : 'text-cream')}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center text-mauve transition-colors hover:text-cream lg:hidden over-film:text-cream"
               aria-expanded={menuOpen}
               aria-controls="mobile-nav"
               aria-label={menuOpen ? 'بستن منو' : 'باز کردن منو'}

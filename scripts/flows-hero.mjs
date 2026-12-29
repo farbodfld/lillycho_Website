@@ -4,6 +4,7 @@
  *
  *   node scripts/flows-hero.mjs            everything
  *   node scripts/flows-hero.mjs smooth     only the smoothness, on a quiet machine
+ *   node scripts/flows-hero.mjs header     only the header over it
  *
  * Reads the public home page only. SHOTS=<folder> keeps the screenshots.
  */
@@ -156,6 +157,59 @@ async function weigh(label, options) {
   await page.context().close()
 }
 
+/** The header floats over the film, and holds its own space everywhere else. */
+async function header() {
+  // A host may render a page under another pathname than the visitor's, so the
+  // first HTML of the header must not depend on it.
+  const markup = async (path) => {
+    const html = await (await fetch(BASE + path)).text()
+    return html.slice(html.indexOf('<div class="site-header'), html.indexOf('<main'))
+  }
+  const [home, faq] = await Promise.all([markup('/'), markup('/faq')])
+  check('the header has the same HTML with and without the film', home.length > 500 && home === faq)
+
+  for (const [width, height] of [[390, 844], [1440, 900]]) {
+    const page = await open({ viewport: { width, height } })
+    const state = async () => {
+      await page.waitForTimeout(900)
+      return page.evaluate(() => {
+        const style = (selector) => getComputedStyle(document.querySelector(selector))
+        const alpha = style('.site-header header').backgroundColor
+        return {
+          position: style('.site-header').position,
+          clear: alpha === 'rgba(0, 0, 0, 0)' || alpha === 'transparent',
+          main: Math.round(document.querySelector('main').getBoundingClientRect().top + scrollY),
+        }
+      })
+    }
+    const over = (s) => s.position === 'fixed' && s.clear && s.main === 0
+    const apart = (s) => s.position === 'sticky' && !s.clear && s.main > 50
+    const steps = []
+    await page.goto(BASE, { waitUntil: 'networkidle' })
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/header-${width}.png` })
+    steps.push(['home', over(await state())])
+    await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
+    await page.locator('footer a[href="/faq"]').first().click()
+    await page.waitForURL('**/faq')
+    steps.push(['to /faq', apart(await state())])
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/header-${width}-faq.png` })
+    await page.locator('.site-header a[href="/"]').click()
+    await page.waitForURL((url) => url.pathname === '/')
+    steps.push(['back by the logo', over(await state())])
+    await page.goBack()
+    steps.push(['browser back', apart(await state())])
+    await page.goForward()
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+    steps.push(['browser forward', over(await state())])
+    await seek(page, 1.6)
+    const past = await state()
+    steps.push(['past the film', past.position === 'fixed' && !past.clear])
+    const wrong = steps.filter(([, ok]) => !ok).map(([step]) => step)
+    check(`${width}x${height}: the header is right on every step from / to /faq and back`, wrong.length === 0, wrong.join(', '))
+    await page.context().close()
+  }
+}
+
 /** Scrubs down and up at 4x CPU slowdown and times every frame the browser shows. */
 async function smooth() {
   const page = await open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
@@ -202,7 +256,8 @@ async function smooth() {
 }
 
 try {
-  if (only !== 'smooth') {
+  if (!only || only === 'header') await header()
+  if (!only) {
     for (let i = 0; i < SCREENS.length; i += 4) await Promise.all(SCREENS.slice(i, i + 4).map(look))
     await weigh('phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
     await weigh('desktop', { viewport: { width: 1440, height: 900 } })
