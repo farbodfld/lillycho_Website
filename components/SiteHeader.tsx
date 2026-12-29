@@ -2,12 +2,13 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { nav, site, copy } from '@/data/site'
 import { useCart } from '@/context/CartContext'
 import { useSession } from '@/lib/auth-client'
 import { toPersianDigits } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { usePastHero } from '@/lib/usePastHero'
 
 /**
  * Site header.
@@ -25,7 +26,7 @@ export function SiteHeader() {
   const menuOpen = menuOpenFor === pathname
   const { count, open, ready } = useCart()
   const menuButtonRef = useRef<HTMLButtonElement>(null)
-  const pastHero = usePastHero()
+  const pastHero = usePastHero(0.9)
   const account = useAccountLink()
 
   // Off the home page there is no hero to sit over, so the ground is always on.
@@ -84,7 +85,7 @@ export function SiteHeader() {
                       aria-current={active ? 'page' : undefined}
                       className={cn(
                         'inline-flex min-h-11 items-center px-3 text-sm transition-colors',
-                        active ? 'text-gold' : 'text-mauve hover:text-cream',
+                        active ? 'text-gold' : scrolled ? 'text-mauve hover:text-cream' : 'text-cream hover:text-gold',
                       )}
                     >
                       {item.labelFa}
@@ -99,7 +100,7 @@ export function SiteHeader() {
             <Link
               href={account.href}
               aria-current={pathname.startsWith(account.href) ? 'page' : undefined}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2 text-sm text-mauve transition-colors hover:text-cream"
+              className={cn('inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2 text-sm transition-colors hover:text-cream', scrolled ? 'text-mauve' : 'text-cream')}
             >
               <PersonIcon />
               {/* Icon only on a phone, where the header has no room for words;
@@ -110,7 +111,7 @@ export function SiteHeader() {
             <button
               type="button"
               onClick={open}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2 text-sm text-mauve transition-colors hover:text-cream"
+              className={cn('inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2 text-sm transition-colors hover:text-cream', scrolled ? 'text-mauve' : 'text-cream')}
               aria-label={
                 ready && count > 0 ? `سبد خرید، ${toPersianDigits(count)} مورد` : 'سبد خرید'
               }
@@ -127,7 +128,7 @@ export function SiteHeader() {
               ref={menuButtonRef}
               type="button"
               onClick={() => setMenuOpenFor((open) => (open === pathname ? null : pathname))}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center text-mauve transition-colors hover:text-cream lg:hidden"
+              className={cn('inline-flex min-h-11 min-w-11 items-center justify-center transition-colors hover:text-cream lg:hidden', scrolled ? 'text-mauve' : 'text-cream')}
               aria-expanded={menuOpen}
               aria-controls="mobile-nav"
               aria-label={menuOpen ? 'بستن منو' : 'باز کردن منو'}
@@ -180,27 +181,6 @@ function useAccountLink() {
   if (role === 'owner' || role === 'admin') return { href: '/admin', labelFa: 'پنل مدیریت' }
   if (data?.user) return { href: '/account', labelFa: 'حساب من' }
   return { href: '/sign-in', labelFa: 'ورود / ثبت‌نام' }
-}
-
-/**
- * Whether the reader has scrolled past the hero. Scroll position is an external
- * store, so it is subscribed to rather than mirrored into state on every frame.
- */
-function usePastHero(): boolean {
-  const subscribe = useCallback((onChange: () => void) => {
-    window.addEventListener('scroll', onChange, { passive: true })
-    window.addEventListener('resize', onChange)
-    return () => {
-      window.removeEventListener('scroll', onChange)
-      window.removeEventListener('resize', onChange)
-    }
-  }, [])
-
-  return useSyncExternalStore(
-    subscribe,
-    () => window.scrollY > window.innerHeight * 0.6,
-    () => false,
-  )
 }
 
 function CartIcon() {

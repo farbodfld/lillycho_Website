@@ -118,6 +118,7 @@ try {
           run('security flows', 'node scripts/flows-security.mjs'),
           run('responsive, signed-in pages', 'node scripts/responsive-auth.mjs'),
           run('demo flows', 'node scripts/flows-demo.mjs', { DEMO_URL: demoUrl }),
+          run('hero film', 'node scripts/flows-hero.mjs'),
           run('sign-in flows', 'node scripts/flows-signin.mjs', { DEMO_URL: demoUrl }),
         ]),
       ),

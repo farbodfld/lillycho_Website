@@ -8,11 +8,11 @@
  */
 
 import { usePathname } from 'next/navigation'
-import { useCallback, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { useCart } from '@/context/CartContext'
 import { toPersianDigits } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { usePastHero } from '@/lib/usePastHero'
 
 /** Routes where a floating order button would be in the way of the real one. */
 const HIDDEN_ON = ['/custom-order', '/checkout', '/cart']
@@ -20,20 +20,7 @@ const HIDDEN_ON = ['/custom-order', '/checkout', '/cart']
 export function PersistentCta() {
   const pathname = usePathname()
   const { count, ready } = useCart()
-  const subscribe = useCallback((onChange: () => void) => {
-    window.addEventListener('scroll', onChange, { passive: true })
-    window.addEventListener('resize', onChange)
-    return () => {
-      window.removeEventListener('scroll', onChange)
-      window.removeEventListener('resize', onChange)
-    }
-  }, [])
-
-  const visible = useSyncExternalStore(
-    subscribe,
-    () => window.scrollY > window.innerHeight * 0.9,
-    () => false,
-  )
+  const visible = usePastHero(0.1)
 
   if (HIDDEN_ON.some((route) => pathname.startsWith(route))) return null
 

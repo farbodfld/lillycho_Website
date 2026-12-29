@@ -70,28 +70,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       dir="rtl"
       className={`${vazirmatn.variable} ${estedad.variable} ${cormorant.variable}`}
     >
-      <head>
-        {/*
-          The hero's first frame is the largest thing on screen, so it is
-          preloaded rather than discovered once React has mounted. `media` picks
-          the right sequence at parse time — without it the phone downloads the
-          1600px desktop frame before any JS has run.
-        */}
-        <link
-          rel="preload"
-          as="image"
-          href="/hero/mobile/frame_0001.webp"
-          media="(max-width: 767px)"
-          fetchPriority="high"
-        />
-        <link
-          rel="preload"
-          as="image"
-          href="/hero/desktop/frame_0001.webp"
-          media="(min-width: 768px)"
-          fetchPriority="high"
-        />
-      </head>
       <body>
         <a
           href="#main"

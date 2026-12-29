@@ -61,6 +61,8 @@ export const contact = {
 
 /** Verbatim brand copy from lillycho.ir. Do not rewrite — this is the voice. */
 export const copy = {
+  /** Under the headline on the home page. */
+  heroLine: 'شکلات و کریستال دست‌ساز، برای هدیه‌ای که یادش بمونه',
   welcome: 'به لی‌لی‌چو خوش اومدی 💜✨',
   about: [
     'لی‌لی‌چو جاییه برای عاشقان طعم‌های خاص، جزئیات ظریف و چیزهایی که با عشق ساخته می‌شن.',

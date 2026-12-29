@@ -122,7 +122,7 @@ const afterReturn = await page.evaluate(() => {
   const canvas = document.querySelector('canvas')
   const ctx = canvas?.getContext('2d', { willReadFrequently: true })
   const px = ctx ? [...ctx.getImageData(canvas.width >> 1, canvas.height >> 1, 1, 1).data].slice(0, 3) : null
-  const heading = document.querySelector('#hero-heading')?.closest('[style*="clip-path"]')
+  const heading = document.querySelector('#hero-heading')?.closest('.hero-words')
   return {
     painted: px ? px.some((c) => c > 12) : false,
     headingOpacity: heading ? getComputedStyle(heading).opacity : null,
@@ -136,10 +136,14 @@ const afterReturn = await page.evaluate(() => {
 })
 
 check('hero still scrubs after returning to the page', afterReturn.painted)
+// On a phone the words make way for the candy, and come back at the top.
+await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+await page.waitForTimeout(500)
+const atTop = await page.evaluate(() => getComputedStyle(document.querySelector('.hero-words')).opacity)
 check(
-  'hero copy still reveals after returning',
-  Number(afterReturn.headingOpacity ?? 0) > 0.5,
-  `opacity ${afterReturn.headingOpacity}`,
+  'hero words follow the scroll after returning',
+  Number(afterReturn.headingOpacity) < 0.5 && Number(atTop) === 1,
+  `opacity ${afterReturn.headingOpacity}, then ${atTop} at the top`,
 )
 check('no section left stuck invisible', afterReturn.stuck === 0, `${afterReturn.stuck} stuck`)
 

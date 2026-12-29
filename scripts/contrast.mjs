@@ -9,9 +9,7 @@
  */
 
 const TOKENS = {
-  // Ground, darkest to lightest. `orchid` and `lilac` are sampled straight from
-  // frames of assets/final_here_section_video.mp4 so the page meets the hero
-  // canvas without a seam.
+  // Ground, darkest to lightest.
   ink: '#150A20',
   plum: '#2A1240',
   orchid: '#421C59',

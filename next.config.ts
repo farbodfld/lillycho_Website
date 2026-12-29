@@ -63,6 +63,8 @@ const nextConfig: NextConfig = {
       source,
       headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
     })),
+    // The film's frames are named after their content, so a copy never goes stale.
+    { source: '/hero/:file(.+\\.(?:avif|webp))', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
   ],
   // Receipts and photos go through Server Actions, whose default limit is 1 MB.
   // Vercel cuts requests off at 4.5 MB; lib/storage.ts allows files up to 4.

@@ -150,24 +150,20 @@ Notes worth knowing:
 - Variant selectors (`سایز`, `نوع شکلات`, …) are read from the rendered form.
 - Pages are cached in `.scrape-cache/`. Delete it to force a fresh fetch.
 
-### Hero frames — `npm run frames`
+### Hero film: `npm run frames`
 
-Extracts the source film into two WebP sequences plus
-`public/hero/manifest.json`. The film is not in the repository; the finished
-frames are. To run this, put it at `assets/final_here_section_video.mp4`:
+Turns the two films into the frames the home page scrubs through, plus
+`public/hero/manifest.json`. The films are not in the repository; the finished
+frames are. To replace the film, put the new files at `assets/hero/hero-wide.mp4`
+(16:9) and `assets/hero/hero-tall.mp4` (9:16) and run the command. It needs ffmpeg.
 
-```bash
-ffmpeg -i assets/final_here_section_video.mp4 \
-  -vf "scale=1600:-2" -fps_mode passthrough \
-  -c:v libwebp -quality 82 -compression_level 6 \
-  public/hero/desktop/frame_%04d.webp
-```
+| Set | Frames | Size | Total |
+| --- | --- | --- | --- |
+| wide | 90, AVIF | 1600x900 | 2.79 MB |
+| tall | 52, AVIF | 720x1280 | 1.11 MB |
 
-Desktop gets all 121 frames at 1600px (7.1 MB). Mobile gets every second frame
-at 900px (61 frames, 1.7 MB) — halving the count rather than the resolution
-keeps the candy sharp on a high-DPR phone while cutting the payload almost in
-half, and a scroll-scrubbed sequence follows the reader's finger, so it never
-reads as stepped.
+Start, end, quality and limits of each film are at the top of `scripts/frames.mjs`.
+A visitor who never scrolls gets the first frame and four or five more.
 
 ### Fonts — `npm run fonts`
 
@@ -200,6 +196,7 @@ yet in the database, so re-running it never undoes edits made in the panel.
 | `node scripts/flows-staff.mjs` | Staff accounts: first-run owner setup (wrong code refused), owner creates an admin, username/password sign-in, a plain admin cannot manage staff, a reset ends sessions at once, removal locks out, a Google customer cannot enter `/admin`, sign-in is rate limited. Cleans up after itself. |
 | `node scripts/flows-demo.mjs` | A purchase through the mock gateway, all five outcomes, and what the panel shows. |
 | `node scripts/flows-signin.mjs` | Sign-in by code, adding a number, a number that is taken, Google blocked, silent and switched off. |
+| `node scripts/flows-hero.mjs` | The film at eight screen sizes, its weight for somebody who never scrolls, reduced motion, and scrubbing at 4x CPU slowdown. |
 | `node scripts/responsive-auth.mjs` | The signed-in `/account` and `/admin` pages at four widths. |
 | `node scripts/shots.mjs <route> [scroll…]` | Screenshots at real viewports. `REDUCED=1` forces reduced motion. |
 

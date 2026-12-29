@@ -3,11 +3,9 @@
 /* ---------------------------------------------------------------------------
    Lillycho design system
 
-   The ground colours are sampled from real pixels in the hero clip
-   (assets/final_here_section_video.mp4), so the page meets the hero canvas with
-   no seam: `orchid` is the frame-1 corner, `lilac` the last-frame edge, `petal`
-   the pink bloom under the candy. Jewel accents are sampled from the candy
-   itself, then lifted where a value could not clear 3:1 on the dark grounds.
+   The ground colours are sampled from the film the site was first designed
+   around: `orchid` and `lilac` from its edges, `petal` from the pink bloom under
+   the candy. Jewel accents are sampled from the candy itself, then lifted where a value could not clear 3:1 on the dark grounds.
 
    `node scripts/contrast.mjs` asserts every pair used below.
 --------------------------------------------------------------------------- */
@@ -71,10 +69,6 @@
 :root {
   --lc-page: var(--color-orchid);
   --lc-ring: var(--color-lilac);
-
-  /* Driven from the hero canvas as it scrubs, so the surrounding page tracks
-     the frame's own edge colour. See components/hero/HeroCanvas.tsx. */
-  --lc-hero-edge: #421c59;
 
   color-scheme: dark;
 }
@@ -204,5 +198,193 @@
 
   .prose-fa > p:first-child {
     margin-block-start: 0;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   The film on the home page (components/hero)
+
+   The picture and the canvas share one box, `.hero-film`, which covers the
+   screen the way `object-fit: cover` would, but with the candy, not the middle,
+   as what must stay in view. Its left and right are physical: the film is not
+   mirrored in a right-to-left page.
+
+   Two layouts. Upright: the words above the candy, and the picture never shorter
+   than 53rem, so that there is room for them there on a small phone too. Wide:
+   the words on the right, and what does not fit is cut from the empty strip left
+   of the candy first.
+---------------------------------------------------------------------------- */
+
+.hero {
+  position: relative;
+  height: 180svh;
+}
+
+.hero-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  container-type: size;
+  background: #6e4183;
+  --hero-lift: 0;
+  --hero-pan: 0;
+}
+
+.hero-film {
+  --width: max(100cqw, 100cqh * 9 / 16, 53rem * 9 / 16);
+  --height: calc(var(--width) * 16 / 9);
+  position: absolute;
+  top: 0;
+  left: calc((100cqw - var(--width)) / 2);
+  width: var(--width);
+  height: var(--height);
+  /* How far the picture is moved up at the start and at the end. At their
+     highest the candies reach 22% of the height, and stay under the buttons. */
+  --spare: calc(var(--height) - 100cqh);
+  --from: clamp(0px, var(--height) * 0.22 - 11.5rem, var(--spare));
+  --to: max(var(--from), var(--spare) * 0.55);
+  transform: translateY(calc(-1 * (var(--from) + (var(--to) - var(--from)) * var(--hero-pan))));
+  will-change: transform;
+}
+
+.hero-film :is(img, canvas) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+.hero-shade {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(to bottom, rgb(42 18 64 / 0.72), rgb(42 18 64 / 0.35) 14rem, transparent 24rem);
+}
+
+.hero-copy {
+  position: absolute;
+  inset-inline: 0;
+  top: 7rem;
+  padding-inline: 1rem;
+  text-align: center;
+  /* 100% is the height of the words and the buttons together. */
+  transform: translateY(calc((3.25rem - 100%) * var(--hero-lift)));
+}
+
+.hero-words {
+  opacity: calc(1 - 1.8 * var(--hero-lift));
+}
+
+.hero-copy h1 {
+  font-size: clamp(1.625rem, 7.6cqw, 2.75rem);
+  line-height: 1.36;
+  text-wrap: balance;
+}
+
+.hero-copy p {
+  margin-top: 0.375rem;
+  font-size: clamp(0.875rem, 3.9cqw, 1.125rem);
+  line-height: 1.7;
+  text-wrap: balance;
+}
+
+.hero-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.625rem;
+  margin-top: 0.875rem;
+  font-size: clamp(0.875rem, 4.1cqw, 1rem);
+  white-space: nowrap;
+}
+
+.hero-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding-inline: clamp(1rem, 5cqw, 1.75rem);
+  border-radius: 999px;
+  text-decoration: none;
+  transition: background-color 200ms;
+}
+
+.hero-cue {
+  display: none;
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0.875rem;
+  justify-content: center;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #3b1452;
+  opacity: calc(1 - 4 * var(--hero-lift));
+}
+
+/* Only where the floor under the candy is in the picture. */
+@media (max-aspect-ratio: 3/5) and (min-height: 50rem) {
+  .hero-cue {
+    display: flex;
+  }
+}
+
+@media (min-aspect-ratio: 4/3) {
+  .hero {
+    height: 240svh;
+  }
+
+  .hero-film {
+    --width: max(100cqw, 100cqh * 16 / 9);
+    --height: calc(var(--width) * 9 / 16);
+    --from: 0px;
+    --to: calc(var(--spare) * 0.7);
+    left: calc(-1 * min(var(--width) - 100cqw, var(--width) * 0.11));
+  }
+
+  .hero-shade {
+    background-image:
+      linear-gradient(to bottom, rgb(42 18 64 / 0.88), rgb(42 18 64 / 0.66) 5rem, transparent 11rem),
+      linear-gradient(to left, rgb(66 28 89 / 0.62), rgb(66 28 89 / 0.5) 26%, transparent 46%);
+  }
+
+  .hero-copy {
+    /* The candy takes the left 64% of the picture. */
+    inset-inline: clamp(1.5rem, (100cqw - 80rem) / 2 + 1.5rem, 4.5cqw) auto;
+    top: max(7.5rem, 26cqh);
+    width: min(28cqw, 38rem);
+    padding: 0;
+    text-align: start;
+    transform: none;
+  }
+
+  .hero-copy h1 {
+    font-size: clamp(1.5rem, min(3.9cqw, 9cqh), 5rem);
+  }
+
+  .hero-copy p {
+    margin-top: 1.125rem;
+    font-size: clamp(0.9375rem, 1.6cqw, 1.375rem);
+  }
+
+  .hero-actions {
+    flex-wrap: wrap;
+    justify-content: start;
+    margin-top: 1.75rem;
+  }
+}
+
+/* One still, the finished pile, and nothing to scroll through. */
+@media (prefers-reduced-motion: reduce) {
+  .hero {
+    height: 100svh;
+  }
+
+  .hero-stage {
+    --hero-pan: 1;
+  }
+
+  .hero-cue {
+    display: none;
   }
 }
