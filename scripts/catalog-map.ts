@@ -46,6 +46,11 @@ export const CATALOG: Record<string, { slug: string; accent: JewelName; rainbow?
   'پاپسیکل-شکلاتی-کوچک': { slug: 'chocolate-popsicle-small', accent: 'tangerine' },
   'پرتزل-کاراملی': { slug: 'caramel-pretzel', accent: 'caramel' },
 
+  // انرژی بار
+  'بار-جو-و-خرما-لی‌لی‌چو': { slug: 'oat-date-bar', accent: 'caramel' },
+  'بار-شکلات-فندق-لی‌لی‌چو': { slug: 'hazelnut-chocolate-bar', accent: 'cocoa' },
+  'گرانول-آجیلی-لی‌لی‌چو': { slug: 'nut-granola', accent: 'amber' },
+
   // دوره های آنلاین
   'دوره-آنلاین-کریستال-خوراکی': { slug: 'edible-crystal-course', accent: 'grape' },
 }

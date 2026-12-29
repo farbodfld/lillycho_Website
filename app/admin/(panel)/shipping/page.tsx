@@ -13,7 +13,7 @@ export default async function AdminShipping() {
       <h2 id="shipping-heading" className="font-display text-xl text-strong">
         روش‌های ارسال
       </h2>
-      <p className="mt-2 max-w-2xl text-2xs leading-loose text-soft">
+      <p className="mt-2 max-w-2xl text-sm leading-loose text-soft">
         فقط روش‌های فعال توی صفحه‌ی پرداخت نشون داده می‌شن. هزینه‌ی صفر یعنی ارسال رایگان یا پس‌کرایه —
         توضیحش رو توی «توضیح کوتاه» بنویس.
       </p>

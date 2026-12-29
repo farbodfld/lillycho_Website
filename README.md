@@ -150,6 +150,14 @@ Notes worth knowing:
 - Variant selectors (`سایز`, `نوع شکلات`, …) are read from the rendered form.
 - Pages are cached in `.scrape-cache/`. Delete it to force a fresh fetch.
 
+### What changed on the live shop: `npm run catalog:sync`
+
+Reads the shop's pages fresh and prints what differs from the database: prices,
+stock, names, categories, models, and new or missing products. It writes nothing
+unless it is given `-- --apply`; `-- --only=price,stock` limits it. When it writes,
+new products are made hidden, missing ones are hidden instead of deleted, and
+texts are left alone. Tested in `tests/catalog-sync.test.ts`.
+
 ### Hero film: `npm run frames`
 
 Turns the two films into the frames the home page scrubs through, plus

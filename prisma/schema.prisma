@@ -158,10 +158,12 @@ enum JewelAccent {
 
 model Category {
   id        String    @id @default(cuid())
-  /// Latin routing slug: crystals | chocolates | courses
+  /// Latin routing slug, used in /category/[slug].
   slug      String    @unique
   nameFa    String
   leadFa    String?
+  /// When false the shop shows neither the category nor anything in it.
+  isActive  Boolean   @default(true)
   sortOrder Int       @default(0)
   products  Product[]
 

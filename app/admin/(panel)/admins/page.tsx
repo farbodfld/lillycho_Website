@@ -38,7 +38,7 @@ export default async function AdminStaff() {
             <h2 id="staff-heading" className="font-display text-xl text-strong">
               مدیرها
             </h2>
-            <p className="mt-2 max-w-2xl text-2xs leading-loose text-soft">
+            <p className="mt-2 max-w-2xl text-sm leading-loose text-soft">
               هر مدیر با نام کاربری و رمز خودش از <span dir="ltr">/admin/login</span> وارد می‌شه.
               «مدیر» همه‌ی بخش‌های فروشگاه رو می‌بینه؛ فقط «مدیر اصلی» می‌تونه مدیر اضافه، حذف یا رمزشون رو عوض کنه.
             </p>
@@ -49,17 +49,17 @@ export default async function AdminStaff() {
                   <div className="flex flex-wrap items-baseline justify-between gap-3">
                     <p className="text-base text-strong">
                       {member.name}{' '}
-                      <span dir="ltr" className="text-2xs text-soft">
+                      <span dir="ltr" className="text-sm text-soft">
                         {member.username}
                       </span>
                     </p>
-                    <p className="text-2xs text-body">
+                    <p className="text-sm text-body">
                       {ROLE_FA[member.role ?? ''] ?? member.role} · از{' '}
                       {toPersianDigits(member.createdAt.toLocaleDateString('fa-IR'))}
                     </p>
                   </div>
                   {member.id === me.id ? (
-                    <p className="mt-2 text-2xs text-soft">این حساب خودته.</p>
+                    <p className="mt-2 text-sm text-soft">این حساب خودته.</p>
                   ) : (
                     <StaffRowActions userId={member.id} username={member.username ?? ''} />
                   )}

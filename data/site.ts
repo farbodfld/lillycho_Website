@@ -18,9 +18,8 @@ export const site = {
   url: 'https://lillycho.ir',
 } as const
 
+/** The menu after the categories, which come from the panel (app/layout.tsx). */
 export const nav = [
-  { href: '/category/chocolates', labelFa: 'شکلات‌ها' },
-  { href: '/category/crystals', labelFa: 'کریستال‌ها' },
   { href: '/#gifts', labelFa: 'هدیه‌ها' },
   { href: '/custom-order', labelFa: 'سفارش اختصاصی' },
   { href: '/course', labelFa: 'دوره آنلاین' },
@@ -34,6 +33,7 @@ export const legalNav = [
   { href: '/privacy', labelFa: 'حریم خصوصی' },
 ] as const
 
+/** What the first categories were called when the shop was set up. */
 export const categoryMeta = {
   crystals: {
     labelFa: 'کریستال‌ها',

@@ -3,6 +3,9 @@ import type { MessageStatus } from '@prisma/client'
 import { cn } from '@/lib/cn'
 import { requireAdmin } from '@/lib/auth/dal'
 import { db } from '@/lib/db'
+import { formatTehran } from '@/lib/format'
+import { hrefWith, pageOf } from '@/lib/paging'
+import { Pager } from '@/components/admin/Pager'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,18 +15,13 @@ const STATUS: Record<MessageStatus, { labelFa: string; className: string }> = {
   FAILED: { labelFa: 'نرسید', className: 'text-danger' },
 }
 
-/** The server runs in another country, so the time zone has to be named. */
-const when = new Intl.DateTimeFormat('fa-IR', {
-  timeZone: 'Asia/Tehran',
-  dateStyle: 'medium',
-  timeStyle: 'short',
-})
-
-export default async function AdminMessages() {
+export default async function AdminMessages({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   await requireAdmin()
+  const { page, pages, skip, take } = pageOf((await searchParams).page, await db.message.count())
   const messages = await db.message.findMany({
-    orderBy: { createdAt: 'desc' },
-    take: 100,
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    skip,
+    take,
     include: { order: { select: { orderNumber: true } } },
   })
 
@@ -32,7 +30,7 @@ export default async function AdminMessages() {
       <h2 id="messages-heading" className="font-display text-xl text-strong">
         پیام‌های ارسال‌شده
       </h2>
-      <p className="mt-2 max-w-2xl text-2xs leading-loose text-soft">
+      <p className="mt-2 max-w-2xl text-sm leading-loose text-soft">
         هر پیامی که فروشگاه برای مشتری یا برای خودت نوشته. «فقط ثبت شد» یعنی هنوز راهی برای
         فرستادنش وصل نشده (ایمیل یا پیامک) و کسی این پیام رو نگرفته.
       </p>
@@ -48,14 +46,14 @@ export default async function AdminMessages() {
               <details>
                 <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                   <span className="text-strong">{message.subject}</span>
-                  <span className={cn('text-2xs', STATUS[message.status].className)}>
+                  <span className={cn('text-sm', STATUS[message.status].className)}>
                     {STATUS[message.status].labelFa}
                   </span>
-                  <span className="ms-auto text-2xs text-soft">
-                    {when.format(message.createdAt)}
+                  <span className="ms-auto text-sm text-soft">
+                    {formatTehran(message.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}
                   </span>
                 </summary>
-                <p className="mt-2 text-2xs text-soft">
+                <p className="mt-2 text-sm text-soft">
                   {message.kind.startsWith('owner.') ? 'به مدیر فروشگاه' : 'به مشتری'}
                   {message.recipient && (
                     <>
@@ -80,6 +78,7 @@ export default async function AdminMessages() {
           ))}
         </ul>
       )}
+      <Pager page={page} pages={pages} hrefFor={(next) => hrefWith('/admin/messages', { page: next })} />
     </section>
   )
 }

@@ -141,7 +141,7 @@ describe('d. storefront pages after a stock change', () => {
 
     const editor = await makeUser('admin')
     await as(editor.visitor, () =>
-      updateVariantAction({}, formOf({ variantId, priceToman: '90000', stock: '2', isActive: 'on' })),
+      updateVariantAction({}, formOf({ variantId, priceToman: '90000', stock: '2', stockBefore: '2', isActive: 'on' })),
     )
     expect(editor.visitor.revalidated).toEqual(expect.arrayContaining(pages))
   })

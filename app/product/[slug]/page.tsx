@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { getCarriers, getProductBySlug, getProductSlugs, getRelatedProducts } from '@/lib/catalog'
 import { toCard } from '@/lib/catalog-types'
 import { getGiftCardPrice, getOrderDays } from '@/lib/settings'
-import { CANCELLATION_FA, categoryMeta, READY_PAID_FA } from '@/data/site'
+import { CANCELLATION_FA, READY_PAID_FA } from '@/data/site'
 import { ProductDetail } from '@/components/product/ProductDetail'
 import { ProductCard } from '@/components/ProductCard'
 import { Disclosure } from '@/components/ui/Accordion'
@@ -57,7 +57,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           href={`/category/${product.category}`}
           className="inline-flex min-h-11 min-w-11 items-center transition-colors hover:text-strong"
         >
-          {categoryMeta[product.category].labelFa}
+          {product.categoryNameFa}
         </Link>
       </nav>
 

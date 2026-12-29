@@ -176,7 +176,7 @@ describe('the admin panel', () => {
     expect((await db.product.findUniqueOrThrow({ where: { id: productId } })).descriptionHtml).toBe('<p>سلام </p>')
 
     await as(admin.visitor, () =>
-      updateVariantAction({}, formOf({ variantId, priceToman: '۱۲۰٬۰۰۰', stock: '۳', isActive: 'on' })),
+      updateVariantAction({}, formOf({ variantId, priceToman: '۱۲۰٬۰۰۰', stock: '۳', stockBefore: '5', isActive: 'on' })),
     )
     const log = await db.auditLog.findFirstOrThrow({ where: { entityId: variantId } })
     expect(log).toMatchObject({
@@ -186,7 +186,7 @@ describe('the admin panel', () => {
     })
     // An empty field is refused; it used to be saved as zero.
     const empty = await as(admin.visitor, () =>
-      updateVariantAction({}, formOf({ variantId, priceToman: '', stock: '3', isActive: 'on' })),
+      updateVariantAction({}, formOf({ variantId, priceToman: '', stock: '3', stockBefore: '3', isActive: 'on' })),
     )
     expect(empty.value?.error).toBeTruthy()
     await db.auditLog.deleteMany({ where: { actorId: admin.id } })

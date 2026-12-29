@@ -13,6 +13,7 @@
     "db:export": "node scripts/export-schema.mjs",
     "demo:reset": "node scripts/demo-reset.mjs",
     "scrape": "tsx scripts/scrape.ts",
+    "catalog:sync": "tsx --conditions=react-server scripts/catalog-sync.ts",
     "frames": "node scripts/frames.mjs",
     "photos": "tsx scripts/product-images.ts",
     "fonts": "node scripts/fonts.mjs",

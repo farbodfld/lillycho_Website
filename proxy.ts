@@ -14,8 +14,8 @@ import { getSessionCookie } from 'better-auth/cookies'
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
-  // The staff login is the one admin page a signed-out visitor must reach.
-  if (pathname === '/admin/login') return NextResponse.next()
+  // Signing in, and a forgotten password: the admin pages for signed-out staff.
+  if (pathname === '/admin/login' || pathname === '/admin/recover') return NextResponse.next()
 
   const hasSession = getSessionCookie(request)
   if (hasSession) return NextResponse.next()

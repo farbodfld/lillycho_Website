@@ -59,7 +59,12 @@ try {
   check('the home page follows at once', bestOf(await home()).includes(`/product/${SLUG}`))
   await page.getByRole('button', { name: `برداشتن ${product.nameFa}` }).click()
   await settle()
-  check('and is taken out again', (await ranks()).map((row) => row.slug).join() === before.map((row) => row.slug).join() && !bestOf(await home()).includes(`/product/${SLUG}`))
+  const listNow = (await ranks()).map((row) => row.slug).join()
+  check('and is taken out again', listNow === before.map((row) => row.slug).join(), listNow)
+  const gone = async () => !bestOf(await home()).includes(`/product/${SLUG}`)
+  const atOnce = await gone()
+  if (!atOnce) await page.waitForTimeout(3000)
+  check('from the home page too', atOnce, atOnce ? '' : `after 3 more seconds: ${await gone()}`)
 
   // --- Occasions -------------------------------------------------------------
   const blank = page.locator('form').last()

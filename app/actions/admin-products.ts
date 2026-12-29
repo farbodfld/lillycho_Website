@@ -12,7 +12,7 @@ import { sanitizeDescription } from '@/lib/sanitize-html'
 import { MAX_UPLOAD_BYTES, storeProductPhoto, UploadError } from '@/lib/storage'
 import { treatPhoto } from '@/lib/product-photo'
 import { TILES, type JewelName } from '@/lib/catalog-types'
-import { toLatinDigits } from '@/lib/validation'
+import { price, stockCount, toLatinDigits } from '@/lib/validation'
 
 /**
  * Admin product operations.
@@ -27,24 +27,17 @@ export interface AdminActionState {
   ok?: string
 }
 
-async function revalidateProduct(slug: string) {
-  await revalidateStorefront([slug])
+async function revalidateProduct(slug: string, alsoIn: string[] = []) {
+  await revalidateStorefront([slug], alsoIn)
   revalidatePath('/admin/products')
 }
 
-/** Digits in any script, with separators. An empty field is a mistake, not zero. */
-const count = (max: number) =>
-  z
-    .string()
-    .transform((v) => toLatinDigits(v).replace(/[,٬\s]/g, ''))
-    .pipe(z.string().regex(/^\d+$/))
-    .transform(Number)
-    .pipe(z.number().int().max(max))
-
 const VariantInput = z.object({
   variantId: z.string().min(1),
-  priceToman: count(1_000_000_000),
-  stock: count(100_000),
+  priceToman: price,
+  stock: stockCount,
+  /** What the form showed. Orders may have taken some since. */
+  stockBefore: stockCount,
   isActive: z.coerce.boolean().optional(),
 })
 
@@ -64,11 +57,12 @@ export async function updateVariantAction(
     variantId: formData.get('variantId'),
     priceToman: formData.get('priceToman'),
     stock: formData.get('stock'),
+    stockBefore: formData.get('stockBefore'),
     isActive: formData.get('isActive') === 'on',
   })
-  if (!parsed.success) return { error: 'قیمت و موجودی باید عدد درست باشن.' }
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبره.' }
 
-  const { variantId, priceToman, stock, isActive } = parsed.data
+  const { variantId, priceToman, stock, stockBefore, isActive } = parsed.data
 
   const before = await db.productVariant.findUnique({
     where: { id: variantId },
@@ -76,17 +70,26 @@ export async function updateVariantAction(
   })
   if (!before) return { error: 'این واریانت پیدا نشد.' }
 
-  const values = { priceToman, stock, isActive: isActive ?? before.isActive }
-  await db.$transaction(async (tx) => {
-    await tx.productVariant.update({ where: { id: variantId }, data: values })
+  // The stock is only written when it was changed here, and only when nothing
+  // was sold in between. Otherwise saving a price would undo a sale.
+  const counted = stock !== stockBefore
+  const values = { priceToman, isActive: isActive ?? before.isActive, ...(counted ? { stock } : {}) }
+  const saved = await db.$transaction(async (tx) => {
+    const { count } = await tx.productVariant.updateMany({
+      where: { id: variantId, ...(counted ? { stock: stockBefore } : {}) },
+      data: values,
+    })
+    if (!count) return false
     await audit(admin, 'variant.update', variantId, {
       product: before.product.slug,
       from: { priceToman: before.priceToman, stock: before.stock, isActive: before.isActive },
       to: values,
     }, tx)
+    return true
   })
+  if (!saved) return { error: 'موجودی همین الان عوض شد (شاید سفارشی ثبت شده). صفحه رو تازه کن و دوباره بنویس.' }
 
-  if (before.stock <= 0 && stock > 0) after(() => notifyRestock(variantId))
+  if (counted && stockBefore <= 0 && stock > 0) after(() => notifyRestock(variantId))
 
   await revalidateProduct(before.product.slug)
   return { ok: 'ذخیره شد.' }
@@ -101,7 +104,8 @@ const fact = z
 
 const ProductInput = z.object({
   productId: z.string().min(1),
-  nameFa: z.string().trim().min(1, 'اسم محصول لازمه.'),
+  nameFa: z.string().trim().min(1, 'اسم محصول لازمه.').max(120, 'اسم محصول بلنده.'),
+  categoryId: z.string().min(1).optional(),
   descriptionHtml: z.string().max(20_000).optional(),
   pieceCount: z.string().optional(),
   sizeFa: fact,
@@ -121,6 +125,7 @@ export async function updateProductAction(
   const parsed = ProductInput.safeParse({
     productId: formData.get('productId'),
     nameFa: formData.get('nameFa'),
+    categoryId: formData.get('categoryId') ?? undefined,
     descriptionHtml: formData.get('descriptionHtml'),
     pieceCount: formData.get('pieceCount'),
     sizeFa: formData.get('sizeFa') ?? undefined,
@@ -134,16 +139,28 @@ export async function updateProductAction(
     return { error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبره.' }
   }
 
-  const { productId, nameFa, descriptionHtml, pieceCount, accent, isActive, ...facts } = parsed.data
+  const { productId, nameFa, categoryId, descriptionHtml, pieceCount, accent, isActive, ...facts } = parsed.data
   const pieces = pieceCount?.trim() ? Number(toLatinDigits(pieceCount)) : null
   if (pieces !== null && (!Number.isInteger(pieces) || pieces < 1)) {
     return { error: 'تعداد در بسته باید عدد باشه.' }
   }
 
+  const before = await db.product.findUnique({ where: { id: productId }, include: { category: { select: { slug: true } } } })
+  if (!before) return { error: 'محصول پیدا نشد.' }
+  // In another category it goes to the end of the list there.
+  const moves = categoryId !== undefined && categoryId !== before.categoryId
+  if (moves && !(await db.category.findUnique({ where: { id: categoryId }, select: { id: true } }))) {
+    return { error: 'این دسته پیدا نشد.' }
+  }
+  const last = moves
+    ? await db.product.findFirst({ where: { categoryId }, orderBy: { sortOrder: 'desc' }, select: { sortOrder: true } })
+    : null
+
   const product = await db.product.update({
     where: { id: productId },
     data: {
       nameFa,
+      ...(moves ? { categoryId, sortOrder: (last?.sortOrder ?? -1) + 1 } : {}),
       ...(descriptionHtml !== undefined
         ? { descriptionHtml: sanitizeDescription(descriptionHtml) }
         : {}),
@@ -157,9 +174,10 @@ export async function updateProductAction(
     product: product.slug,
     nameFa: product.nameFa,
     isActive: product.isActive,
+    ...(moves ? { categoryId: product.categoryId } : {}),
   })
 
-  await revalidateProduct(product.slug)
+  await revalidateProduct(product.slug, moves ? [before.category.slug] : [])
   return { ok: 'محصول ذخیره شد.' }
 }
 

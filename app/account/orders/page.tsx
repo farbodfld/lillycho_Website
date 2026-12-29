@@ -61,8 +61,8 @@ export default async function AccountOrders() {
         {orders.length === 0 ? (
           <div className="mt-8 border-y border-line py-14 text-center">
             <p className="text-sm text-body">هنوز سفارشی ثبت نکردی.</p>
-            <ButtonLink href="/category/crystals" className="mt-6">
-              دیدن کریستال‌ها
+            <ButtonLink href="/products" className="mt-6">
+              دیدن محصولات
             </ButtonLink>
           </div>
         ) : (

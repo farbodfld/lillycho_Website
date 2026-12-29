@@ -3,7 +3,6 @@ import { db } from '@/lib/db'
 import {
   leadVariant,
   shownPhoto,
-  type Category,
   type JewelName,
   type OptionGroup,
   type Product,
@@ -22,6 +21,13 @@ import {
  * in stock when any active variant has stock; it leads with its cheapest
  * variant's price and shows a range when the dearest costs more.
  */
+
+/** What the shop shows and sells. Everything else is only in the panel. */
+export const ON_SALE = {
+  isActive: true,
+  category: { isActive: true },
+  variants: { some: { isActive: true } },
+} as const
 
 export const PRODUCT_INCLUDE = {
   category: true,
@@ -61,7 +67,8 @@ export function toProduct(row: Row): Product {
     slug: row.slug,
     ...(row.sourceSlug ? { sourceSlug: row.sourceSlug } : {}),
     nameFa: row.nameFa,
-    category: row.category.slug as Category,
+    category: row.category.slug,
+    categoryNameFa: row.category.nameFa,
     priceToman: min,
     ...(max > min ? { priceMaxToman: max } : {}),
     inStock: variants.some((variant) => variant.stock > 0),
@@ -88,22 +95,21 @@ export function toProduct(row: Row): Product {
   }
 }
 
-/** In-stock first, then dearest first — the order the storefront already used. */
-const STOREFRONT_ORDER = (a: Product, b: Product) =>
-  Number(b.inStock) - Number(a.inStock) || b.priceToman - a.priceToman
+/** What is in stock comes first; the rest of the order is the one set in the panel. */
+const STOREFRONT_ORDER = (a: Product, b: Product) => Number(b.inStock) - Number(a.inStock)
 
 export async function getProducts(): Promise<Product[]> {
   const rows = await db.product.findMany({
-    where: { isActive: true },
+    where: ON_SALE,
     include: PRODUCT_INCLUDE,
     orderBy: [{ category: { sortOrder: 'asc' } }, { sortOrder: 'asc' }],
   })
   return rows.map(toProduct)
 }
 
-export async function getProductsByCategory(category: Category): Promise<Product[]> {
+export async function getProductsByCategory(category: string): Promise<Product[]> {
   const rows = await db.product.findMany({
-    where: { isActive: true, category: { slug: category } },
+    where: { ...ON_SALE, category: { slug: category, isActive: true } },
     include: PRODUCT_INCLUDE,
     orderBy: { sortOrder: 'asc' },
   })
@@ -112,7 +118,7 @@ export async function getProductsByCategory(category: Category): Promise<Product
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   const row = await db.product.findFirst({
-    where: { slug, isActive: true },
+    where: { slug, ...ON_SALE },
     include: PRODUCT_INCLUDE,
   })
   return row ? toProduct(row) : null
@@ -121,14 +127,18 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 /** Slugs for `generateStaticParams`. Inactive products are not pre-rendered. */
 export async function getProductSlugs(): Promise<string[]> {
   const rows = await db.product.findMany({
-    where: { isActive: true },
+    where: ON_SALE,
     select: { slug: true },
   })
   return rows.map((row) => row.slug)
 }
 
+/** The categories a visitor can open: shown, and with something in them. */
 export async function getCategories() {
-  return db.category.findMany({ orderBy: { sortOrder: 'asc' } })
+  return db.category.findMany({
+    where: { isActive: true, products: { some: { isActive: true, variants: { some: { isActive: true } } } } },
+    orderBy: { sortOrder: 'asc' },
+  })
 }
 
 /** What goes with a product: things that can be bought now, its own category first. */
@@ -152,7 +162,7 @@ export async function getCarriers() {
 /** The best sellers chosen in the panel, without the ones sold out right now. */
 export async function getBestSellers(): Promise<Product[]> {
   const rows = await db.product.findMany({
-    where: { isActive: true, bestSellerRank: { not: null } },
+    where: { ...ON_SALE, bestSellerRank: { not: null } },
     include: PRODUCT_INCLUDE,
     orderBy: { bestSellerRank: 'asc' },
   })
@@ -162,7 +172,7 @@ export async function getBestSellers(): Promise<Product[]> {
 /** Occasions with a gift that can be bought now, in the order set in the panel. */
 export async function getOccasions() {
   const rows = await db.occasion.findMany({
-    where: { product: { isActive: true } },
+    where: { product: ON_SALE },
     include: { product: { include: PRODUCT_INCLUDE } },
     orderBy: [{ sortOrder: 'asc' }, { nameFa: 'asc' }],
   })

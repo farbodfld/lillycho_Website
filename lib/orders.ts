@@ -168,7 +168,9 @@ export async function createOrder(input: CheckoutInput) {
         orderBy: { variantId: 'asc' },
         include: {
           variant: {
-            include: { product: { include: { images: { orderBy: { sortOrder: 'asc' }, take: 1 } } } },
+            include: {
+              product: { include: { category: true, images: { orderBy: { sortOrder: 'asc' }, take: 1 } } },
+            },
           },
         },
       })
@@ -178,7 +180,7 @@ export async function createOrder(input: CheckoutInput) {
       // --- Price from the database, never from the request ------------------
       const lines = items.map((item) => {
         const { variant } = item
-        if (!variant.isActive || !variant.product.isActive) {
+        if (!variant.isActive || !variant.product.isActive || !variant.product.category.isActive) {
           throw new CheckoutError(`«${variant.product.nameFa}» دیگه در دسترس نیست.`)
         }
         if (variant.stock < item.quantity) {

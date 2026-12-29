@@ -3,7 +3,16 @@ import type { Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
 
 type AuditAction =
+  | 'variant.create'
   | 'variant.update'
+  | 'variant.move'
+  | 'variant.delete'
+  | 'product.create'
+  | 'product.move'
+  | 'product.delete'
+  | 'category.save'
+  | 'category.move'
+  | 'category.delete'
   | 'product.update'
   | 'product.image.add'
   | 'product.image.delete'
@@ -23,9 +32,11 @@ type AuditAction =
   | 'bank-card.save'
   | 'order-days.save'
   | 'gift-card.save'
+  | 'owner-phones.save'
   | 'custom-order.update'
   | 'staff.create'
   | 'staff.password'
+  | 'staff.password.recover'
   | 'staff.remove'
 
 /**

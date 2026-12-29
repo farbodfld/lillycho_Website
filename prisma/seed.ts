@@ -74,7 +74,7 @@ async function seedHomePage() {
 }
 
 async function seedCategories() {
-  const order: (keyof typeof categoryMeta)[] = ['crystals', 'chocolates', 'courses']
+  const order: (keyof typeof categoryMeta)[] = ['chocolates', 'crystals', 'courses']
   for (const [index, slug] of order.entries()) {
     const meta = categoryMeta[slug]
     await db.category.upsert({

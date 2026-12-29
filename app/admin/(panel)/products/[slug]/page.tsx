@@ -14,33 +14,37 @@ export default async function AdminProductDetail({
   await requireAdmin()
   const { slug } = await params
 
-  const product = await db.product.findUnique({
-    where: { slug },
-    include: {
-      category: true,
-      images: { orderBy: { sortOrder: 'asc' } },
-      variants: { orderBy: { sortOrder: 'asc' } },
-    },
-  })
+  const [product, categories] = await Promise.all([
+    db.product.findUnique({
+      where: { slug },
+      include: {
+        category: true,
+        images: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] },
+        optionGroups: { orderBy: { sortOrder: 'asc' }, include: { values: { orderBy: { sortOrder: 'asc' } } } },
+        variants: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] },
+      },
+    }),
+    db.category.findMany({ orderBy: { sortOrder: 'asc' }, select: { id: true, nameFa: true } }),
+  ])
   if (!product) notFound()
 
   return (
     <section aria-labelledby="edit-heading">
-      <Link href="/admin/products" className="inline-flex min-h-11 items-center text-2xs text-soft underline underline-offset-4">
-        ← همه‌ی محصولات
+      <Link href="/admin/products" className="inline-flex min-h-11 items-center text-sm text-body underline underline-offset-4">
+        → همه‌ی محصولات
       </Link>
 
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-4">
         <h2 id="edit-heading" className="font-display text-2xl text-strong">
           {product.nameFa}
         </h2>
-        <Link
-          href={`/product/${product.slug}`}
-          target="_blank"
-          className="inline-flex min-h-11 items-center text-2xs text-brand underline underline-offset-4"
-        >
-          دیدن در فروشگاه ↗
-        </Link>
+        {product.isActive && product.category.isActive ? (
+          <Link href={`/product/${product.slug}`} target="_blank" className="inline-flex min-h-11 items-center text-sm text-brand underline underline-offset-4">
+            دیدن در فروشگاه ↗
+          </Link>
+        ) : (
+          <p className="text-sm font-bold text-warn">{product.isActive ? 'دسته‌ش پنهانه' : 'پنهان'}</p>
+        )}
       </div>
 
       <ProductEditor
@@ -58,8 +62,10 @@ export default async function AdminProductDetail({
           pieceCount: product.pieceCount,
           accent: product.accent,
           isActive: product.isActive,
-          categoryNameFa: product.category.nameFa,
+          categoryId: product.categoryId,
         }}
+        categories={categories}
+        groups={product.optionGroups.map(({ id, label, values }) => ({ id, label, values: values.map((row) => row.value) }))}
         images={product.images.map((image) => ({
           id: image.id,
           url: image.url,

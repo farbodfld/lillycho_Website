@@ -1,6 +1,7 @@
 import 'server-only'
 import { z } from 'zod'
 import { db } from '@/lib/db'
+import { mobile } from '@/lib/validation'
 
 /**
  * What the brand changes in the panel without a deploy. Every setting has a
@@ -10,6 +11,7 @@ import { db } from '@/lib/db'
 export const LIST_HEADING_KEY = 'home.list_heading'
 export const ORDER_DAYS_KEY = 'order.days'
 export const GIFT_CARD_KEY = 'order.gift_card'
+export const OWNER_PHONES_KEY = 'owner.phones'
 export const BANK_CARD_KEY = 'payment.card_to_card'
 
 const Days = z
@@ -20,11 +22,15 @@ const Days = z
 export const OrderDays = z.object({ ready: Days, custom: Days })
 export type OrderDays = z.infer<typeof OrderDays>
 
+/** Where the shop writes to its owner, once text messages can be sent. */
+export const OwnerPhones = z.array(mobile).max(5, 'حداکثر ۵ شماره.')
+
 const SETTINGS = {
   [LIST_HEADING_KEY]: z.string().min(1).catch('پیشنهادهای لی‌لی‌چو'),
   [ORDER_DAYS_KEY]: OrderDays.catch({ ready: { min: 3, max: 4 }, custom: { min: 4, max: 5 } }),
   /** What a gift card adds to an order. 0: free. */
   [GIFT_CARD_KEY]: z.object({ priceToman: z.number().int().min(0) }).catch({ priceToman: 0 }),
+  [OWNER_PHONES_KEY]: OwnerPhones.catch([]),
   [BANK_CARD_KEY]: z
     .object({
       cardNumber: z.string().catch(''),
@@ -46,6 +52,7 @@ async function read<K extends Key>(key: K): Promise<Value<K>> {
 export const getListHeading = () => read(LIST_HEADING_KEY)
 export const getOrderDays = () => read(ORDER_DAYS_KEY)
 export const getGiftCardPrice = async () => (await read(GIFT_CARD_KEY)).priceToman
+export const getOwnerPhones = () => read(OWNER_PHONES_KEY)
 export const getBankCard = () => read(BANK_CARD_KEY)
 
 export async function saveSetting<K extends Key>(key: K, value: Value<K>) {

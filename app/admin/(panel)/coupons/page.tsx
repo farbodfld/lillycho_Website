@@ -17,7 +17,7 @@ export default async function AdminCoupons() {
       <h2 id="coupons-heading" className="font-display text-xl text-strong">
         کدهای تخفیف
       </h2>
-      <p className="mt-2 max-w-2xl text-2xs leading-loose text-soft">
+      <p className="mt-2 max-w-2xl text-sm leading-loose text-soft">
         کد موقع پرداخت دوباره روی سرور بررسی می‌شه — تاریخ، سقف استفاده و حداقل مبلغ همون لحظه
         چک می‌شن، پس یک کد یک‌بارمصرف دو بار خرج نمی‌شه.
       </p>
@@ -33,7 +33,7 @@ export default async function AdminCoupons() {
         <ul className="mt-10 space-y-6">
           {coupons.map((coupon) => (
             <li key={coupon.id} className="rounded-2xl border border-line p-5">
-              <p className="mb-4 text-2xs text-soft">
+              <p className="mb-4 text-sm text-soft">
                 <span dir="ltr" className="text-strong">{coupon.code}</span> · استفاده‌شده{' '}
                 {toPersianDigits(coupon.usedCount)}
                 {coupon.maxUses !== null && ` از ${toPersianDigits(coupon.maxUses)}`}

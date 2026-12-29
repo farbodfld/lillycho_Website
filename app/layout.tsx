@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
-import { site } from '@/data/site'
+import { nav, site } from '@/data/site'
+import { getCategories } from '@/lib/catalog'
 import { CartProvider } from '@/context/CartContext'
 import { SiteHeader } from '@/components/SiteHeader'
 import { SiteFooter } from '@/components/SiteFooter'
@@ -52,7 +53,15 @@ export const viewport: Viewport = {
   maximumScale: 5,
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const categories = await getCategories()
+  // Courses have a page of their own instead of a list.
+  const menu = [
+    ...categories
+      .filter(({ slug }) => slug !== 'courses')
+      .map(({ slug, nameFa }) => ({ href: `/category/${slug}`, labelFa: nameFa, isCategory: true })),
+    ...nav.filter(({ href }) => href !== '/course' || categories.some(({ slug }) => slug === 'courses')),
+  ]
   return (
     <html
       lang="fa"
@@ -67,7 +76,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           رفتن به محتوای اصلی
         </a>
         <CartProvider>
-          <SiteHeader />
+          <SiteHeader menu={menu} />
           <main id="main">{children}</main>
           <SiteFooter />
           <CartDrawer />

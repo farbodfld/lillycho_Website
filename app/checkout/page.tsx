@@ -28,8 +28,8 @@ export default async function CheckoutPage() {
         <div className="mx-auto max-w-2xl border-y border-line py-20 text-center">
           <h1 className="font-display text-3xl text-strong">هنوز چیزی توی سبد نیست</h1>
           <p className="mt-4 text-base text-body">اول یه چیزی انتخاب کن، بعد اینجا ادامه بده.</p>
-          <ButtonLink href="/category/chocolates" className="mt-8">
-            دیدن شکلات‌ها
+          <ButtonLink href="/products" className="mt-8">
+            دیدن محصولات
           </ButtonLink>
         </div>
       </div>

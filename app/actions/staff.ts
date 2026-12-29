@@ -1,6 +1,6 @@
 'use server'
 
-import { timingSafeEqual } from 'node:crypto'
+import { after } from 'next/server'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -9,10 +9,15 @@ import { db } from '@/lib/db'
 import { auth } from '@/lib/auth'
 import { audit } from '@/lib/audit'
 import { requireAdmin, requireOwner } from '@/lib/auth/dal'
+import { currentShopper } from '@/lib/cart'
+import { notifyOwnerPasswordReset } from '@/lib/notify'
+import { allow } from '@/lib/rate-limit'
+import { recoveryCodeMatches, setupCodeMatches } from '@/lib/setup-code'
 import {
   countStaff,
   createStaff,
   MIN_PASSWORD_LENGTH,
+  normalizeUsername,
   revokeSessions,
   setStaffPassword,
   StaffError,
@@ -24,7 +29,8 @@ import {
  *
  * Every action authorizes itself: the one-time setup checks that no staff
  * exists yet (and the setup code), everything else requires an owner, except
- * changing your own password, which any staff member may do.
+ * changing your own password, which any staff member may do, and recovering an
+ * owner's, which needs the recovery code instead of a session.
  */
 
 export interface StaffState {
@@ -49,14 +55,6 @@ const NewStaffInput = z
   .refine((v) => v.password === v.confirm, { message: 'رمز و تکرارش یکی نیستن.' })
 
 const SETUP_CLAIM = 'staff.setup_claimed'
-
-function setupCodeMatches(given: string): boolean {
-  const expected = process.env.ADMIN_SETUP_CODE ?? ''
-  if (!expected) return process.env.NODE_ENV !== 'production'
-  const a = Buffer.from(given.trim())
-  const b = Buffer.from(expected)
-  return a.length === b.length && timingSafeEqual(a, b)
-}
 
 /**
  * First visit to the panel on a fresh database: create the owner.
@@ -221,4 +219,44 @@ export async function changeOwnPasswordAction(
   await revokeSessions(me.id, me.sessionToken)
   await audit(me, 'staff.password', me.id)
   return { ok: 'رمزت عوض شد. بقیه‌ی دستگاه‌ها خارج شدن.' }
+}
+
+const RecoverInput = z
+  .object({ username: z.string().trim().min(1, 'نام کاربری رو بنویس.').max(60), code: z.string().trim().min(1, 'کد بازیابی رو بنویس.').max(200), password, confirm: z.string() })
+  .refine((v) => v.password === v.confirm, { message: 'رمز و تکرارش یکی نیستن.' })
+
+/** The same for a wrong code, an unknown name and a plain admin, so it tells nobody which. */
+const NOT_RECOVERED = 'نام کاربری یا کد بازیابی درست نیست.'
+
+/** An owner who forgot the password sets a new one with the recovery code. */
+export async function recoverOwnerPasswordAction(_prev: StaffState, formData: FormData): Promise<StaffState> {
+  const parsed = RecoverInput.safeParse({
+    username: field(formData, 'username'),
+    code: field(formData, 'code'),
+    password: field(formData, 'password'),
+    confirm: field(formData, 'confirm'),
+  })
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبره.' }
+  const username = normalizeUsername(parsed.data.username)
+
+  // Counted by the name that was typed, whether or not there is such an account.
+  const allowed = await allow({
+    'recover.username': username,
+    'recover.username.day': username,
+    'recover.ip': (await currentShopper()).ip,
+  })
+  if (!allowed) return { error: 'تعداد تلاش‌ها زیاد شد. چند ساعت دیگه دوباره امتحان کن.' }
+
+  // Both are always looked up, so the time it takes tells nothing either.
+  const [codeIsRight, owner] = await Promise.all([
+    recoveryCodeMatches(username, parsed.data.code),
+    db.user.findFirst({ where: { username, role: 'owner' }, select: { id: true, name: true } }),
+  ])
+  if (!codeIsRight || !owner) return { error: NOT_RECOVERED }
+
+  await setStaffPassword(owner.id, parsed.data.password)
+  await revokeSessions(owner.id)
+  await audit(owner, 'staff.password.recover', owner.id, { username })
+  after(() => notifyOwnerPasswordReset(username))
+  redirect('/admin/login?recovered=1')
 }

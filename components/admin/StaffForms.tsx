@@ -1,11 +1,12 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { startTransition, useActionState, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { signIn } from '@/lib/auth-client'
 import {
   changeOwnPasswordAction,
   createAdminAction,
+  recoverOwnerPasswordAction,
   removeAdminAction,
   resetAdminPasswordAction,
   setupOwnerAction,
@@ -17,12 +18,12 @@ import { Field } from '@/components/ui/Field'
 function Result({ state }: { state: StaffState }) {
   if (state.error) {
     return (
-      <p role="alert" className="text-2xs text-danger">
+      <p role="alert" className="text-sm text-danger">
         {state.error}
       </p>
     )
   }
-  if (state.ok) return <p className="text-2xs text-ok">{state.ok}</p>
+  if (state.ok) return <p className="text-sm text-ok">{state.ok}</p>
   return null
 }
 
@@ -82,12 +83,38 @@ export function StaffLoginForm() {
         required
       />
       {error && (
-        <p role="alert" className="text-2xs text-danger">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
       <Button type="submit" size="lg" loading={pending} className="w-full">
         ورود به پنل
+      </Button>
+    </form>
+  )
+}
+
+/** The owner sets a new password with the recovery code. */
+export function RecoverForm() {
+  const [state, act, pending] = useActionState(recoverOwnerPasswordAction, {})
+
+  return (
+    <form
+      // Sent by hand so that a wrong code does not empty the other fields.
+      onSubmit={(event) => {
+        event.preventDefault()
+        const data = new FormData(event.currentTarget)
+        startTransition(() => act(data))
+      }}
+      className="grid gap-5"
+    >
+      <Field label="نام کاربری" name="username" autoComplete="username" ltr required />
+      <Field label="کد بازیابی" name="code" hint="کدی که موقع راه‌اندازی سایت، روی سرور گذاشته شده." autoComplete="off" ltr required />
+      <Field label="رمز جدید" name="password" type="password" hint={PASSWORD_HINT} autoComplete="new-password" ltr required />
+      <Field label="تکرار رمز جدید" name="confirm" type="password" autoComplete="new-password" ltr required />
+      <Result state={state} />
+      <Button type="submit" size="lg" loading={pending} className="w-full">
+        گذاشتن رمز تازه
       </Button>
     </form>
   )
@@ -219,14 +246,14 @@ export function StaffRowActions({ userId, username }: { userId: string; username
       <button
         type="button"
         onClick={() => setMode('reset')}
-        className="inline-flex min-h-11 min-w-11 items-center text-2xs text-body underline underline-offset-4 hover:text-strong"
+        className="inline-flex min-h-11 min-w-11 items-center text-sm text-body underline underline-offset-4 hover:text-strong"
       >
         تعیین رمز جدید
       </button>
       <button
         type="button"
         onClick={() => setMode('remove')}
-        className="inline-flex min-h-11 min-w-11 items-center text-2xs text-soft underline underline-offset-4 hover:text-danger"
+        className="inline-flex min-h-11 min-w-11 items-center text-sm text-soft underline underline-offset-4 hover:text-danger"
       >
         حذف
       </button>

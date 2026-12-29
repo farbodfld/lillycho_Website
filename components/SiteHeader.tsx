@@ -3,12 +3,21 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { nav, site } from '@/data/site'
+import { site } from '@/data/site'
 import { useCart } from '@/context/CartContext'
 import { useSession } from '@/lib/auth-client'
 import { toPersianDigits } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { usePastHero } from '@/lib/usePastHero'
+
+interface MenuItem {
+  href: string
+  labelFa: string
+  isCategory?: boolean
+}
+
+/** How many categories fit beside the rest of the menu. The phone menu has them all. */
+const WIDE_CATEGORIES = 3
 
 /**
  * Site header.
@@ -20,7 +29,7 @@ import { usePastHero } from '@/lib/usePastHero'
  * regenerates is rendered as `/index` rather than `/`. So the markup is the same
  * on every page.
  */
-export function SiteHeader() {
+export function SiteHeader({ menu }: { menu: MenuItem[] }) {
   const pathname = usePathname()
   // The menu belongs to the route it was opened on. Deriving it that way closes
   // it on navigation without an effect that fights the render.
@@ -75,7 +84,7 @@ export function SiteHeader() {
 
           <nav aria-label="اصلی" className="hidden flex-1 xl:block">
             <ul className="flex items-center gap-1.5">
-              {nav.map((item) => (
+              {menu.filter((item, i) => !item.isCategory || i < WIDE_CATEGORIES).map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
@@ -124,7 +133,7 @@ export function SiteHeader() {
 
         <nav id="mobile-nav" aria-label="اصلی، موبایل" hidden={!menuOpen} className="border-t border-line bg-plum xl:hidden">
           <ul className="wrap py-2">
-            {[...nav, { href: '/contact', labelFa: 'تماس با ما' }, account].map((item) => (
+            {[...menu, { href: '/contact', labelFa: 'تماس با ما' }, account].map((item) => (
               <li key={item.href} className="border-b border-line last:border-0">
                 <Link
                   href={item.href}

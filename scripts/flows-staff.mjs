@@ -8,7 +8,8 @@
  * creates a throwaway owner directly. Then, through the panel's own forms: the
  * owner creates an admin, the admin signs in with username + password and
  * cannot manage staff, a password reset signs the admin out everywhere, and
- * removal locks them out. A Google customer is kept out of /admin, staff are
+ * removal locks them out. An owner who forgot the password sets a new one with
+ * the recovery code. A Google customer is kept out of /admin, staff are
  * kept out of /account, the header offers sign-up to visitors, and repeated
  * wrong passwords are rate limited.
  *
@@ -33,7 +34,7 @@ const check = (label, ok, detail = '') => {
   if (!ok) failures.push(label)
 }
 
-const OWNER = { username: `e2e_owner_${RUN}`, password: `owner-pass-${RUN}-x` }
+const OWNER = { username: `e2e_owner_${RUN}`, password: `owner-pass-${RUN}-x`, next: `owner-new-${RUN}-x` }
 const ADMIN = { username: `e2e_admin_${RUN}`, password: `admin-pass-${RUN}-x`, next: `admin-new-${RUN}-x` }
 const signed = (token) =>
   encodeURIComponent(`${token}.${createHmac('sha256', SECRET).update(token).digest('base64')}`)
@@ -164,6 +165,35 @@ try {
   await admin.goto(`${BASE}/admin`, { waitUntil: 'networkidle' })
   check('a removed admin is locked out', path(admin) === '/admin/login')
 
+  // --- The owner forgot the password -----------------------------------------
+
+  const forgot = await newPage()
+  await forgot.goto(`${BASE}/admin/login`, { waitUntil: 'networkidle' })
+  await forgot.getByRole('link', { name: 'رمزت رو یادت رفته؟' }).click()
+  await forgot.waitForURL('**/admin/recover')
+  check('a plain admin is told who can help', (await text(forgot)).includes('مدیرها و رمز'))
+  const recover = async (username, code) => {
+    await forgot.getByLabel('نام کاربری').fill(username)
+    await forgot.getByLabel('کد بازیابی').fill(code)
+    await forgot.getByLabel(/^رمز جدید/).fill(OWNER.next)
+    await forgot.getByLabel(/^تکرار رمز جدید/).fill(OWNER.next)
+    await forgot.getByRole('button', { name: 'گذاشتن رمز تازه' }).click()
+    await forgot.waitForTimeout(2500)
+    return (await forgot.locator('form [role=alert]').allTextContents()).join()
+  }
+  const wrongCode = await recover(OWNER.username, 'wrong-code')
+  const wrongName = await recover(`e2e_nobody_${RUN}`, 'wrong-code')
+  check('a wrong code and an unknown name get the same answer', wrongCode.includes('درست نیست') && wrongCode === wrongName, wrongCode)
+  check('what was typed stays', (await forgot.getByLabel('نام کاربری').inputValue()) === `e2e_nobody_${RUN}`)
+  if (process.env.ADMIN_SETUP_CODE) {
+    await recover(OWNER.username, process.env.ADMIN_SETUP_CODE)
+    check('the right code sets a new password', path(forgot) === '/admin/login' && (await text(forgot)).includes('رمز تازه ذخیره شد'), path(forgot))
+    await owner.goto(`${BASE}/admin`, { waitUntil: 'networkidle' })
+    check('and ends the sessions that were open', path(owner) === '/admin/login')
+    await login(owner, OWNER.username, OWNER.next)
+    check('the owner signs in with it', path(owner) === '/admin')
+  }
+
   // --- Customers ------------------------------------------------------------
 
   const customerId = `e2e_${randomBytes(8).toString('hex')}`
@@ -216,6 +246,7 @@ try {
   await q(`delete from "user" where username like $1 or email = $2`, [`e2e%${RUN}`, `e2e-customer-${RUN}@lillycho.test`])
   if (ranSetup) await q(`delete from setting where key = 'staff.setup_claimed'`)
   await q(`delete from rate_limit`)
+  await q(`delete from message where kind = 'owner.password' and body like $1`, [`%${OWNER.username}%`])
   await browser.close().catch(() => {})
   await db.end()
 }

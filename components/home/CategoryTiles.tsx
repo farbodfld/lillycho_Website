@@ -6,18 +6,20 @@ import { TILES, type JewelName, type Product } from '@/lib/catalog-types'
  * Where to start. Each tile borrows the photo of one product; when that one is
  * gone, the first of its category with a prepared photo stands in.
  */
-const TILE_LIST: { labelFa: string; href: string; category: Product['category']; slug: string; accent: JewelName }[] = [
+const TILE_LIST: { labelFa: string; href: string; category: string; only?: string; slug: string; accent: JewelName }[] = [
   { labelFa: 'شکلات‌ها', href: '/category/chocolates', category: 'chocolates', slug: 'bonbon-box', accent: 'cocoa' },
   { labelFa: 'کریستال‌ها', href: '/category/crystals', category: 'crystals', slug: 'rainbow-crystal-cluster', accent: 'tangerine' },
   { labelFa: 'هدیه‌ها', href: '#gifts', category: 'chocolates', slug: 'chocolate-heart', accent: 'grape' },
-  { labelFa: 'دوره آنلاین', href: '/course', category: 'crystals', slug: 'crystal-green-apple', accent: 'teal' },
+  { labelFa: 'دوره آنلاین', href: '/course', category: 'crystals', only: 'courses', slug: 'crystal-green-apple', accent: 'teal' },
 ]
 
 export function CategoryTiles({ products, gifts }: { products: Product[]; gifts: boolean }) {
+  /** A hidden or empty category has no page to lead to. */
+  const has = (category: string) => products.some((product) => product.category === category)
   return (
     <nav aria-label="دسته‌بندی‌ها" className="wrap mt-6 lg:mt-8">
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4.5">
-        {TILE_LIST.filter((tile) => gifts || tile.href !== '#gifts').map((tile) => {
+        {TILE_LIST.filter((tile) => (tile.href === '#gifts' ? gifts : has(tile.only ?? tile.category))).map((tile) => {
           const photos = products
             .filter((product) => product.category === tile.category)
             .sort((a, b) => Number(b.slug === tile.slug) - Number(a.slug === tile.slug))

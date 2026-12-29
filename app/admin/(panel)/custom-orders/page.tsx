@@ -2,6 +2,8 @@ import Link from 'next/link'
 import type { CustomOrderStatus } from '@prisma/client'
 import { requireAdmin } from '@/lib/auth/dal'
 import { db } from '@/lib/db'
+import { hrefWith, pageOf } from '@/lib/paging'
+import { Pager } from '@/components/admin/Pager'
 import { toPersianDigits } from '@/lib/format'
 import { CustomOrderForm } from '@/components/admin/StoreForms'
 import { cn } from '@/lib/cn'
@@ -26,10 +28,10 @@ const whatsappUrl = (phone: string) => `https://wa.me/98${phone.replace(/^0/, ''
 export default async function AdminCustomOrders({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>
+  searchParams: Promise<{ status?: string; page?: string }>
 }) {
   await requireAdmin()
-  const { status: requested } = await searchParams
+  const { status: requested, page: asked } = await searchParams
   // An unknown value in the URL would otherwise reach Prisma as an invalid enum.
   const status = FILTERS.some((f) => f.value === requested) ? requested! : 'open'
 
@@ -40,10 +42,12 @@ export default async function AdminCustomOrders({
         ? { status: { in: OPEN } }
         : { status: status as CustomOrderStatus }
 
+  const { page, pages, skip, take } = pageOf(asked, await db.customOrderRequest.count({ where }))
   const requests = await db.customOrderRequest.findMany({
     where,
-    orderBy: { createdAt: 'desc' },
-    take: 100,
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    skip,
+    take,
   })
 
   return (
@@ -61,7 +65,7 @@ export default async function AdminCustomOrders({
               href={`/admin/custom-orders?status=${filter.value}`}
               aria-current={current ? 'page' : undefined}
               className={cn(
-                'inline-flex min-h-11 min-w-11 items-center rounded-full border px-3 text-2xs transition-colors',
+                'inline-flex min-h-11 min-w-11 items-center rounded-full border px-3 text-sm transition-colors',
                 current ? 'border-brand text-brand' : 'border-line text-body hover:text-strong',
               )}
             >
@@ -99,11 +103,11 @@ export default async function AdminCustomOrders({
                 <div className="flex flex-wrap items-baseline justify-between gap-3">
                   <h3 className="text-base text-strong">
                     {request.name}{' '}
-                    <span dir="ltr" className="text-2xs text-soft">
+                    <span dir="ltr" className="text-sm text-soft">
                       CO-{request.id.slice(-6).toUpperCase()}
                     </span>
                   </h3>
-                  <p className="text-2xs text-soft">
+                  <p className="text-sm text-soft">
                     {toPersianDigits(request.createdAt.toLocaleDateString('fa-IR'))}
                   </p>
                 </div>
@@ -149,6 +153,7 @@ export default async function AdminCustomOrders({
           })}
         </ul>
       )}
+      <Pager page={page} pages={pages} hrefFor={(next) => hrefWith('/admin/custom-orders', { status, page: next })} />
     </section>
   )
 }

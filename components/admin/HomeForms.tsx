@@ -4,6 +4,8 @@ import { useActionState, useId } from 'react'
 import { changeBestSellersAction, deleteOccasionAction, saveListHeadingAction, saveOccasionAction } from '@/app/actions/admin-home'
 import type { AdminActionState } from '@/app/actions/admin-products'
 import { toPersianDigits } from '@/lib/format'
+import { Outcome } from '@/components/admin/parts'
+import { CONTROL, STEP } from '@/components/admin/styles'
 import { Button } from '@/components/ui/Button'
 
 interface Choice {
@@ -11,24 +13,6 @@ interface Choice {
   nameFa: string
   /** Active and in stock. */
   onSale: boolean
-}
-
-const CONTROL = 'mt-1.5 min-h-12 w-full border border-edge bg-surface px-3 text-base text-strong'
-const STEP =
-  'inline-flex size-11 items-center justify-center rounded-full border border-edge text-strong hover:bg-line/60 disabled:opacity-35'
-
-function Outcome({ state }: { state: AdminActionState }) {
-  if (state.error)
-    return (
-      <p role="alert" className="w-full text-sm text-danger">
-        {state.error}
-      </p>
-    )
-  return state.ok ? (
-    <p role="status" className="w-full text-sm text-ok">
-      {state.ok}
-    </p>
-  ) : null
 }
 
 const Options = ({ products }: { products: Choice[] }) =>

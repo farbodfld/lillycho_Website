@@ -42,7 +42,9 @@ export default async function AdminOrderDetail({
   if (!order) notFound()
 
   const nextStatuses = [...allowedNextStatuses(order.status)]
-  const receipt = order.payments.find((payment) => payment.provider === 'CARD_TO_CARD')
+  // The newest first: a refused receipt keeps its own row.
+  const transfers = order.payments.filter((payment) => payment.provider === 'CARD_TO_CARD')
+  const receipt = transfers[0]
   const gateway = order.payments.filter((payment) => isGateway(payment.provider))
   const address = order.addressSnapshot as Record<string, string> | null
 
@@ -64,11 +66,11 @@ export default async function AdminOrderDetail({
 
   return (
     <section aria-labelledby="order-heading">
-      <Link href="/admin/orders" className="text-2xs text-soft underline underline-offset-4">
-        ← همه‌ی سفارش‌ها
+      <Link href="/admin/orders" className="inline-flex min-h-11 items-center text-sm text-body underline underline-offset-4">
+        → همه‌ی سفارش‌ها
       </Link>
 
-      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-4">
+      <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 id="order-heading" className="font-display text-2xl text-strong" dir="ltr">
           {order.orderNumber}
         </h2>
@@ -83,7 +85,7 @@ export default async function AdminOrderDetail({
 
       {order.attentionNote && <AttentionNote orderId={order.id} note={order.attentionNote} />}
 
-      <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_0.8fr]">
+      <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_0.8fr]">
         <div className="space-y-10">
           {gateway.length > 0 && (
             <section aria-labelledby="gateway-heading" className="rounded-2xl border border-line p-5">
@@ -106,11 +108,16 @@ export default async function AdminOrderDetail({
               key={receipt.id}
               paymentId={receipt.id}
               status={receipt.status}
-              receiptUrl={receipt.receiptUrl && `/api/receipts/${receipt.id}`}
+              receipt={receipt.receiptUrl ? { href: `/api/receipts/${receipt.id}`, isPicture: !receipt.receiptUrl.endsWith('.pdf') } : null}
               receiptNote={receipt.receiptNote}
               rejectionReason={receipt.rejectionReason}
               amountToman={receipt.amountToman}
               reviewerName={receipt.reviewer?.name ?? null}
+              earlier={transfers.slice(1).map((payment) => ({
+                id: payment.id,
+                href: payment.receiptUrl && `/api/receipts/${payment.id}`,
+                reason: payment.rejectionReason,
+              }))}
             />
           )}
 
@@ -215,7 +222,14 @@ export default async function AdminOrderDetail({
             </h3>
             <dl className="mt-3 space-y-1.5 text-sm">
               <Row label="نام" value={order.customerName} />
-              <Row label="تلفن" value={order.customerPhone} />
+              <Row
+                label="تلفن"
+                value={
+                  <a href={`tel:${order.customerPhone}`} dir="ltr" className="inline-flex min-h-11 items-center text-brand underline underline-offset-4">
+                    {order.customerPhone}
+                  </a>
+                }
+              />
               {order.customerEmail && <Row label="ایمیل" value={order.customerEmail} />}
               <Row label="حساب" value={order.user ? 'دارد' : 'مهمان'} />
             </dl>
@@ -271,9 +285,9 @@ function gatewayLabel(payment: { status: string; unverifiedSince: Date | null })
     : 'شروع شده، پرداخت نشده'
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex justify-between gap-4">
+    <div className="flex items-center justify-between gap-4">
       <dt className="text-soft">{label}</dt>
       <dd className="text-body">{value}</dd>
     </div>

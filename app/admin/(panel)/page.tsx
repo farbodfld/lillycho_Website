@@ -23,12 +23,12 @@ export default async function AdminDashboard() {
     ])
 
   const cards = [
-    { labelFa: 'محصول فعال', value: `${formatNumber(activeProducts)} از ${formatNumber(products)}`, href: '/admin/products' },
-    { labelFa: 'واریانت ناموجود', value: formatNumber(outOfStock), href: '/admin/products' },
-    { labelFa: 'سفارش', value: formatNumber(orders), href: '/admin/orders' },
-    { labelFa: 'سفارش نیازمند پیگیری', value: formatNumber(attention), href: '/admin/orders?status=attention', urgent: attention > 0 },
     { labelFa: 'رسید در انتظار بررسی', value: formatNumber(pendingReview), href: '/admin/orders?status=PAYMENT_REVIEW', urgent: pendingReview > 0 },
+    { labelFa: 'سفارش نیازمند پیگیری', value: formatNumber(attention), href: '/admin/orders?status=attention', urgent: attention > 0 },
     { labelFa: 'سفارش اختصاصی جدید', value: formatNumber(customOrders), href: '/admin/custom-orders', urgent: customOrders > 0 },
+    { labelFa: 'سفارش', value: formatNumber(orders), href: '/admin/orders' },
+    { labelFa: 'مدل ناموجود', value: formatNumber(outOfStock), href: '/admin/products?show=soldout' },
+    { labelFa: 'محصول فعال', value: `${formatNumber(activeProducts)} از ${formatNumber(products)}`, href: '/admin/products' },
     {
       labelFa: 'فروش تأییدشده',
       value: formatToman(sales.real),
@@ -43,17 +43,17 @@ export default async function AdminDashboard() {
         داشبورد
       </h2>
 
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {cards.map((card) => (
-          <li key={card.labelFa}>
+          <li key={card.labelFa} className="last:odd:col-span-2 lg:last:odd:col-span-1">
             <Link
               href={card.href}
-              className={`block rounded-2xl border p-5 transition-colors ${
+              className={`block h-full rounded-2xl border bg-surface p-4 transition-colors ${
                 card.urgent ? 'border-edge hover:border-brand' : 'border-line hover:border-brand'
               }`}
             >
-              <p className="text-2xs text-soft">{card.labelFa}</p>
-              <p className={`font-display mt-2 text-2xl ${card.urgent ? 'text-brand' : 'text-strong'}`}>
+              <p className="text-sm text-body">{card.labelFa}</p>
+              <p className={`font-display mt-1 text-xl lg:text-2xl ${card.urgent ? 'text-brand' : 'text-strong'}`}>
                 {card.value}
               </p>
               {card.noteFa && <p className="mt-1 text-2xs text-soft">{card.noteFa}</p>}

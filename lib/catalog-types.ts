@@ -27,7 +27,6 @@ export const TILES = {
 } as const
 
 export type JewelName = keyof typeof TILES
-export type Category = 'crystals' | 'chocolates' | 'courses'
 
 /** A variant selector, e.g. سایز → کوچک / متوسط / بزرگ. */
 export interface OptionGroup {
@@ -88,7 +87,9 @@ export interface Product {
   slug: string
   sourceSlug?: string
   nameFa: string
-  category: Category
+  /** The slug of its category. */
+  category: string
+  categoryNameFa: string
   /** Lowest active variant price, in تومان. */
   priceToman: number
   /** Present only when variants price differently; the top of the range. */
@@ -143,4 +144,4 @@ export const toCard = (product: Product): CardProduct => ({
 })
 
 /** The catalogue as the importer writes it, before there is a database. */
-export type SeedProduct = Omit<Product, 'photos' | 'facts'>
+export type SeedProduct = Omit<Product, 'photos' | 'facts' | 'categoryNameFa'>

@@ -30,12 +30,15 @@ const PER_HOUR = {
   'receipt.order': 10,
   'receipt.ip': 200,
   'payment-retry.order': 10,
+  // Guesses at an owner's recovery code.
+  'recover.username': 5,
+  'recover.ip': 10,
   // Codes sent by SMS, and codes typed in. One code also allows only five tries.
   'sms.phone': 5,
   'sms.ip': 200,
   'sms.try.ip': 300,
 } as const
-const PER_DAY = { 'sms.phone.day': 10 } as const
+const PER_DAY = { 'sms.phone.day': 10, 'recover.username.day': 10 } as const
 const MAX = { ...PER_HOUR, ...PER_DAY }
 
 export type Limit = keyof typeof MAX

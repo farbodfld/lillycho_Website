@@ -3,10 +3,11 @@ import type { MessageStatus } from '@prisma/client'
 import { site } from '@/data/site'
 import { isPlaceholderEmail } from '@/lib/account-email'
 import { db } from '@/lib/db'
-import { formatToman, toPersianDigits } from '@/lib/format'
+import { formatTehran, formatToman, toPersianDigits } from '@/lib/format'
 import { orderPath } from '@/lib/order-access'
 import { statusLabelFa } from '@/lib/order-status'
 import { isGateway } from '@/lib/payment'
+import { getOwnerPhones } from '@/lib/settings'
 
 /**
  * Messages to customers and to the shop's owner.
@@ -79,7 +80,12 @@ const base = () => process.env.BETTER_AUTH_URL ?? site.url
 const orderUrl = (order: { orderNumber: string; accessToken: string }) =>
   `${base()}${orderPath(order)}`
 const panelUrl = (order: { orderNumber: string }) => `${base()}/admin/orders/${order.orderNumber}`
-const ownerAddress = () => process.env.OWNER_EMAIL || null
+
+/** To the owner's email and phone numbers. Nowhere set: it is still written down. */
+async function sendToOwner(message: Omit<Outgoing, 'to'>) {
+  const addresses = [process.env.OWNER_EMAIL, ...(await getOwnerPhones())].filter(Boolean) as string[]
+  for (const to of addresses.length ? addresses : [null]) await send({ ...message, to })
+}
 const customerAddress = (order: { customerEmail: string | null; customerPhone: string }) =>
   order.customerEmail ?? order.customerPhone
 
@@ -100,9 +106,8 @@ const itemLines = (order: OrderRow) => [
 ]
 
 const tellOwnerAboutOrder = (order: OrderRow, paid: boolean) =>
-  send({
+  sendToOwner({
     kind: 'owner.order',
-    to: ownerAddress(),
     orderId: order.id,
     subject: `سفارش جدید ${order.orderNumber}${paid ? ' — پرداخت شده' : ''}`,
     lines: [
@@ -190,9 +195,8 @@ export const notifyReceipt = (orderId: string) =>
   quietly(async () => {
     const order = await readOrder(orderId)
     if (!order) return
-    await send({
+    await sendToOwner({
       kind: 'owner.receipt',
-      to: ownerAddress(),
       orderId,
       subject: `رسید جدید برای سفارش ${order.orderNumber}`,
       lines: [
@@ -226,3 +230,18 @@ export const notifyRestock = (variantId: string) =>
       }
     }
   })
+
+/** Somebody used the recovery code. If it was not the owner, they have to know. */
+export const notifyOwnerPasswordReset = (username: string) =>
+  quietly(() =>
+    sendToOwner({
+      kind: 'owner.password',
+      subject: 'رمز مدیر اصلی با کد بازیابی عوض شد',
+      lines: [
+        `رمز حساب ${username} با کد بازیابی عوض شد و این حساب از همه‌ی دستگاه‌ها خارج شد.`,
+        `زمان: ${formatTehran(new Date(), { dateStyle: 'medium', timeStyle: 'short' })}`,
+        '',
+        'اگه کار خودت نبود، همین الان کد بازیابی رو روی سرور عوض کن و رمز تازه بذار.',
+      ],
+    }),
+  )

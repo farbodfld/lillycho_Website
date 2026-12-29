@@ -4,8 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { audit } from '@/lib/audit'
-import { requireAdmin } from '@/lib/auth/dal'
-import { BANK_CARD_KEY, GIFT_CARD_KEY, ORDER_DAYS_KEY, OrderDays, saveSetting } from '@/lib/settings'
+import { requireAdmin, requireOwner } from '@/lib/auth/dal'
+import { BANK_CARD_KEY, GIFT_CARD_KEY, ORDER_DAYS_KEY, OrderDays, OWNER_PHONES_KEY, OwnerPhones, saveSetting } from '@/lib/settings'
 import { toLatinDigits } from '@/lib/validation'
 import type { AdminActionState } from '@/app/actions/admin-products'
 
@@ -228,6 +228,24 @@ export async function saveBankCardAction(
 
   revalidatePath('/admin/settings')
   return { ok: 'ذخیره شد.' }
+}
+
+/** Only an owner: these numbers hear about every order, and about the panel itself. */
+export async function saveOwnerPhonesAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const owner = await requireOwner()
+
+  const typed = (field(formData, 'phones') ?? '').split(/[\n,،]+/).map((line) => line.trim()).filter(Boolean)
+  const parsed = OwnerPhones.safeParse(typed)
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبره.' }
+
+  const phones = [...new Set(parsed.data)]
+  await saveSetting(OWNER_PHONES_KEY, phones)
+  await audit(owner, 'owner-phones.save', OWNER_PHONES_KEY, { lastFour: phones.map((phone) => phone.slice(-4)) })
+  revalidatePath('/admin/settings')
+  return { ok: phones.length ? 'ذخیره شد.' : 'ذخیره شد. الان هیچ شماره‌ای ثبت نیست.' }
 }
 
 /** How long orders take. Shown on most pages, so all of them are refreshed. */

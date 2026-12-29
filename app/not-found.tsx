@@ -11,8 +11,8 @@ export default function NotFound() {
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <ButtonLink href="/">صفحه اصلی</ButtonLink>
-          <ButtonLink href="/category/crystals" variant="secondary">
-            کریستال‌ها
+          <ButtonLink href="/products" variant="secondary">
+            همه‌ی محصولات
           </ButtonLink>
         </div>
       </div>

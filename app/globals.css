@@ -143,15 +143,25 @@
     bottom: 0.75rem;
   }
 
-  /* The buy button stays at the bottom of a phone, on the product page. What is
-     under it, or gets the focus, moves clear of it. */
+  /* The buy button on the product page and the panel's menu stay at the bottom of
+     a phone. What is under them, or gets the focus, moves clear of them. */
   @media (max-width: 63.99rem) {
-    html:has(.buy-bar) {
+    html:has(.buy-bar, .admin-bar) {
       scroll-padding-bottom: 6rem;
     }
 
-    body:has(.buy-bar) footer {
+    body:has(.buy-bar, .admin-bar) footer {
       padding-bottom: 5rem;
+    }
+
+    /* Under the panel's heading, where it covers nothing that can be pressed. */
+    body:has(.admin-bar) .demo-badge {
+      position: absolute;
+      inset-inline: 0;
+      top: 7.9rem;
+      bottom: auto;
+      width: fit-content;
+      margin-inline: auto;
     }
 
     /* On the photo, and scrolling away with it. */
