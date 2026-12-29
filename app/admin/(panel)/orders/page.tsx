@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/auth/dal'
 import { db } from '@/lib/db'
 import { formatToman, toPersianDigits } from '@/lib/format'
 import { releaseExpiredOrders } from '@/lib/expiry'
+import { isTestOrder } from '@/lib/shop/sales'
 import { statusLabelFa } from '@/lib/order-status'
 import { cn } from '@/lib/cn'
 
@@ -48,7 +49,7 @@ export default async function AdminOrders({
         : undefined,
     orderBy: { createdAt: 'desc' },
     take: 100,
-    include: { items: { select: { id: true } }, payments: { select: { provider: true } } },
+    include: { items: { select: { id: true } }, payments: { select: { provider: true, status: true } } },
   })
 
   return (
@@ -120,7 +121,7 @@ export default async function AdminOrders({
                     >
                       {statusLabelFa(order.status)}
                     </span>
-                    {order.payments.some((payment) => payment.provider === 'MOCK') && (
+                    {isTestOrder(order.payments) && (
                       <span className="block text-2xs text-lilac">آزمایشی</span>
                     )}
                     {order.attentionNote && (

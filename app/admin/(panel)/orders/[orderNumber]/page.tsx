@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 import { formatToman, toPersianDigits } from '@/lib/format'
 import { statusLabelFa } from '@/lib/order-status'
 import { releaseExpiredOrders } from '@/lib/expiry'
+import { isTestOrder } from '@/lib/shop/sales'
 import { isGateway } from '@/lib/payment'
 import { allowedNextStatuses } from '@/lib/order-state'
 import { settleOpenPayments } from '@/lib/payments'
@@ -74,7 +75,7 @@ export default async function AdminOrderDetail({
         <p className="text-sm text-gold">{statusLabelFa(order.status)}</p>
       </div>
 
-      {gateway.some((payment) => payment.provider === 'MOCK') && (
+      {isTestOrder(order.payments) && (
         <p className="mt-4 border-s-2 border-lilac ps-4 text-sm text-mauve">
           سفارش آزمایشی: از درگاه آزمایشی رد شده و پول واقعی پشتش نیست.
         </p>

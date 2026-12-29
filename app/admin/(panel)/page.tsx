@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { requireAdmin } from '@/lib/auth/dal'
 import { db } from '@/lib/db'
 import { formatNumber, formatToman } from '@/lib/format'
+import { salesTotals } from '@/lib/shop/sales'
 
 /** The dashboard reads live counts, so it must never be cached. */
 export const dynamic = 'force-dynamic'
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic'
 export default async function AdminDashboard() {
   await requireAdmin()
 
-  const [products, activeProducts, outOfStock, orders, pendingReview, customOrders, revenue, attention] =
+  const [products, activeProducts, outOfStock, orders, pendingReview, customOrders, sales, attention] =
     await Promise.all([
       db.product.count(),
       db.product.count({ where: { isActive: true } }),
@@ -17,10 +18,7 @@ export default async function AdminDashboard() {
       db.order.count(),
       db.order.count({ where: { status: 'PAYMENT_REVIEW' } }),
       db.customOrderRequest.count({ where: { status: 'NEW' } }),
-      db.order.aggregate({
-        _sum: { totalToman: true },
-        where: { status: { in: ['PAID', 'PREPARING', 'SHIPPED', 'DELIVERED'] } },
-      }),
+      salesTotals(),
       db.order.count({ where: { attentionNote: { not: null } } }),
     ])
 
@@ -31,7 +29,12 @@ export default async function AdminDashboard() {
     { labelFa: 'سفارش نیازمند پیگیری', value: formatNumber(attention), href: '/admin/orders?status=attention', urgent: attention > 0 },
     { labelFa: 'رسید در انتظار بررسی', value: formatNumber(pendingReview), href: '/admin/orders?status=PAYMENT_REVIEW', urgent: pendingReview > 0 },
     { labelFa: 'سفارش اختصاصی جدید', value: formatNumber(customOrders), href: '/admin/custom-orders', urgent: customOrders > 0 },
-    { labelFa: 'فروش تأییدشده', value: formatToman(revenue._sum.totalToman ?? 0), href: '/admin/orders' },
+    {
+      labelFa: 'فروش تأییدشده',
+      value: formatToman(sales.real),
+      noteFa: sales.test > 0 ? `آزمایشی: ${formatToman(sales.test)}` : undefined,
+      href: '/admin/orders',
+    },
   ]
 
   return (
@@ -53,6 +56,7 @@ export default async function AdminDashboard() {
               <p className={`font-display mt-2 text-2xl ${card.urgent ? 'text-gold' : 'text-cream'}`}>
                 {card.value}
               </p>
+              {card.noteFa && <p className="mt-1 text-2xs text-lilac">{card.noteFa}</p>}
             </Link>
           </li>
         ))}

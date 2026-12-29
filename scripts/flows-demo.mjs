@@ -132,6 +132,8 @@ try {
   const panel = await staff.newPage()
   await panel.goto(`${BASE}/admin/orders`)
   const row = await panel.locator('tr', { hasText: paid.orderNumber }).textContent()
+  await panel.goto(`${BASE}/admin`, { waitUntil: 'networkidle' })
+  check('the dashboard keeps test sales on their own line', /فروش تأییدشده\s*[۰-۹,٬]+ تومان\s*آزمایشی: [۰-۹,٬]+ تومان/.test(await panel.textContent('main')))
   check('the panel marks the order as a test', row.includes('آزمایشی') && row.includes('پرداخت'), row)
   await panel.goto(`${BASE}/admin/messages`)
   const list = await panel.textContent('main')
