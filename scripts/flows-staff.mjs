@@ -213,7 +213,7 @@ try {
   console.error(error)
   failures.push(String(error?.message ?? error))
 } finally {
-  await q(`delete from "user" where username like 'e2e_%' or id like 'e2e_%'`)
+  await q(`delete from "user" where username like $1 or email = $2`, [`e2e%${RUN}`, `e2e-customer-${RUN}@lillycho.test`])
   if (ranSetup) await q(`delete from setting where key = 'staff.setup_claimed'`)
   await q(`delete from rate_limit`)
   await browser.close().catch(() => {})

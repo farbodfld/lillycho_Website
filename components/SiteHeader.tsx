@@ -48,8 +48,8 @@ export function SiteHeader() {
   return (
     <div className="site-header sticky inset-x-0 top-0 z-40" data-past={pastHero || undefined}>
       <header className="on-dark">
-        <div className="wrap grid grid-cols-[5.5rem_1fr_5.5rem] items-center py-2.5 lg:flex lg:gap-8 lg:py-3">
-          <div className="flex lg:hidden">
+        <div className="wrap grid grid-cols-[5.5rem_1fr_5.5rem] items-center py-2.5 xl:flex xl:gap-8 xl:py-3">
+          <div className="flex xl:hidden">
             <button
               ref={menuButtonRef}
               type="button"
@@ -70,17 +70,17 @@ export function SiteHeader() {
             aria-label={`${site.nameLatin} — ${site.nameFa}، صفحه اصلی`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- a small vector needs no optimiser */}
-            <img src="/brand/wordmark-white.svg" alt="" width={496} height={175} className="h-auto w-[7.25rem] lg:w-[9.375rem]" />
+            <img src="/brand/wordmark-white.svg" alt="" width={496} height={175} className="h-auto w-[7.25rem] xl:w-[9.375rem]" />
           </Link>
 
-          <nav aria-label="اصلی" className="hidden flex-1 lg:block">
+          <nav aria-label="اصلی" className="hidden flex-1 xl:block">
             <ul className="flex items-center gap-1.5">
               {nav.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
                     aria-current={pathname === item.href ? 'page' : undefined}
-                    className="inline-flex min-h-11 items-center px-3 text-[1rem] font-semibold text-white transition-colors hover:text-gold aria-[current]:text-gold"
+                    className="inline-flex min-h-11 items-center px-3 text-[1rem] whitespace-nowrap font-semibold text-white transition-colors hover:text-gold aria-[current]:text-gold"
                   >
                     {item.labelFa}
                   </Link>
@@ -90,30 +90,30 @@ export function SiteHeader() {
           </nav>
 
           <div className="flex items-center justify-end gap-1.5">
-            <SearchLink className="hidden lg:inline-flex" />
+            <SearchLink className="hidden xl:inline-flex" />
             <Link
               href={account.href}
               aria-current={pathname.startsWith(account.href) ? 'page' : undefined}
               aria-label={account.labelFa}
               title={account.labelFa}
-              className={cn(ICON_BUTTON, 'hidden lg:inline-flex')}
+              className={cn(ICON_BUTTON, 'hidden xl:inline-flex')}
             >
               <Icon path="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0" />
             </Link>
             <button
               type="button"
               onClick={open}
-              className={cn(ICON_BUTTON, 'relative lg:w-auto lg:gap-2 lg:rounded-full lg:border lg:border-white lg:px-4 lg:text-sm lg:font-semibold')}
+              className={cn(ICON_BUTTON, 'relative xl:w-auto xl:gap-2 xl:rounded-full xl:border xl:border-white xl:px-4 xl:text-sm xl:font-semibold')}
               aria-label={cartLabel}
             >
-              <span className="lg:hidden">
+              <span className="xl:hidden">
                 <Icon path="M5.5 8h13l-1 12h-11zM9 8a3 3 0 0 1 6 0" />
               </span>
-              <span className="hidden lg:inline">سبد خرید</span>
+              <span className="hidden xl:inline">سبد خرید</span>
               {ready && count > 0 && (
                 <span
                   aria-hidden
-                  className="absolute end-0 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-2xs leading-none font-bold text-plum lg:static"
+                  className="absolute end-0 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-2xs leading-none font-bold text-plum xl:static"
                 >
                   {toPersianDigits(count)}
                 </span>
@@ -122,7 +122,7 @@ export function SiteHeader() {
           </div>
         </div>
 
-        <nav id="mobile-nav" aria-label="اصلی، موبایل" hidden={!menuOpen} className="border-t border-line bg-plum lg:hidden">
+        <nav id="mobile-nav" aria-label="اصلی، موبایل" hidden={!menuOpen} className="border-t border-line bg-plum xl:hidden">
           <ul className="wrap py-2">
             {[...nav, { href: '/contact', labelFa: 'تماس با ما' }, account].map((item) => (
               <li key={item.href} className="border-b border-line last:border-0">

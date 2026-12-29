@@ -5,8 +5,8 @@
 export const productFacts: Record<string, { sizeFa: string }> = {
   'bonbon-box': { sizeFa: 'تعداد: ۹ عدد\nوزن کل: حدود ۹۰ گرم' },
   'caramel-pretzel': { sizeFa: 'تعداد: ۱۸ عدد' },
-  'chocolate-bear': { sizeFa: 'خرس خالی ساده: ۲۵۰ گرم\nخرس خالی گل‌گلی: ۳۳۰ گرم\nخرس ساده با کیک: ۸۰۰ گرم\nخرس گل‌گلی با کیک: ۹۰۰ گرم' },
-  'chocolate-heart': { sizeFa: 'قلب کوچک: ۳۶۰ گرم\nقلب متوسط: ۷۰۰ گرم\nقلب بزرگ: ۱٫۲۰۰ گرم' },
+  'chocolate-bear': { sizeFa: 'خرس خالی ساده: ۲۵۰ گرم\nخرس خالی گل‌گلی: ۳۳۰ گرم\nخرس ساده با کیک: ۸۰۰ گرم\nخرس گل‌گلی با کیک: ۹۰۰ گرم\nمدل توخالی چکش داره، مدل با کیک چکش نداره.' },
+  'chocolate-heart': { sizeFa: 'قلب کوچک: ۳۶۰ گرم\nقلب متوسط: ۷۰۰ گرم\nقلب بزرگ: ۱۲۰۰ گرم' },
   'chocolate-popsicle-large': { sizeFa: 'وزن: حدود ۱۲۰ گرم' },
   'chocolate-popsicle-small': { sizeFa: 'وزن: حدود ۷۰ گرم' },
   'chocolate-ps-controller': { sizeFa: 'وزن: ۳۵۰ گرم' },
@@ -33,5 +33,5 @@ export const productFacts: Record<string, { sizeFa: string }> = {
   'rainbow-crystal-pack': { sizeFa: 'وزن: حدود ۲۳۵ گرم' },
   'sour-crystal-jar': { sizeFa: 'وزن: حدود ۱۰۰ گرم' },
   'sour-powder': { sizeFa: 'وزن: حدود ۲۰ گرم' },
-  'surprise-heart-hammer': { sizeFa: 'کوچک: ارتفاع ۳ سانتی‌متر، وزن ۶۰ گرم\nمتوسط: ارتفاع ۴ سانتی‌متر، وزن ۱۰۰ گرم\nبزرگ: ارتفاع ۵ سانتی‌متر، وزن ۱۶۰ گرم' },
+  'surprise-heart-hammer': { sizeFa: 'کوچک: ۶۰ گرم\nمتوسط: ۱۰۰ گرم\nبزرگ: ۱۶۰ گرم' },
 }

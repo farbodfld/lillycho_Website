@@ -107,6 +107,35 @@ await Promise.all(
   }),
 )
 
+// The menu at the top: every item on one line, at every width that shows it.
+{
+  const page = await (await browser.newContext({ locale: 'fa-IR' })).newPage()
+  await page.goto(`${BASE}/faq`, { waitUntil: 'networkidle' })
+  const problems = []
+  for (let width = 960; width <= 1600; width += 20) {
+    await page.setViewportSize({ width, height: 800 })
+    const { items, wrapped, outside } = await page.evaluate(() => {
+      const links = [...document.querySelectorAll('.site-header nav a')].filter((el) => el.getBoundingClientRect().height > 0)
+      const lines = (el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size
+      }
+      return {
+        items: links.length,
+        wrapped: links.filter((el) => lines(el) > 1).map((el) => el.textContent),
+        outside: document.querySelector('.site-header').scrollWidth - innerWidth,
+      }
+    })
+    if (wrapped.length) problems.push(`${width}px: on two lines: ${wrapped.join('، ')}`)
+    if (outside > 0) problems.push(`${width}px: the header is ${outside}px too wide`)
+    if (width >= 1280 && !items) problems.push(`${width}px: no menu`)
+    if (width < 1280 && !items && !(await page.getByRole('button', { name: 'باز کردن منو' }).isVisible())) problems.push(`${width}px: neither menu`)
+  }
+  failures += problems.length
+  console.log(problems.length ? `FAIL the menu\n     ${problems.join('\n     ')}` : 'ok   the menu keeps every item on one line, 960 to 1600px')
+}
+
 await browser.close()
 console.log(failures ? `\n${failures} problems` : '\nAll routes clean at every width.')
 if (failures) process.exitCode = 1

@@ -64,7 +64,6 @@ const CartContext = createContext<CartValue | null>(null)
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cart, setCart] = useState<CartView>(EMPTY_CART_VIEW)
-  const [loaded, setLoaded] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -72,6 +71,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   // Placing an order empties the cart on the server and moves on without a page
   // load, so the pages an order leads to have to ask again.
   const ordered = /^\/(order|mock-gateway)\//.test(usePathname())
+  // Which of the two the cart was read for. Until it is read again, the old
+  // number of items is not shown.
+  const [readFor, setReadFor] = useState<boolean | null>(null)
 
   // The cart is keyed by a cookie, so reading it on the server would force
   // every page into dynamic rendering. It is fetched here instead.
@@ -79,13 +81,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false
     void getCartAction()
       .then((next) => {
-        if (!cancelled && next.ok) setCart(next.data)
+        if (!cancelled) setCart(next.ok ? next.data : EMPTY_CART_VIEW)
       })
       .catch(() => {
         // An unreachable cart is an empty cart, not a broken page.
+        if (!cancelled) setCart(EMPTY_CART_VIEW)
       })
       .finally(() => {
-        if (!cancelled) setLoaded(true)
+        if (!cancelled) setReadFor(ordered)
       })
     return () => {
       cancelled = true
@@ -125,7 +128,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       lines: cart.lines,
       count: cart.count,
       subtotalToman: cart.subtotalToman,
-      ready: loaded && !pending,
+      ready: readFor === ordered && !pending,
       isOpen,
       error,
       add: (variantId, quantity = 1, { quiet = false } = {}) =>
@@ -138,7 +141,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       open: () => setIsOpen(true),
       close: () => setIsOpen(false),
     }),
-    [cart, loaded, pending, isOpen, error, run],
+    [cart, readFor, ordered, pending, isOpen, error, run],
   )
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

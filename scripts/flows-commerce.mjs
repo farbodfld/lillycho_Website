@@ -42,8 +42,13 @@ const id = () => `e2e_${randomBytes(10).toString('hex')}`
 const signed = (token) =>
   encodeURIComponent(`${token}.${createHmac('sha256', SECRET).update(token).digest('base64')}`)
 
+/** Other scripts run beside this one, so only what is listed here is deleted. */
+const users = []
+const carts = new Set()
+
 async function makeUser(role) {
   const userId = id()
+  users.push(userId)
   const token = randomBytes(24).toString('hex')
   await q(
     `insert into "user" (id, name, email, "emailVerified", role, "createdAt", "updatedAt")
@@ -88,6 +93,11 @@ const contextFor = async (cookie) => {
       { name: 'better-auth.session_token', value: cookie, url: BASE, httpOnly: true, sameSite: 'Lax' },
     ])
   }
+  // A guest's cart is known by the cookie the site gives them.
+  context.on('response', async (response) => {
+    const cookie = (await response.headerValue('set-cookie').catch(() => null))?.match(/lillycho\.cart=([^;]+)/)
+    if (cookie) carts.add(decodeURIComponent(cookie[1]))
+  })
   return context
 }
 
@@ -257,9 +267,9 @@ try {
   // --- Clean up everything this run created -------------------------------
 
   await q(`delete from "order" where "customerPhone" = $1 and "createdAt" >= $2::timestamptz`, [PHONE, STARTED])
-  await q(`delete from cart where "createdAt" >= $1::timestamptz and ("userId" is null or "userId" like 'e2e_%')`, [STARTED])
+  await q(`delete from cart where token = any($1)`, [[...carts]])
   await q(`delete from coupon where code = $1`, [COUPON])
-  await q(`delete from "user" where id like 'e2e_%'`)
+  await q(`delete from "user" where id = any($1)`, [users])
   await q(`update product_variant set stock = $1 where id = $2`, [target.stock, target.id])
 
   await browser.close()

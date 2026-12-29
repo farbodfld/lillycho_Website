@@ -15,7 +15,7 @@ export const bestSellers = [
 ]
 
 export const occasions = [
-  { nameFa: 'تولد', slug: 'chocolate-bear', lineFa: 'با چکش بشکونش و جشن رو شروع کن.' },
+  { nameFa: 'تولد', slug: 'chocolate-bear', lineFa: 'مدل توخالی با چکش میاد: بشکونش و جشن رو شروع کن.' },
   { nameFa: 'سالگرد', slug: 'surprise-heart-hammer', lineFa: 'یه قلب که توش یه راز هست.' },
   { nameFa: 'مهمونی', slug: 'filled-chocolate-box', lineFa: '۲۴ تکه، برای پذیرایی.' },
   { nameFa: 'برای گیمرها', slug: 'chocolate-ps-controller', lineFa: 'هدیه‌ای که گیمر دلش نمیاد بخوره.' },

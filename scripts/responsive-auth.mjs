@@ -42,7 +42,8 @@ for (const width of [360, 390, 768, 1280]) {
   await ctx.close()
 }
 } finally {
-  await db.query(`delete from custom_order_request where id like 'e2e_%'`)
-  await db.query(`delete from "user" where id like 'e2e_%'`); await browser.close(); await db.end()
+  // Only its own: other scripts with test users run beside it.
+  await db.query(`delete from custom_order_request where "userId" = $1`, [uid])
+  await db.query(`delete from "user" where id = $1`, [uid]); await browser.close(); await db.end()
 }
 console.log(bad ? `${bad} problems` : 'authenticated pages clean')

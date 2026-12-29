@@ -119,13 +119,23 @@ async function purchase(payBy) {
     check(`${name}: chosen with the arrow keys`, await page.getByRole('radio', { name: /کارت به کارت/ }).isChecked())
   }
   const total = await page.locator('aside').textContent()
+  // The cart answers late on the pages after this one. The old number of items
+  // must not be on them in the meantime.
+  let late = 0
+  await page.route(/\/(order|mock-gateway)\//, async (route) => {
+    if (route.request().method() === 'POST' && late++ === 0) await new Promise((done) => setTimeout(done, 1500))
+    await route.continue()
+  })
+  const badge = () => page.locator('.site-header button[aria-label^="سبد خرید"]').getAttribute('aria-label')
   await press(page.getByRole('button', { name: 'ثبت سفارش' }), 'the order button')
 
   if (payBy === 'online') {
     await page.waitForURL(/\/mock-gateway\/TEST-/, { timeout: 30_000 })
+    check('gateway: the cart shows no old number', (await badge()) === 'سبد خرید', await badge())
     await press(page.locator('button[value=pay]'), 'the bank’s pay button')
   }
   await page.waitForURL(/\/order\/LC-/, { timeout: 30_000 })
+  check(`${name}: no old number on the order page`, (await badge()) === 'سبد خرید', await badge())
   await page.waitForLoadState('networkidle')
   const number = page.url().match(/LC-[A-Z0-9]+/)[0]
   orders.push(number)
