@@ -94,15 +94,10 @@ for (const film of FILMS) {
     }
 
     const size = await sharp(images[0]).metadata()
-    // Where the film ends, the next section takes over its colour.
-    const { data: edge } = await sharp(stills.at(-1))
-      .extract({ left: 0, top: Math.round(height * 0.97), width, height: Math.floor(height * 0.03) })
-      .resize(1, 1, { fit: 'fill' }).removeAlpha().raw().toBuffer({ resolveWithObject: true })
     manifest[film.name] = {
       width: size.width,
       height: size.height,
       bytes,
-      edge: `rgb(${[...edge].join(' ')})`,
       // For browsers without AVIF, which show this and no film.
       fallback: add(await sharp(stills[0]).resize(target).webp({ quality: 60, effort: 6 }).toBuffer(), 'webp'),
       frames: images.map((image) => add(image, 'avif')),

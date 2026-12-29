@@ -1,6 +1,5 @@
 import { copy } from '@/data/site'
 import { Reveal } from '@/components/Reveal'
-import films from '@/public/hero/manifest.json'
 
 /**
  * Movement two. Right-aligned, because this is RTL and the reading origin is
@@ -15,10 +14,8 @@ export function BrandStatement() {
       type="unveil"
       selector="[data-line]"
       aria-labelledby="brand-statement-heading"
-      /* It begins in the colour the film ends on, and is dark again before the
-         words start. */
       style={{
-        backgroundImage: `linear-gradient(to bottom, ${films.tall.edge} 0%, var(--color-orchid) 6rem, var(--color-plum) 68%)`,
+        backgroundImage: 'linear-gradient(to bottom, var(--color-orchid), var(--color-plum) 68%)',
       }}
       className="px-6 py-28 sm:px-10 md:py-40"
     >
