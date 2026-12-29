@@ -14,14 +14,14 @@ export default async function AdminSettings() {
   return (
     <div className="space-y-14">
       <section aria-labelledby="payment-heading">
-        <h2 id="payment-heading" className="font-display text-xl text-cream">
+        <h2 id="payment-heading" className="font-display text-xl text-strong">
           پرداخت
         </h2>
-        <p className="mt-2 text-sm text-mauve">
+        <p className="mt-2 text-sm text-body">
           درگاه فعال:{' '}
-          <span className="text-gold">{{ zarinpal: 'زرین‌پال', mock: 'درگاه آزمایشی', card_to_card: 'کارت به کارت' }[driver]}</span>
+          <span className="text-brand">{{ zarinpal: 'زرین‌پال', mock: 'درگاه آزمایشی', card_to_card: 'کارت به کارت' }[driver]}</span>
         </p>
-        <p className="mt-2 max-w-2xl text-2xs leading-loose text-lilac">
+        <p className="mt-2 max-w-2xl text-2xs leading-loose text-soft">
           درگاه با متغیر محیطی <span dir="ltr">PAYMENT_DRIVER</span> انتخاب می‌شه. زرین‌پال فقط وقتی
           روشن می‌شه که <span dir="ltr">ZARINPAL_MERCHANT_ID</span> هم تنظیم شده باشه؛ تا اون موقع
           کارت به کارت فعاله.
@@ -29,10 +29,10 @@ export default async function AdminSettings() {
       </section>
 
       <section aria-labelledby="card-heading">
-        <h2 id="card-heading" className="font-display text-xl text-cream">
+        <h2 id="card-heading" className="font-display text-xl text-strong">
           کارت برای کارت به کارت
         </h2>
-        <p className="mt-2 mb-6 max-w-2xl text-2xs leading-loose text-lilac">
+        <p className="mt-2 mb-6 max-w-2xl text-2xs leading-loose text-soft">
           این کارت توی صفحه‌ی سفارش به مشتری نشون داده می‌شه. تا وقتی خالیه، مشتری فقط می‌بینه که
           برای هماهنگی پرداخت پیام بده — پس قبل از باز کردن فروشگاه پرش کن.
         </p>

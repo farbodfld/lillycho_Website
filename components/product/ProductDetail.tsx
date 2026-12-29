@@ -19,7 +19,9 @@ import type { Product } from '@/lib/catalog-types'
 import { formatToman, toPersianDigits } from '@/lib/format'
 import { useCart } from '@/context/CartContext'
 import { Button } from '@/components/ui/Button'
+import { OptionGroups } from '@/components/product/OptionGroups'
 import { StockAlertButton } from '@/components/product/StockAlertButton'
+import { firstChoice } from '@/lib/options'
 import { cn } from '@/lib/cn'
 
 export function ProductDetail({ product }: { product: Product }) {
@@ -27,7 +29,7 @@ export function ProductDetail({ product }: { product: Product }) {
   const [activeImage, setActiveImage] = useState(0)
   const [quantity, setQuantity] = useState(1)
   const [selected, setSelected] = useState<Record<string, string>>(() =>
-    Object.fromEntries((product.options ?? []).map((group) => [group.label, group.values[0]])),
+    firstChoice(product.variants ?? []),
   )
 
   /**
@@ -58,33 +60,24 @@ export function ProductDetail({ product }: { product: Product }) {
           index={activeImage}
           priority
           sizes="(max-width: 1024px) 92vw, 560px"
-          className="facet-lg aspect-square"
-          imageClassName="p-10"
+          className="aspect-square"
         />
 
-        {product.images.length > 1 && (
+        {product.photos.length > 1 && (
           <ul className="mt-4 flex flex-wrap gap-3" aria-label="تصویرهای محصول">
-            {product.images.map((image, i) => (
-              <li key={image}>
+            {product.photos.map((photo, i) => (
+              <li key={photo.url}>
                 <button
                   type="button"
                   onClick={() => setActiveImage(i)}
                   aria-current={i === activeImage ? 'true' : undefined}
                   aria-label={`تصویر ${toPersianDigits(i + 1)} از ${product.nameFa}`}
                   className={cn(
-                    'relative size-16 overflow-hidden border transition-colors',
-                    i === activeImage
-                      ? 'border-gold'
-                      : 'border-lilac/25 hover:border-lilac/60',
+                    'relative block size-16 overflow-hidden rounded-xl border-2 bg-surface transition-colors',
+                    i === activeImage ? 'border-violet' : 'border-line hover:border-edge',
                   )}
                 >
-                  <Image
-                    src={image}
-                    alt=""
-                    fill
-                    sizes="64px"
-                    className="bg-cream object-contain p-1 mix-blend-multiply"
-                  />
+                  <Image src={photo.url} alt="" fill sizes="64px" className={photo.onTile ? 'object-contain' : 'object-cover'} />
                 </button>
               </li>
             ))}
@@ -93,107 +86,93 @@ export function ProductDetail({ product }: { product: Product }) {
       </div>
 
       <div>
-        <h1 className="font-display text-3xl leading-tight text-cream md:text-4xl">
+        <h1 className="font-display text-3xl leading-tight text-strong md:text-4xl">
           {product.nameFa}
         </h1>
 
-        <p className="mt-4 font-display text-2xl text-gold">
+        <p className="mt-4 font-display text-2xl text-brand">
           {hasRange ? 'از ' : ''}
           {formatToman(priceToman)}
         </p>
         {hasRange && (
-          <p className="mt-1.5 text-2xs text-lilac">
+          <p className="mt-1.5 text-2xs text-soft">
             قیمت با اندازه و نوعی که انتخاب می‌کنی مشخص می‌شه.
           </p>
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
-          <span className={available ? 'text-leaf' : 'text-mauve'}>
+          <span className={available ? 'text-ok' : 'text-body'}>
             {available ? 'موجود' : 'ناموجود'}
           </span>
           {available && stock <= 3 && (
-            <span className="text-tangerine">
+            <span className="text-warn">
               فقط {toPersianDigits(stock)} تا مونده
             </span>
           )}
           {product.pieceCount && (
-            <span className="text-lilac">{toPersianDigits(product.pieceCount)} عددی</span>
+            <span className="text-soft">{toPersianDigits(product.pieceCount)} عددی</span>
           )}
         </div>
 
-        {product.options?.map((group) => (
-          <fieldset key={group.label} className="mt-7">
-            <legend className="text-sm text-mauve">{group.label}</legend>
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {group.values.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setSelected((s) => ({ ...s, [group.label]: value }))}
-                  aria-pressed={selected[group.label] === value}
-                  className={cn(
-                    'inline-flex min-h-11 items-center border px-4 text-sm transition-colors',
-                    selected[group.label] === value
-                      ? 'border-gold text-gold'
-                      : 'border-lilac/30 text-mauve hover:border-lilac/70 hover:text-cream',
-                  )}
-                >
-                  {value}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        ))}
+        {product.options && (
+          <OptionGroups
+            groups={product.options}
+            variants={product.variants ?? []}
+            choice={selected}
+            onChange={setSelected}
+            name="detail"
+          />
+        )}
 
         {available ? (
           <div className="mt-9 flex flex-wrap items-center gap-3">
-            <div className="flex items-center border border-lilac/30">
+            <div className="flex items-center rounded-full border border-edge">
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 disabled={quantity <= 1}
-                className="inline-flex size-12 items-center justify-center text-mauve transition-colors hover:text-cream disabled:opacity-40"
+                className="inline-flex size-12 items-center justify-center text-body transition-colors hover:text-strong disabled:opacity-40"
                 aria-label="کم کردن تعداد"
               >
                 −
               </button>
-              <span className="min-w-10 text-center text-base text-cream" aria-live="polite">
+              <span className="min-w-10 text-center text-base text-strong" aria-live="polite">
                 {toPersianDigits(quantity)}
               </span>
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.min(stock, q + 1))}
                 disabled={quantity >= stock}
-                className="inline-flex size-12 items-center justify-center text-mauve transition-colors hover:text-cream disabled:opacity-40"
+                className="inline-flex size-12 items-center justify-center text-body transition-colors hover:text-strong disabled:opacity-40"
                 aria-label="اضافه کردن تعداد"
               >
                 +
               </button>
             </div>
 
-            <Button size="lg" onClick={() => variant && add(variant.id, quantity)}>
+            <Button variant="buy" size="lg" onClick={() => variant && void add(variant.id, quantity)}>
               افزودن به سبد خرید
             </Button>
           </div>
         ) : (
           variant && (
-            <StockAlertButton key={variant.id} variantId={variant.id} />
+            <StockAlertButton key={variant.id} variantId={variant.id} productNameFa={product.nameFa} />
           )
         )}
 
         {error && (
-          <p role="alert" className="mt-4 text-2xs text-ruby">
+          <p role="alert" className="mt-4 text-2xs text-danger">
             {error}
           </p>
         )}
 
-        <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-lilac/15 pt-6 text-sm">
-          <span className="text-lilac">این رو بفرست برای</span>
+        <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-line pt-6 text-sm">
+          <span className="text-soft">این رو بفرست برای</span>
           <a
             href={`${contact.whatsapp.url}?text=${encodeURIComponent(product.nameFa)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center text-mauve underline underline-offset-4 transition-colors hover:text-cream"
+            className="inline-flex min-h-11 items-center text-body underline underline-offset-4 transition-colors hover:text-strong"
           >
             واتساپ
           </a>
@@ -201,7 +180,7 @@ export function ProductDetail({ product }: { product: Product }) {
             href={contact.instagram.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center text-mauve underline underline-offset-4 transition-colors hover:text-cream"
+            className="inline-flex min-h-11 items-center text-body underline underline-offset-4 transition-colors hover:text-strong"
           >
             اینستاگرام
           </a>
@@ -209,7 +188,7 @@ export function ProductDetail({ product }: { product: Product }) {
 
         {product.descriptionHtml && (
           <div
-            className="prose-fa mt-10 max-w-none text-base leading-loose text-mauve"
+            className="prose-fa mt-10 max-w-none text-base leading-loose text-body"
             /* Sanitised at scrape time to a small tag subset — see scripts/scrape.ts. */
             dangerouslySetInnerHTML={{ __html: product.descriptionHtml }}
           />

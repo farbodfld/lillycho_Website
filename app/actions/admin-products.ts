@@ -9,7 +9,9 @@ import { notifyRestock } from '@/lib/notify'
 import { audit } from '@/lib/audit'
 import { revalidateStorefront } from '@/lib/revalidate'
 import { sanitizeDescription } from '@/lib/sanitize-html'
-import { storeProductPhoto, UploadError } from '@/lib/storage'
+import { MAX_UPLOAD_BYTES, storeProductPhoto, UploadError } from '@/lib/storage'
+import { treatPhoto } from '@/lib/product-photo'
+import { TILES, type JewelName } from '@/lib/catalog-types'
 import { toLatinDigits } from '@/lib/validation'
 
 /**
@@ -95,6 +97,7 @@ const ProductInput = z.object({
   nameFa: z.string().trim().min(1, 'اسم محصول لازمه.'),
   descriptionHtml: z.string().max(20_000).optional(),
   pieceCount: z.string().optional(),
+  accent: z.enum(Object.keys(TILES) as [JewelName, ...JewelName[]], 'رنگ پس‌زمینه رو انتخاب کن.'),
   isActive: z.coerce.boolean().optional(),
 })
 
@@ -109,13 +112,14 @@ export async function updateProductAction(
     nameFa: formData.get('nameFa'),
     descriptionHtml: formData.get('descriptionHtml'),
     pieceCount: formData.get('pieceCount'),
+    accent: formData.get('accent'),
     isActive: formData.get('isActive') === 'on',
   })
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبره.' }
   }
 
-  const { productId, nameFa, descriptionHtml, pieceCount, isActive } = parsed.data
+  const { productId, nameFa, descriptionHtml, pieceCount, accent, isActive } = parsed.data
   const pieces = pieceCount?.trim() ? Number(toLatinDigits(pieceCount)) : null
   if (pieces !== null && (!Number.isInteger(pieces) || pieces < 1)) {
     return { error: 'تعداد در بسته باید عدد باشه.' }
@@ -129,6 +133,7 @@ export async function updateProductAction(
         ? { descriptionHtml: sanitizeDescription(descriptionHtml) }
         : {}),
       pieceCount: pieces,
+      accent,
       isActive: isActive ?? false,
     },
   })
@@ -140,6 +145,38 @@ export async function updateProductAction(
 
   await revalidateProduct(product.slug)
   return { ok: 'محصول ذخیره شد.' }
+}
+
+/** The prepared copy, or null when the photo does not suit a tile. */
+async function prepare(file: File): Promise<Buffer | null> {
+  // An unreadable file is refused where it is stored, with a message.
+  return treatPhoto(Buffer.from(await file.arrayBuffer())).catch(() => null)
+}
+
+/** Shows what a photo will look like before it is stored anywhere. */
+export async function previewPhotoAction(formData: FormData): Promise<{ tile: string | null }> {
+  await requireAdmin()
+  const file = formData.get('image')
+  if (!(file instanceof File) || file.size > MAX_UPLOAD_BYTES) return { tile: null }
+  const treated = await prepare(file)
+  return { tile: treated && `data:image/webp;base64,${treated.toString('base64')}` }
+}
+
+const PhotoInput = z.object({ imageId: z.string().min(1), useOriginal: z.enum(['yes', 'no']) })
+
+/** Switches one photo between its prepared copy and the original. */
+export async function choosePhotoAction(_prev: AdminActionState, formData: FormData): Promise<AdminActionState> {
+  const admin = await requireAdmin()
+  const parsed = PhotoInput.safeParse({ imageId: formData.get('imageId'), useOriginal: formData.get('useOriginal') })
+  if (!parsed.success) return { error: 'ورودی نامعتبره.' }
+  const image = await db.productImage.findUnique({ where: { id: parsed.data.imageId }, include: { product: true } })
+  if (!image) return { error: 'این عکس پیدا نشد.' }
+
+  const useOriginal = parsed.data.useOriginal === 'yes'
+  await db.productImage.update({ where: { id: image.id }, data: { useOriginal } })
+  await audit(admin, 'product.image.update', image.productId, { product: image.product.slug, useOriginal })
+  await revalidateProduct(image.product.slug)
+  return { ok: 'ذخیره شد.' }
 }
 
 export async function addProductImageAction(
@@ -159,11 +196,16 @@ export async function addProductImageAction(
   if (!product) return { error: 'محصول پیدا نشد.' }
 
   try {
+    // The original first: it is what decides whether the file is a photo at all.
     const url = await storeProductPhoto(file)
+    const treated = await prepare(file)
+    const tileUrl = treated && (await storeProductPhoto(new File([new Uint8Array(treated)], 'tile.webp')))
     await db.productImage.create({
       data: {
         productId,
         url,
+        tileUrl,
+        useOriginal: formData.get('useOriginal') === 'yes',
         alt: `${product.nameFa} — لی‌لی‌چو`,
         sortOrder: (product.images[0]?.sortOrder ?? -1) + 1,
       },

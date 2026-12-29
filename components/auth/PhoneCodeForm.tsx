@@ -99,9 +99,9 @@ export function PhoneCodeForm({
       ) : (
         <div ref={codeStep}>
           {sent.demoCode && (
-            <p className="mb-5 border border-gold/40 p-4 text-sm leading-loose text-mauve">
+            <p className="mb-5 rounded-2xl border border-edge p-4 text-sm leading-loose text-body">
               نسخه‌ی نمایشی: پیامکی فرستاده نشد. کدت اینه:{' '}
-              <strong className="font-display text-xl tracking-widest text-gold" data-demo-code>
+              <strong className="font-display text-xl tracking-widest text-brand" data-demo-code>
                 {toPersianDigits(sent.demoCode)}
               </strong>
             </p>

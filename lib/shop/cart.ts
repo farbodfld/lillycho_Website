@@ -5,6 +5,7 @@ import { db } from '@/lib/db'
 import { EMPTY_CART_VIEW, type CartLineView, type CartView } from '@/lib/cart-view'
 import { fail, ok, type Result } from '@/lib/result'
 import { checkStock } from '@/lib/shop/products'
+import { shownPhoto } from '@/lib/catalog-types'
 import type { Shopper } from '@/lib/shop/shopper'
 import { invalid } from '@/lib/validation'
 
@@ -50,7 +51,7 @@ function toView(cart: CartRow | null): CartView {
       quantity,
       productSlug: variant.product.slug,
       productNameFa: variant.product.nameFa,
-      imageUrl: variant.product.images[0]?.url ?? null,
+      imageUrl: variant.product.images[0] ? shownPhoto(variant.product.images[0]).url : null,
       options: (variant.options ?? {}) as Record<string, string>,
       unitPriceToman: variant.priceToman,
       lineTotalToman: variant.priceToman * quantity,

@@ -16,6 +16,9 @@
  */
 import { PrismaClient, type JewelAccent, type Prisma } from '@prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { bestSellers, occasions } from '../data/home-picks'
 import { products, type Product } from '../data/products'
 import { connectionFor } from '../lib/db-connection.mjs'
 import { categoryMeta, contact, orderPolicy } from '../data/site'
@@ -51,6 +54,22 @@ function variantPrices(product: Product, count: number): number[] {
     // Rounded to whole thousands — nobody prices a chocolate at ۷۵۵,۳۳۳ تومان.
     return Math.round((min + (max - min) * t) / 1000) * 1000
   })
+}
+
+/** The copy `npm run photos` made of a photo, when it made one. */
+function preparedCopy(url: string): string | null {
+  const copy = url.replace(/\.\w+$/, '-tile.webp')
+  return existsSync(join('public', copy)) ? copy : null
+}
+
+async function seedHomePage() {
+  for (const [index, slug] of bestSellers.entries()) {
+    await db.product.update({ where: { slug }, data: { bestSellerRank: index + 1 } })
+  }
+  for (const [index, { slug, ...occasion }] of occasions.entries()) {
+    await db.occasion.create({ data: { ...occasion, sortOrder: index + 1, product: { connect: { slug } } } })
+  }
+  console.log(`  home page: ${bestSellers.length} best sellers, ${occasions.length} occasions`)
 }
 
 async function seedCategories() {
@@ -174,6 +193,7 @@ async function seedProduct(product: Product, index: number): Promise<number | nu
       data: product.images.map((url, i) => ({
         productId: saved.id,
         url,
+        tileUrl: preparedCopy(url),
         alt: `${product.nameFa} — لی‌لی‌چو`,
         sortOrder: i,
       })),
@@ -247,6 +267,8 @@ async function main() {
     `  products: ${imported} imported, ${products.length - imported} already in the database (left untouched)  variants: ${variants}`,
   )
 
+  // Only into an empty shop: afterwards the choice is the brand's.
+  if (imported === products.length) await seedHomePage()
   await seedShippingMethods()
   await seedSettings()
   console.log('done.')

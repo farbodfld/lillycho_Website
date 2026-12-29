@@ -33,10 +33,10 @@ export function StatusControl({
   if (next.length === 0) {
     return (
       <section aria-labelledby="status-heading">
-        <h3 id="status-heading" className="font-display text-lg text-cream">
+        <h3 id="status-heading" className="font-display text-lg text-strong">
           وضعیت
         </h3>
-        <p className="mt-3 text-sm text-mauve">
+        <p className="mt-3 text-sm text-body">
           این سفارش در وضعیت نهایی «{statusLabelFa(current)}» است.
         </p>
       </section>
@@ -45,14 +45,14 @@ export function StatusControl({
 
   return (
     <section aria-labelledby="status-heading">
-      <h3 id="status-heading" className="font-display text-lg text-cream">
+      <h3 id="status-heading" className="font-display text-lg text-strong">
         تغییر وضعیت
       </h3>
 
       <form action={formAction} className="mt-4">
         <input type="hidden" name="orderId" value={orderId} />
 
-        <label htmlFor="status" className="block text-sm text-mauve">
+        <label htmlFor="status" className="block text-sm text-body">
           وضعیت بعدی
         </label>
         <select
@@ -60,7 +60,7 @@ export function StatusControl({
           name="status"
           value={status}
           onChange={(event) => setStatus(event.target.value)}
-          className="mt-2 min-h-12 w-full border border-lilac/30 bg-plum px-3 text-base text-cream"
+          className="mt-2 min-h-12 w-full border border-edge bg-surface px-3 text-base text-strong"
         >
           {next.map((option) => (
             <option key={option} value={option}>
@@ -71,7 +71,7 @@ export function StatusControl({
 
         {status === 'SHIPPED' && (
           <div className="mt-4">
-            <label htmlFor="trackingCode" className="block text-sm text-mauve">
+            <label htmlFor="trackingCode" className="block text-sm text-body">
               کد رهگیری
             </label>
             <input
@@ -80,17 +80,17 @@ export function StatusControl({
               defaultValue={trackingCode ?? ''}
               required
               dir="ltr"
-              className="mt-2 min-h-12 w-full border border-lilac/30 bg-transparent px-4 py-3 text-base text-cream"
+              className="mt-2 min-h-12 w-full border border-edge bg-surface px-4 py-3 text-base text-strong"
             />
           </div>
         )}
 
         {state.error && (
-          <p role="alert" className="mt-3 text-2xs text-ruby">
+          <p role="alert" className="mt-3 text-2xs text-danger">
             {state.error}
           </p>
         )}
-        {state.ok && <p className="mt-3 text-2xs text-leaf">{state.ok}</p>}
+        {state.ok && <p className="mt-3 text-2xs text-ok">{state.ok}</p>}
 
         <Button type="submit" loading={pending} className="mt-4 w-full">
           ثبت وضعیت

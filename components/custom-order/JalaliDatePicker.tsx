@@ -51,24 +51,24 @@ export function JalaliDatePicker({ earliest, value, onChange }: Props) {
     (view.jy === earliestJalali.jy && view.jm <= earliestJalali.jm)
 
   return (
-    <div className="max-w-sm border border-lilac/25 p-4">
+    <div className="max-w-sm rounded-2xl border border-line p-4">
       <div className="flex items-center justify-between">
         <button
           type="button"
           onClick={() => setView((v) => addMonths(v, -1))}
           disabled={atEarliestMonth}
-          className="inline-flex size-11 items-center justify-center text-mauve transition-colors hover:text-cream disabled:opacity-35"
+          className="inline-flex size-11 items-center justify-center text-body transition-colors hover:text-strong disabled:opacity-35"
           aria-label="ماه قبل"
         >
           ›
         </button>
-        <p className="text-base text-cream" aria-live="polite">
+        <p className="text-base text-strong" aria-live="polite">
           {monthLabel}
         </p>
         <button
           type="button"
           onClick={() => setView((v) => addMonths(v, 1))}
-          className="inline-flex size-11 items-center justify-center text-mauve transition-colors hover:text-cream"
+          className="inline-flex size-11 items-center justify-center text-body transition-colors hover:text-strong"
           aria-label="ماه بعد"
         >
           ‹
@@ -77,7 +77,7 @@ export function JalaliDatePicker({ earliest, value, onChange }: Props) {
 
       <div className="mt-3 grid grid-cols-7 gap-1" role="grid" aria-label={`تقویم ${monthLabel}`}>
         {JALALI_WEEKDAYS.map((day) => (
-          <div key={day} role="columnheader" className="py-2 text-center text-2xs text-lilac">
+          <div key={day} role="columnheader" className="py-2 text-center text-2xs text-soft">
             {day}
           </div>
         ))}
@@ -102,9 +102,9 @@ export function JalaliDatePicker({ earliest, value, onChange }: Props) {
               onClick={() => onChange(date)}
               className={cn(
                 'inline-flex aspect-square min-h-11 items-center justify-center text-sm transition-colors',
-                disabled && 'cursor-not-allowed text-lilac/30',
-                !disabled && !selected && 'text-mauve hover:bg-lilac/15 hover:text-cream',
-                selected && 'bg-gold font-medium text-ink',
+                disabled && 'cursor-not-allowed text-soft',
+                !disabled && !selected && 'text-body hover:bg-line/60 hover:text-strong',
+                selected && 'bg-violet font-medium text-white',
               )}
             >
               {toPersianDigits(day)}
@@ -113,7 +113,7 @@ export function JalaliDatePicker({ earliest, value, onChange }: Props) {
         })}
       </div>
 
-      <p className="mt-3 text-2xs leading-loose text-lilac">
+      <p className="mt-3 text-2xs leading-loose text-soft">
         زودترین تاریخ ممکن: {formatJalali(earliestJalali)}
       </p>
     </div>

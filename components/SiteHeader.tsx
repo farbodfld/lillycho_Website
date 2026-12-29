@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { nav, site, copy } from '@/data/site'
+import { nav, site } from '@/data/site'
 import { useCart } from '@/context/CartContext'
 import { useSession } from '@/lib/auth-client'
 import { toPersianDigits } from '@/lib/format'
@@ -43,115 +43,127 @@ export function SiteHeader() {
     return () => document.removeEventListener('keydown', onKey)
   }, [menuOpen])
 
+  const cartLabel = ready && count > 0 ? `سبد خرید، ${toPersianDigits(count)} مورد` : 'سبد خرید'
+
   return (
     <div className="site-header sticky inset-x-0 top-0 z-40" data-past={pastHero || undefined}>
-      <p className="bg-plum px-4 py-2 text-center text-2xs text-mauve transition-colors duration-500 over-film:bg-ink/35 over-film:text-blush over-film:backdrop-blur-sm">
-        {copy.shippingBanner}
-      </p>
-
-      <header className="bg-ink/92 backdrop-blur-sm transition-colors duration-500 over-film:bg-transparent over-film:backdrop-blur-none">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <Link
-            href="/"
-            className="font-latin inline-flex min-h-11 items-center text-2xl text-cream transition-opacity hover:opacity-80"
-            aria-label={`${site.nameLatin} — ${site.nameFa}، صفحه اصلی`}
-          >
-            {site.nameLatin}
-          </Link>
-
-          <nav aria-label="اصلی" className="hidden lg:block">
-            <ul className="flex items-center gap-1">
-              {nav.map((item) => {
-                const active = pathname === item.href || pathname.startsWith(`${item.href}/`)
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      aria-current={active ? 'page' : undefined}
-                      className={cn(
-                        'inline-flex min-h-11 items-center px-3 text-sm transition-colors',
-                        active ? 'text-gold' : 'text-mauve hover:text-cream over-film:text-cream over-film:hover:text-gold',
-                      )}
-                    >
-                      {item.labelFa}
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          </nav>
-
-          <div className="flex items-center gap-1">
-            <Link
-              href={account.href}
-              aria-current={pathname.startsWith(account.href) ? 'page' : undefined}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2 text-sm text-mauve transition-colors hover:text-cream over-film:text-cream"
-            >
-              <PersonIcon />
-              {/* Icon only on a phone, where the header has no room for words;
-                  the text stays available to screen readers. */}
-              <span className="sr-only sm:not-sr-only">{account.labelFa}</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={open}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2 text-sm text-mauve transition-colors hover:text-cream over-film:text-cream"
-              aria-label={
-                ready && count > 0 ? `سبد خرید، ${toPersianDigits(count)} مورد` : 'سبد خرید'
-              }
-            >
-              <CartIcon />
-              {ready && count > 0 && (
-                <span className="min-w-5 bg-gold px-1 text-2xs font-semibold text-ink" aria-hidden>
-                  {toPersianDigits(count)}
-                </span>
-              )}
-            </button>
-
+      <header className="on-dark">
+        <div className="wrap grid grid-cols-[5.5rem_1fr_5.5rem] items-center py-2.5 lg:flex lg:gap-8 lg:py-3">
+          <div className="flex lg:hidden">
             <button
               ref={menuButtonRef}
               type="button"
               onClick={() => setMenuOpenFor((open) => (open === pathname ? null : pathname))}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center text-mauve transition-colors hover:text-cream lg:hidden over-film:text-cream"
+              className={ICON_BUTTON}
               aria-expanded={menuOpen}
               aria-controls="mobile-nav"
               aria-label={menuOpen ? 'بستن منو' : 'باز کردن منو'}
             >
-              <MenuIcon open={menuOpen} />
+              <Icon path={menuOpen ? 'm6 6 12 12M18 6 6 18' : 'M4 7h16M4 12h16M4 17h10'} />
+            </button>
+            <SearchLink />
+          </div>
+
+          <Link
+            href="/"
+            className="inline-flex min-h-11 items-center justify-self-center transition-opacity hover:opacity-85"
+            aria-label={`${site.nameLatin} — ${site.nameFa}، صفحه اصلی`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- a small vector needs no optimiser */}
+            <img src="/brand/wordmark-white.svg" alt="" width={496} height={175} className="h-auto w-[7.25rem] lg:w-[9.375rem]" />
+          </Link>
+
+          <nav aria-label="اصلی" className="hidden flex-1 lg:block">
+            <ul className="flex items-center gap-1.5">
+              {nav.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={pathname === item.href ? 'page' : undefined}
+                    className="inline-flex min-h-11 items-center px-3 text-[1rem] font-semibold text-white transition-colors hover:text-gold aria-[current]:text-gold"
+                  >
+                    {item.labelFa}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="flex items-center justify-end gap-1.5">
+            <SearchLink className="hidden lg:inline-flex" />
+            <Link
+              href={account.href}
+              aria-current={pathname.startsWith(account.href) ? 'page' : undefined}
+              aria-label={account.labelFa}
+              title={account.labelFa}
+              className={cn(ICON_BUTTON, 'hidden lg:inline-flex')}
+            >
+              <Icon path="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0" />
+            </Link>
+            <button
+              type="button"
+              onClick={open}
+              className={cn(ICON_BUTTON, 'relative lg:w-auto lg:gap-2 lg:rounded-full lg:border lg:border-white lg:px-4 lg:text-sm lg:font-semibold')}
+              aria-label={cartLabel}
+            >
+              <span className="lg:hidden">
+                <Icon path="M5.5 8h13l-1 12h-11zM9 8a3 3 0 0 1 6 0" />
+              </span>
+              <span className="hidden lg:inline">سبد خرید</span>
+              {ready && count > 0 && (
+                <span
+                  aria-hidden
+                  className="absolute end-0 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-2xs leading-none font-bold text-plum lg:static"
+                >
+                  {toPersianDigits(count)}
+                </span>
+              )}
             </button>
           </div>
         </div>
 
-        <nav
-          id="mobile-nav"
-          aria-label="اصلی، موبایل"
-          hidden={!menuOpen}
-          className="border-t border-lilac/15 bg-ink/97 lg:hidden"
-        >
-          <ul className="mx-auto max-w-7xl px-4 py-2 sm:px-6">
-            {nav.map((item) => (
-              <li key={item.href}>
+        <nav id="mobile-nav" aria-label="اصلی، موبایل" hidden={!menuOpen} className="border-t border-line bg-plum lg:hidden">
+          <ul className="wrap py-2">
+            {[...nav, { href: '/contact', labelFa: 'تماس با ما' }, account].map((item) => (
+              <li key={item.href} className="border-b border-line last:border-0">
                 <Link
                   href={item.href}
-                  className="flex min-h-12 items-center border-b border-lilac/10 text-base text-mauve transition-colors hover:text-cream"
+                  onClick={() => setMenuOpenFor(null)}
+                  className="flex min-h-12 items-center text-base font-semibold text-white hover:text-gold"
                 >
                   {item.labelFa}
                 </Link>
               </li>
             ))}
-            <li>
-              <Link
-                href={account.href}
-                className="flex min-h-12 items-center text-base text-gold transition-colors hover:text-cream"
-              >
-                {account.labelFa}
-              </Link>
-            </li>
           </ul>
         </nav>
       </header>
     </div>
+  )
+}
+
+const ICON_BUTTON =
+  'inline-flex size-11 items-center justify-center text-white transition-colors hover:text-gold'
+
+/** Leads to the search field, and puts the cursor in it when it is already there. */
+function SearchLink({ className }: { className?: string }) {
+  return (
+    <Link
+      href="/products#search"
+      onClick={() => document.getElementById('search')?.focus()}
+      aria-label="جستجو"
+      className={cn(ICON_BUTTON, className)}
+    >
+      <Icon path="M11 17.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM16 16l4.5 4.5" />
+    </Link>
+  )
+}
+
+function Icon({ path }: { path: string }) {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+      <path d={path} />
+    </svg>
   )
 }
 
@@ -166,44 +178,4 @@ function useAccountLink() {
   if (role === 'owner' || role === 'admin') return { href: '/admin', labelFa: 'پنل مدیریت' }
   if (data?.user) return { href: '/account', labelFa: 'حساب من' }
   return { href: '/sign-in', labelFa: 'ورود / ثبت‌نام' }
-}
-
-function CartIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden focusable="false">
-      <path
-        d="M6 7h12l-1 12H7L6 7Zm3 0a3 3 0 0 1 6 0"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
-function MenuIcon({ open }: { open: boolean }) {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden focusable="false">
-      {open ? (
-        <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      ) : (
-        <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      )}
-    </svg>
-  )
-}
-
-function PersonIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden focusable="false">
-      <path
-        d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
 }

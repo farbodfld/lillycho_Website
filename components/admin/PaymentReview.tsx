@@ -39,29 +39,29 @@ export function PaymentReview({
   const settled = status === 'APPROVED' || status === 'REJECTED'
 
   return (
-    <section aria-labelledby="payment-heading" className="border border-lilac/25 p-5">
-      <h3 id="payment-heading" className="font-display text-lg text-cream">
+    <section aria-labelledby="payment-heading" className="rounded-2xl border border-line p-5">
+      <h3 id="payment-heading" className="font-display text-lg text-strong">
         رسید پرداخت
       </h3>
-      <p className="mt-2 text-sm text-gold">{formatToman(amountToman)}</p>
+      <p className="mt-2 text-sm text-brand">{formatToman(amountToman)}</p>
 
       {receiptUrl ? (
         <a
           href={receiptUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-4 inline-flex min-h-11 items-center text-sm text-gold underline underline-offset-4"
+          className="mt-4 inline-flex min-h-11 items-center text-sm text-brand underline underline-offset-4"
         >
           دیدن فایل رسید
         </a>
       ) : (
-        <p className="mt-4 text-sm text-mauve">مشتری هنوز رسیدی آپلود نکرده.</p>
+        <p className="mt-4 text-sm text-body">مشتری هنوز رسیدی آپلود نکرده.</p>
       )}
 
-      {receiptNote && <p className="mt-2 text-2xs text-lilac">توضیح مشتری: {receiptNote}</p>}
+      {receiptNote && <p className="mt-2 text-2xs text-soft">توضیح مشتری: {receiptNote}</p>}
 
       {settled ? (
-        <p className="mt-5 text-sm text-mauve">
+        <p className="mt-5 text-sm text-body">
           {status === 'APPROVED' ? 'تأیید شده' : `رد شده — ${rejectionReason ?? ''}`}
           {reviewerName ? ` (${reviewerName})` : ''}
         </p>
@@ -73,25 +73,25 @@ export function PaymentReview({
 
             {decision === 'reject' && (
               <div className="mb-4">
-                <label htmlFor="reason" className="block text-sm text-mauve">
+                <label htmlFor="reason" className="block text-sm text-body">
                   دلیل رد کردن
                 </label>
                 <input
                   id="reason"
                   name="reason"
                   required
-                  className="mt-2 min-h-12 w-full border border-lilac/30 bg-transparent px-4 py-3 text-base text-cream"
+                  className="mt-2 min-h-12 w-full border border-edge bg-surface px-4 py-3 text-base text-strong"
                   placeholder="مثلاً مبلغ با سفارش نمی‌خونه"
                 />
               </div>
             )}
 
             {state.error && (
-              <p role="alert" className="mb-3 text-2xs text-ruby">
+              <p role="alert" className="mb-3 text-2xs text-danger">
                 {state.error}
               </p>
             )}
-            {state.ok && <p className="mb-3 text-2xs text-leaf">{state.ok}</p>}
+            {state.ok && <p className="mb-3 text-2xs text-ok">{state.ok}</p>}
 
             <div className="flex flex-wrap gap-3">
               <Button

@@ -12,15 +12,15 @@ export function AttentionNote({ orderId, note }: { orderId: string; note: string
   )
 
   return (
-    <section aria-labelledby="attention-heading" className="mt-6 border border-ruby p-5">
-      <h3 id="attention-heading" className="font-display text-lg text-ruby">
+    <section aria-labelledby="attention-heading" className="mt-6 rounded-2xl border border-danger p-5">
+      <h3 id="attention-heading" className="font-display text-lg text-danger">
         نیاز به پیگیری
       </h3>
-      <p className="mt-2 text-sm leading-loose text-cream">{note}</p>
+      <p className="mt-2 text-sm leading-loose text-strong">{note}</p>
       <form action={formAction} className="mt-4">
         <input type="hidden" name="orderId" value={orderId} />
         {state.error && (
-          <p role="alert" className="mb-3 text-2xs text-ruby">
+          <p role="alert" className="mb-3 text-2xs text-danger">
             {state.error}
           </p>
         )}

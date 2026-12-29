@@ -17,17 +17,17 @@ import { Button } from '@/components/ui/Button'
  */
 
 const INPUT =
-  'mt-1.5 min-h-11 w-full border border-lilac/30 bg-transparent px-3 text-sm text-cream'
+  'mt-1.5 min-h-11 w-full border border-edge bg-surface px-3 text-sm text-strong'
 
 function Result({ state }: { state: AdminActionState }) {
   if (state.error) {
     return (
-      <p role="alert" className="w-full text-2xs text-ruby">
+      <p role="alert" className="w-full text-2xs text-danger">
         {state.error}
       </p>
     )
   }
-  if (state.ok) return <p className="w-full text-2xs text-leaf">{state.ok}</p>
+  if (state.ok) return <p className="w-full text-2xs text-ok">{state.ok}</p>
   return null
 }
 
@@ -52,7 +52,7 @@ function TextField({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="block text-2xs text-mauve">
+      <label htmlFor={id} className="block text-2xs text-body">
         {label}
       </label>
       <input
@@ -72,12 +72,12 @@ function TextField({
 
 function ActiveToggle({ defaultChecked }: { defaultChecked: boolean }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-2xs text-mauve">
+    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-2xs text-body">
       <input
         type="checkbox"
         name="isActive"
         defaultChecked={defaultChecked}
-        className="size-5 accent-[var(--color-gold)]"
+        className="size-5 accent-violet"
       />
       فعال
     </label>
@@ -109,14 +109,14 @@ export function CouponForm({ coupon }: { coupon?: CouponView }) {
       <TextField id={`code-${key}`} name="code" label="کد" defaultValue={coupon?.code} ltr required />
 
       <div>
-        <label htmlFor={`type-${key}`} className="block text-2xs text-mauve">
+        <label htmlFor={`type-${key}`} className="block text-2xs text-body">
           نوع
         </label>
         <select
           id={`type-${key}`}
           name="type"
           defaultValue={coupon?.type ?? 'PERCENT'}
-          className={`${INPUT} bg-ink`}
+          className={`${INPUT}`}
         >
           <option value="PERCENT">درصدی</option>
           <option value="FIXED">مبلغ ثابت (تومان)</option>
@@ -177,7 +177,7 @@ export function DeleteCouponButton({ id }: { id: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex min-h-11 min-w-11 items-center text-2xs text-lilac underline underline-offset-4 hover:text-ruby disabled:opacity-50"
+        className="inline-flex min-h-11 min-w-11 items-center text-2xs text-soft underline underline-offset-4 hover:text-danger disabled:opacity-50"
       >
         حذف این کد
       </button>
@@ -286,7 +286,7 @@ export function BankCardForm({
       <TextField id="bankNameFa" name="bankNameFa" label="بانک" defaultValue={card.bankNameFa} />
 
       <div className="sm:col-span-2">
-        <label htmlFor="noteFa" className="block text-2xs text-mauve">
+        <label htmlFor="noteFa" className="block text-2xs text-body">
           توضیح زیر کارت
         </label>
         <textarea
@@ -294,7 +294,7 @@ export function BankCardForm({
           name="noteFa"
           defaultValue={card.noteFa}
           rows={3}
-          className="mt-1.5 w-full border border-lilac/30 bg-transparent px-3 py-2 text-sm leading-loose text-cream"
+          className="mt-1.5 w-full border border-edge bg-surface px-3 py-2 text-sm leading-loose text-strong"
         />
       </div>
 
@@ -326,18 +326,18 @@ export function CustomOrderForm({
   const [state, formAction, pending] = useActionState(updateCustomOrderAction, {})
 
   return (
-    <form action={formAction} className="mt-5 grid gap-4 border-t border-lilac/15 pt-5 sm:grid-cols-3">
+    <form action={formAction} className="mt-5 grid gap-4 border-t border-line pt-5 sm:grid-cols-3">
       <input type="hidden" name="requestId" value={request.id} />
 
       <div>
-        <label htmlFor={`status-${request.id}`} className="block text-2xs text-mauve">
+        <label htmlFor={`status-${request.id}`} className="block text-2xs text-body">
           وضعیت
         </label>
         <select
           id={`status-${request.id}`}
           name="status"
           defaultValue={request.status}
-          className={`${INPUT} bg-ink`}
+          className={`${INPUT}`}
         >
           {CUSTOM_STATUSES.map((s) => (
             <option key={s.value} value={s.value}>
@@ -356,7 +356,7 @@ export function CustomOrderForm({
       />
 
       <div className="sm:col-span-3">
-        <label htmlFor={`note-${request.id}`} className="block text-2xs text-mauve">
+        <label htmlFor={`note-${request.id}`} className="block text-2xs text-body">
           یادداشت داخلی
         </label>
         <textarea
@@ -364,7 +364,7 @@ export function CustomOrderForm({
           name="adminNote"
           defaultValue={request.adminNote ?? ''}
           rows={2}
-          className="mt-1.5 w-full border border-lilac/30 bg-transparent px-3 py-2 text-sm leading-loose text-cream"
+          className="mt-1.5 w-full border border-edge bg-surface px-3 py-2 text-sm leading-loose text-strong"
         />
       </div>
 

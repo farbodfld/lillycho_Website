@@ -25,8 +25,8 @@ export function DigitalGrantForm({
   )
 
   return (
-    <section aria-labelledby="grant-heading" className="border border-gold/40 p-5">
-      <h3 id="grant-heading" className="font-display text-lg text-cream">
+    <section aria-labelledby="grant-heading" className="rounded-2xl border border-edge p-5">
+      <h3 id="grant-heading" className="font-display text-lg text-strong">
         ثبت دسترسی محصول دیجیتال
       </h3>
 
@@ -34,13 +34,13 @@ export function DigitalGrantForm({
         <input type="hidden" name="orderId" value={orderId} />
 
         <div>
-          <label htmlFor="productId" className="block text-sm text-mauve">
+          <label htmlFor="productId" className="block text-sm text-body">
             محصول
           </label>
           <select
             id="productId"
             name="productId"
-            className="mt-2 min-h-12 w-full border border-lilac/30 bg-plum px-3 text-base text-cream"
+            className="mt-2 min-h-12 w-full border border-edge bg-surface px-3 text-base text-strong"
           >
             {products.map((product) => (
               <option key={product.id} value={product.id}>
@@ -51,7 +51,7 @@ export function DigitalGrantForm({
         </div>
 
         <div>
-          <label htmlFor="accessUrl" className="block text-sm text-mauve">
+          <label htmlFor="accessUrl" className="block text-sm text-body">
             لینک دسترسی
           </label>
           <input
@@ -60,28 +60,28 @@ export function DigitalGrantForm({
             required
             dir="ltr"
             placeholder="https://..."
-            className="mt-2 min-h-12 w-full border border-lilac/30 bg-transparent px-4 py-3 text-base text-cream"
+            className="mt-2 min-h-12 w-full border border-edge bg-surface px-4 py-3 text-base text-strong"
           />
         </div>
 
         <div>
-          <label htmlFor="note" className="block text-sm text-mauve">
+          <label htmlFor="note" className="block text-sm text-body">
             توضیح برای مشتری
           </label>
           <input
             id="note"
             name="note"
-            className="mt-2 min-h-12 w-full border border-lilac/30 bg-transparent px-4 py-3 text-base text-cream"
+            className="mt-2 min-h-12 w-full border border-edge bg-surface px-4 py-3 text-base text-strong"
             placeholder="اختیاری"
           />
         </div>
 
         {state.error && (
-          <p role="alert" className="text-2xs text-ruby">
+          <p role="alert" className="text-2xs text-danger">
             {state.error}
           </p>
         )}
-        {state.ok && <p className="text-2xs text-leaf">{state.ok}</p>}
+        {state.ok && <p className="text-2xs text-ok">{state.ok}</p>}
 
         <Button type="submit" loading={pending}>
           ثبت دسترسی

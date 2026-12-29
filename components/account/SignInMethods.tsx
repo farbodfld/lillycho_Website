@@ -40,7 +40,7 @@ export function LinkGoogle() {
         وصل کردن گوگل
       </Button>
       {google.error && (
-        <p role="alert" className="mt-3 text-2xs text-ruby">
+        <p role="alert" className="mt-3 text-2xs text-danger">
           {google.error}
         </p>
       )}

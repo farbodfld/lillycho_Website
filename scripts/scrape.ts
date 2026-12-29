@@ -233,9 +233,8 @@ async function writeProductsFile(products: ScrapedProduct[]) {
 
   const file = `${header}
 
-import type { JewelName, OptionGroup, Product } from '../lib/catalog-types'
+import type { JewelName, OptionGroup, SeedProduct as Product } from '../lib/catalog-types'
 
-export { JEWELS } from '../lib/catalog-types'
 export type { JewelName, OptionGroup, Product }
 
 export type Category = 'crystals' | 'chocolates' | 'courses'

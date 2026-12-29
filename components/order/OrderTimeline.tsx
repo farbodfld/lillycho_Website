@@ -13,7 +13,7 @@ const TRACK = ['PENDING_PAYMENT', 'PAYMENT_REVIEW', 'PAID', 'PREPARING', 'SHIPPE
 export function OrderTimeline({ status, byTransfer }: { status: string; byTransfer: boolean }) {
   if (status === 'CANCELLED' || status === 'REFUNDED') {
     return (
-      <p className="mt-6 border border-ruby/40 px-4 py-3 text-sm text-ruby">
+      <p className="mt-6 rounded-2xl border border-danger px-4 py-3 text-sm text-danger">
         این سفارش {statusLabelFa(status)}.
       </p>
     )
@@ -28,11 +28,11 @@ export function OrderTimeline({ status, byTransfer }: { status: string; byTransf
         const done = index <= current
         return (
           <li key={step} className="flex items-center gap-2">
-            <span aria-hidden className={cn('size-2 rotate-45', done ? 'bg-gold' : 'bg-lilac/30')} />
-            <span className={cn('text-2xs', done ? 'text-cream' : 'text-lilac')}>
+            <span aria-hidden className={cn('size-2 rotate-45', done ? 'bg-brand' : 'bg-line')} />
+            <span className={cn('text-2xs', done ? 'text-strong' : 'text-soft')}>
               {statusLabelFa(step)}
             </span>
-            {index < track.length - 1 && <span aria-hidden className="ms-1 h-px w-5 bg-lilac/25" />}
+            {index < track.length - 1 && <span aria-hidden className="ms-1 h-px w-5 bg-line" />}
           </li>
         )
       })}

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 /**
  * Checks every colour pair the site actually uses against WCAG AA.
  *
@@ -8,82 +10,46 @@
  * combinations, including ones that only appear in a hover or focus state.
  */
 
-const TOKENS = {
-  // Ground, darkest to lightest.
-  ink: '#150A20',
-  plum: '#2A1240',
-  orchid: '#421C59',
-  violet: '#5C2A80',
-  lilac: '#B98FC4',
-  mauve: '#D9BCE9',
-  petal: '#F8B8E1',
-  blush: '#F7EDF7',
-  cream: '#FCF8F4',
+const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8')
+const types = readFileSync(new URL('../lib/catalog-types.ts', import.meta.url), 'utf8')
+const block = (from) => css.slice(css.indexOf(from), css.indexOf('}', css.indexOf(from)))
+const colours = (text, pattern) => Object.fromEntries([...text.matchAll(pattern)].map(([, name, hex]) => [name, hex]))
 
-  // Premium accent, reserved for prices, hairlines and small marks.
-  gold: '#E3BC6A',
-
-  // Jewel accents, sampled from the candy in the same frames.
-  ruby: '#E23644',
-  berry: '#D03A7C',
-  rose: '#F0619B',
-  tangerine: '#F57A23',
-  amber: '#F5A623',
-  citrus: '#E8C22A',
-  leaf: '#5FA318',
-  teal: '#1A8D97',
-  indigo: '#5A6BD4',
-  grape: '#9A54C6',
-  caramel: '#C98A3E',
-  cocoa: '#A87450',
-  coconut: '#D6C39B',
-}
-
-const JEWEL_NAMES = [
-  'ruby', 'berry', 'rose', 'tangerine', 'amber', 'citrus',
-  'leaf', 'teal', 'indigo', 'grape', 'caramel', 'cocoa', 'coconut',
-]
+/** Read from the source, so the check cannot drift from the site. */
+const PALETTE = { white: '#ffffff', ...colours(block('@theme {'), /--color-([\w-]+): (#[0-9a-f]{6})/g) }
+const LIGHT = colours(block(':root {'), /--([\w-]+): (#[0-9a-f]{6})/g)
+const DARK = colours(block('.on-dark {'), /--([\w-]+): (#[0-9a-f]{6})/g)
+const TILES = colours(types.slice(types.indexOf('const TILES'), types.indexOf('as const')), /(\w+): '(#[0-9A-F]{6})'/g)
 
 /**
- * `level` is the ratio the pair must clear: 4.5 for body text, 3 for large
- * text (24px+, or 19px+ bold) and for non-text UI such as focus rings.
+ * Each pair with the ratio it must clear: 4.5 for text, 3 for large text (24px,
+ * or 19px bold) and for what is not text, such as focus rings and field borders.
  */
+const roles = (name, set) =>
+  ['page', 'surface'].flatMap((ground) => [
+    ...['strong', 'body', 'soft', 'brand', 'danger', 'ok', 'warn'].map((role) => [set[role], set[ground], 4.5, `${name}: ${role} text on ${ground}`]),
+    [set.edge, set[ground], 3, `${name}: field border on ${ground}`],
+    [set.ring, set[ground], 3, `${name}: focus ring on ${ground}`],
+  ])
+
 const PAIRS = [
-  // Dark cinematic sections
-  ['blush', 'ink', 4.5, 'body text on the deepest ground'],
-  ['blush', 'plum', 4.5, 'body text on the dark surface'],
-  ['blush', 'orchid', 4.5, 'body text on the hero ground'],
-  ['mauve', 'ink', 4.5, 'secondary text on the deepest ground'],
-  ['mauve', 'plum', 4.5, 'secondary text on the dark surface'],
-  ['mauve', 'orchid', 4.5, 'secondary text on the page ground'],
-  ['blush', 'violet', 4.5, 'body text on the brand violet'],
-  ['cream', 'orchid', 4.5, 'headings on the page ground'],
-  ['lilac', 'ink', 4.5, 'muted text on the deepest ground'],
-  ['lilac', 'plum', 4.5, 'muted text on the dark surface'],
-  ['gold', 'ink', 4.5, 'price on the deepest ground'],
-  ['gold', 'plum', 4.5, 'price on the dark surface'],
-  ['gold', 'orchid', 4.5, 'price on the hero ground'],
-  ['lilac', 'ink', 3, 'focus ring on the deepest ground'],
-  ['lilac', 'plum', 3, 'focus ring on the dark surface'],
-  ['lilac', 'orchid', 3, 'focus ring on the hero ground'],
-
-  // Light sections
-  ['ink', 'cream', 4.5, 'body text on the light page ground'],
-  ['ink', 'blush', 4.5, 'body text on the light surface'],
-  ['plum', 'cream', 4.5, 'headings on the light page ground'],
-  ['violet', 'cream', 4.5, 'links on the light page ground'],
-  ['violet', 'blush', 4.5, 'links on the light surface'],
-  ['violet', 'cream', 3, 'focus ring on the light page ground'],
-
-  // Buttons: primary is violet-filled, so check the label on it.
-  ['cream', 'violet', 4.5, 'primary button label'],
-  ['ink', 'gold', 4.5, 'label on a gold mark'],
-
-  // Jewel accents are used as large text and as non-text marks on dark ground.
-  // Both dark grounds are checked: sections alternate between them.
-  ...JEWEL_NAMES.flatMap((jewel) => [
-    [jewel, 'ink', 3, `${jewel} accent mark on the deepest ground`],
-    [jewel, 'plum', 3, `${jewel} accent mark on the dark surface`],
+  ...roles('light', LIGHT),
+  ...roles('dark', DARK),
+  [PALETTE.plum, PALETTE.gold, 4.5, 'buy button'],
+  [PALETTE.plum, PALETTE['gold-bright'], 4.5, 'buy button, hover'],
+  [PALETTE.white, PALETTE.violet, 4.5, 'main button, chosen chip'],
+  ['#ffffff', '#6d3397', 4.5, 'main button, hover'],
+  [PALETTE.white, PALETTE.plum, 4.5, 'header, footer, sold-out badge'],
+  [PALETTE.gold, PALETTE.plum, 4.5, 'current page in the header'],
+  [PALETTE.gold, PALETTE.ink, 4.5, 'demo badge'],
+  [LIGHT.strong, LIGHT.line, 4.5, 'text on a hovered chip'],
+  [PALETTE.violet, PALETTE.lavender, 4.5, 'price on the course card'],
+  [PALETTE.plum, PALETTE.lavender, 4.5, 'text on the course card'],
+  [PALETTE.violet, '#f3e3f7', 4.5, 'price on the gift card'],
+  [PALETTE.plum, '#f3e3f7', 4.5, 'text on the gift card'],
+  ...Object.entries(TILES).flatMap(([name, tile]) => [
+    [PALETTE.plum, tile, 4.5, `text on the ${name} tile`],
+    [LIGHT.ring, tile, 3, `focus ring on the ${name} tile`],
   ]),
 ]
 
@@ -109,7 +75,7 @@ let failures = 0
 console.log('WCAG contrast — Lillycho palette\n')
 
 for (const [fg, bg, need, label] of PAIRS) {
-  const value = ratio(TOKENS[fg], TOKENS[bg])
+  const value = ratio(fg, bg)
   const pass = value >= need
   if (!pass) failures++
   console.log(

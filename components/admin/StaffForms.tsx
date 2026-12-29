@@ -17,12 +17,12 @@ import { Field } from '@/components/ui/Field'
 function Result({ state }: { state: StaffState }) {
   if (state.error) {
     return (
-      <p role="alert" className="text-2xs text-ruby">
+      <p role="alert" className="text-2xs text-danger">
         {state.error}
       </p>
     )
   }
-  if (state.ok) return <p className="text-2xs text-leaf">{state.ok}</p>
+  if (state.ok) return <p className="text-2xs text-ok">{state.ok}</p>
   return null
 }
 
@@ -82,7 +82,7 @@ export function StaffLoginForm() {
         required
       />
       {error && (
-        <p role="alert" className="text-2xs text-ruby">
+        <p role="alert" className="text-2xs text-danger">
           {error}
         </p>
       )}
@@ -148,14 +148,14 @@ export function CreateAdminForm() {
       <Field label="تکرار رمز" name="confirm" type="password" autoComplete="new-password" ltr required />
 
       <fieldset className="sm:col-span-2">
-        <legend className="text-sm text-mauve">سطح دسترسی</legend>
+        <legend className="text-sm text-body">سطح دسترسی</legend>
         <div className="mt-2 flex flex-wrap gap-x-6">
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-mauve">
-            <input type="radio" name="role" value="admin" defaultChecked className="size-5 accent-[var(--color-gold)]" />
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-body">
+            <input type="radio" name="role" value="admin" defaultChecked className="size-5 accent-violet" />
             مدیر — همه‌ی بخش‌های فروشگاه
           </label>
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-mauve">
-            <input type="radio" name="role" value="owner" className="size-5 accent-[var(--color-gold)]" />
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-body">
+            <input type="radio" name="role" value="owner" className="size-5 accent-violet" />
             مدیر اصلی — به‌اضافه‌ی مدیریت مدیرها
           </label>
         </div>
@@ -200,7 +200,7 @@ export function StaffRowActions({ userId, username }: { userId: string; username
     return (
       <form action={removeAction} className="mt-4 flex flex-wrap items-center gap-3">
         <input type="hidden" name="userId" value={userId} />
-        <p className="text-sm text-mauve">
+        <p className="text-sm text-body">
           حساب <span dir="ltr">{username}</span> حذف بشه؟
         </p>
         <Button type="submit" variant="secondary" loading={removing}>
@@ -219,14 +219,14 @@ export function StaffRowActions({ userId, username }: { userId: string; username
       <button
         type="button"
         onClick={() => setMode('reset')}
-        className="inline-flex min-h-11 min-w-11 items-center text-2xs text-mauve underline underline-offset-4 hover:text-cream"
+        className="inline-flex min-h-11 min-w-11 items-center text-2xs text-body underline underline-offset-4 hover:text-strong"
       >
         تعیین رمز جدید
       </button>
       <button
         type="button"
         onClick={() => setMode('remove')}
-        className="inline-flex min-h-11 min-w-11 items-center text-2xs text-lilac underline underline-offset-4 hover:text-ruby"
+        className="inline-flex min-h-11 min-w-11 items-center text-2xs text-soft underline underline-offset-4 hover:text-danger"
       >
         حذف
       </button>

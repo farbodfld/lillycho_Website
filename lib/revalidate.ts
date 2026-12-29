@@ -19,6 +19,7 @@ export async function revalidateStorefront(slugs: string[]) {
   })
 
   revalidatePath('/')
+  revalidatePath('/products')
   for (const { slug } of products) revalidatePath(`/product/${slug}`)
   const categories = new Set(products.map((product) => product.category.slug))
   for (const category of categories) revalidatePath(`/category/${category}`)

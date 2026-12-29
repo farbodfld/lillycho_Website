@@ -48,15 +48,15 @@ export default async function AdminDashboard() {
           <li key={card.labelFa}>
             <Link
               href={card.href}
-              className={`block border p-5 transition-colors ${
-                card.urgent ? 'border-gold/60 hover:border-gold' : 'border-lilac/20 hover:border-lilac/50'
+              className={`block rounded-2xl border p-5 transition-colors ${
+                card.urgent ? 'border-edge hover:border-brand' : 'border-line hover:border-brand'
               }`}
             >
-              <p className="text-2xs text-lilac">{card.labelFa}</p>
-              <p className={`font-display mt-2 text-2xl ${card.urgent ? 'text-gold' : 'text-cream'}`}>
+              <p className="text-2xs text-soft">{card.labelFa}</p>
+              <p className={`font-display mt-2 text-2xl ${card.urgent ? 'text-brand' : 'text-strong'}`}>
                 {card.value}
               </p>
-              {card.noteFa && <p className="mt-1 text-2xs text-lilac">{card.noteFa}</p>}
+              {card.noteFa && <p className="mt-1 text-2xs text-soft">{card.noteFa}</p>}
             </Link>
           </li>
         ))}

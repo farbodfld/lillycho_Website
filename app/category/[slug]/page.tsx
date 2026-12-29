@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation'
 import { getProductsByCategory } from '@/lib/catalog'
 import type { Category } from '@/lib/catalog-types'
 import { categoryMeta } from '@/data/site'
-import { CategoryBrowser } from '@/components/CategoryBrowser'
+import { toListing } from '@/lib/listing'
+import { ProductBrowser } from '@/components/ProductBrowser'
 
 /** Actions refresh this page when stock or prices change; this is the safety net. */
 export const revalidate = 300
@@ -34,15 +35,10 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const products = await getProductsByCategory(category)
 
   return (
-    <div className="px-6 pt-14 pb-24 sm:px-10">
-      <div className="mx-auto max-w-7xl">
-        <header className="max-w-2xl">
-          <h1 className="font-display text-4xl text-cream md:text-5xl">{meta.labelFa}</h1>
-          <p className="mt-4 text-base leading-loose text-mauve">{meta.leadFa}</p>
-        </header>
-
-        <CategoryBrowser products={products} />
-      </div>
+    <div className="wrap pt-8 lg:pt-12">
+      <h1 className="section-title">{meta.labelFa}</h1>
+      <p className="mt-1.5 max-w-2xl">{meta.leadFa}</p>
+      <ProductBrowser products={toListing(products)} />
     </div>
   )
 }

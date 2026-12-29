@@ -14,10 +14,10 @@ export function CartPage() {
     return (
       <div className="px-6 pt-16 pb-24 sm:px-10">
         <div className="mx-auto max-w-4xl">
-          <div className="h-10 w-48 animate-pulse bg-plum" />
+          <div className="h-10 w-48 animate-pulse rounded-2xl bg-line" />
           <div className="mt-10 space-y-4">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-28 animate-pulse bg-plum/70" />
+              <div key={i} className="h-28 animate-pulse rounded-2xl bg-line" />
             ))}
           </div>
         </div>
@@ -28,16 +28,16 @@ export function CartPage() {
   return (
     <div className="px-6 pt-16 pb-24 sm:px-10">
       <div className="mx-auto max-w-4xl">
-        <h1 className="font-display text-4xl text-cream md:text-5xl">سبد خرید</h1>
+        <h1 className="font-display text-4xl text-strong md:text-5xl">سبد خرید</h1>
 
         {lines.length === 0 ? (
-          <div className="mt-16 border-y border-lilac/15 py-20 text-center">
-            <p className="text-lg text-mauve">سبدت خالیه.</p>
-            <p className="mt-3 text-sm text-lilac">
+          <div className="mt-16 border-y border-line py-20 text-center">
+            <p className="text-lg text-body">سبدت خالیه.</p>
+            <p className="mt-3 text-sm text-soft">
               کریستال‌ها و شکلات‌ها منتظرتن. یا اگه چیز خاصی می‌خوای، سفارش اختصاصی بده.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <ButtonLink href="/category/crystals">دیدن کریستال‌ها</ButtonLink>
+              <ButtonLink href="/products">دیدن محصولات</ButtonLink>
               <ButtonLink href="/custom-order" variant="secondary">
                 سفارش اختصاصی
               </ButtonLink>
@@ -45,12 +45,12 @@ export function CartPage() {
           </div>
         ) : (
           <>
-            <ul className="mt-10 divide-y divide-lilac/15 border-y border-lilac/15">
+            <ul className="mt-10 divide-y divide-line border-y border-line">
               {lines.map((line) => (
                 <li key={line.key} className="flex gap-5 py-6">
                   <Link
                     href={`/product/${line.productSlug}`}
-                    className="relative size-24 shrink-0 overflow-hidden bg-plum/60 sm:size-28"
+                    className="relative size-24 shrink-0 overflow-hidden rounded-xl bg-surface sm:size-28"
                   >
                     {line.imageUrl && (
                       <Image
@@ -66,36 +66,36 @@ export function CartPage() {
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/product/${line.productSlug}`}
-                      className="text-base text-cream transition-colors hover:text-gold"
+                      className="text-base text-strong transition-colors hover:text-brand"
                     >
                       {line.productNameFa}
                     </Link>
                     {line.options && (
-                      <p className="mt-1 text-2xs text-lilac">
+                      <p className="mt-1 text-2xs text-soft">
                         {Object.entries(line.options)
                           .map(([label, value]) => `${label}: ${value}`)
                           .join('، ')}
                       </p>
                     )}
-                    <p className="mt-2 text-base text-gold">{formatToman(line.lineTotalToman)}</p>
+                    <p className="mt-2 text-base text-brand">{formatToman(line.lineTotalToman)}</p>
 
                     <div className="mt-3 flex items-center gap-3">
-                      <div className="flex items-center border border-lilac/30">
+                      <div className="flex items-center rounded-full border border-edge">
                         <button
                           type="button"
                           onClick={() => setQuantity(line.key, line.quantity - 1)}
-                          className="inline-flex size-11 items-center justify-center text-mauve transition-colors hover:text-cream"
+                          className="inline-flex size-11 items-center justify-center text-body transition-colors hover:text-strong"
                           aria-label={`کم کردن تعداد ${line.productNameFa}`}
                         >
                           −
                         </button>
-                        <span className="min-w-9 text-center text-sm text-cream" aria-live="polite">
+                        <span className="min-w-9 text-center text-sm text-strong" aria-live="polite">
                           {toPersianDigits(line.quantity)}
                         </span>
                         <button
                           type="button"
                           onClick={() => setQuantity(line.key, line.quantity + 1)}
-                          className="inline-flex size-11 items-center justify-center text-mauve transition-colors hover:text-cream"
+                          className="inline-flex size-11 items-center justify-center text-body transition-colors hover:text-strong"
                           aria-label={`اضافه کردن تعداد ${line.productNameFa}`}
                         >
                           +
@@ -104,7 +104,7 @@ export function CartPage() {
                       <button
                         type="button"
                         onClick={() => remove(line.key)}
-                        className="inline-flex min-h-11 items-center px-2 text-2xs text-lilac underline underline-offset-4 transition-colors hover:text-ruby"
+                        className="inline-flex min-h-11 items-center px-2 text-2xs text-soft underline underline-offset-4 transition-colors hover:text-danger"
                       >
                         حذف
                       </button>
@@ -115,13 +115,13 @@ export function CartPage() {
             </ul>
 
             <div className="mt-8 flex flex-wrap items-end justify-between gap-6">
-              <p className="max-w-sm text-2xs leading-loose text-lilac">
+              <p className="max-w-sm text-2xs leading-loose text-soft">
                 محصولات رو موقع ثبت سفارش پرداخت می‌کنی. هزینه ارسال جداست و بر عهده‌ی خودته.
               </p>
               <div className="text-end">
-                <p className="text-sm text-mauve">جمع کل</p>
-                <p className="font-display mt-1 text-3xl text-gold">{formatToman(subtotalToman)}</p>
-                <ButtonLink href="/checkout" size="lg" className="mt-5">
+                <p className="text-sm text-body">جمع کل</p>
+                <p className="font-display mt-1 text-3xl text-brand">{formatToman(subtotalToman)}</p>
+                <ButtonLink href="/checkout" variant="buy" size="lg" className="mt-5">
                   ادامه‌ی سفارش
                 </ButtonLink>
               </div>

@@ -26,7 +26,7 @@ export function ReceiptUpload({ orderNumber, accessKey }: { orderNumber: string;
       <input type="hidden" name="orderNumber" value={orderNumber} />
       <input type="hidden" name="key" value={accessKey} />
 
-      <label htmlFor="receipt" className="block text-sm text-mauve">
+      <label htmlFor="receipt" className="block text-sm text-body">
         تصویر رسید پرداخت
       </label>
       <input
@@ -36,22 +36,22 @@ export function ReceiptUpload({ orderNumber, accessKey }: { orderNumber: string;
         accept="image/jpeg,image/png,image/webp,image/avif,application/pdf"
         required
         onChange={(event) => setTooBig((event.target.files?.[0]?.size ?? 0) > MAX_BYTES)}
-        className="mt-2 block min-h-12 w-full border border-lilac/30 px-4 py-3 text-sm text-mauve file:me-4 file:min-h-9 file:border-0 file:bg-lilac/15 file:px-4 file:text-sm file:text-cream"
+        className="mt-2 block min-h-12 w-full border border-edge px-4 py-3 text-sm text-body file:me-4 file:min-h-9 file:rounded-full file:border-0 file:bg-line file:px-4 file:text-sm file:text-strong"
       />
-      <p className="mt-1.5 text-2xs text-lilac">عکس یا PDF، حداکثر ۴ مگابایت.</p>
+      <p className="mt-1.5 text-2xs text-soft">عکس یا PDF، حداکثر ۴ مگابایت.</p>
 
-      <label htmlFor="receiptNote" className="mt-5 block text-sm text-mauve">
+      <label htmlFor="receiptNote" className="mt-5 block text-sm text-body">
         توضیح
       </label>
       <input
         id="receiptNote"
         name="receiptNote"
-        className="mt-2 min-h-12 w-full border border-lilac/30 bg-transparent px-4 py-3 text-base text-cream"
+        className="mt-2 min-h-12 w-full border border-edge bg-surface px-4 py-3 text-base text-strong"
         placeholder="اختیاری — مثلاً چهار رقم آخر کارت"
       />
 
       {error && (
-        <p role="alert" className="mt-3 text-2xs text-ruby">
+        <p role="alert" className="mt-3 text-2xs text-danger">
           {error}
         </p>
       )}

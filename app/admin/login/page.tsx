@@ -26,11 +26,10 @@ export default async function AdminLoginPage() {
   return (
     <div className="grid min-h-[70svh] place-items-center px-6 py-20 sm:px-10">
       <div className="w-full max-w-sm">
-        <p className="font-latin text-center text-3xl text-cream">{site.nameLatin}</p>
-        <h1 className="font-display mt-4 text-center text-2xl text-cream">
+        <h1 className="font-display mt-4 text-center text-2xl text-strong">
           {firstRun ? 'ساخت حساب مدیر' : 'ورود به پنل مدیریت'}
         </h1>
-        <p className="mt-3 mb-8 text-center text-sm leading-loose text-mauve">
+        <p className="mt-3 mb-8 text-center text-sm leading-loose text-body">
           {firstRun
             ? 'هنوز هیچ مدیری تعریف نشده. این حساب، مدیر اصلی فروشگاه می‌شه و بعداً از داخل پنل می‌تونی مدیرهای دیگه رو اضافه کنی.'
             : 'با نام کاربری و رمزی که برات تعریف شده وارد شو.'}
@@ -39,7 +38,7 @@ export default async function AdminLoginPage() {
         {firstRun ? <OwnerSetupForm needsCode={needsCode} /> : <StaffLoginForm />}
 
         {session?.user && !firstRun && (
-          <p className="mt-6 text-center text-2xs leading-loose text-lilac">
+          <p className="mt-6 text-center text-2xs leading-loose text-soft">
             الان با حساب مشتری{realEmail(session.user.email) && ` (${realEmail(session.user.email)})`} وارد سایت هستی. ورود مدیر جداست و این حساب
             رو عوض می‌کنه.
           </p>

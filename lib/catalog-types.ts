@@ -2,32 +2,31 @@
  * The catalogue's shape, shared by the database layer, the seed fixture and the
  * components.
  *
- * This is deliberately separate from `data/products.ts`: that file is generated
- * and carries every product's full Persian description, so a client component
- * importing `JEWELS` from it would ship a hundred kilobytes of copy to the
- * browser to read thirteen hex values.
- *
  * Nothing here touches the database, so client components can import it freely.
+ * `data/products.ts` is not for them: it carries every product's full text.
  */
 
-/** Jewel accents sampled from `assets/final_here_section_video.mp4`. */
-export const JEWELS = {
-  ruby: '#E23644',
-  berry: '#D03A7C',
-  rose: '#F0619B',
-  tangerine: '#F57A23',
-  amber: '#F5A623',
-  citrus: '#E8C22A',
-  leaf: '#5FA318',
-  teal: '#1A8D97',
-  indigo: '#5A6BD4',
-  grape: '#9A54C6',
-  caramel: '#C98A3E',
-  cocoa: '#A87450',
-  coconut: '#D6C39B',
+/**
+ * The flat light colour behind a product's photo, by its accent. Dark text is
+ * readable on every one of them; `scripts/contrast.mjs` checks it.
+ */
+export const TILES = {
+  ruby: '#F8C9CB',
+  berry: '#F6CFE0',
+  rose: '#FBDCE8',
+  tangerine: '#FFDCC2',
+  amber: '#FFE2A3',
+  citrus: '#FBEDB0',
+  leaf: '#D6EDC0',
+  teal: '#D9E9E6',
+  indigo: '#DCE0F6',
+  grape: '#EAD9F3',
+  caramel: '#F8E3C4',
+  cocoa: '#EEDDCF',
+  coconut: '#F3EAD3',
 } as const
 
-export type JewelName = keyof typeof JEWELS
+export type JewelName = keyof typeof TILES
 export type Category = 'crystals' | 'chocolates' | 'courses'
 
 /** A variant selector, e.g. سایز → کوچک / متوسط / بزرگ. */
@@ -46,6 +45,18 @@ export interface Variant {
   priceToman: number
   stock: number
   isDefault: boolean
+}
+
+export interface Photo {
+  url: string
+  /** Prepared to stand on a coloured tile. Otherwise it fills the tile. */
+  onTile: boolean
+}
+
+export function shownPhoto(image: { url: string; tileUrl: string | null; useOriginal: boolean }): Photo {
+  return image.tileUrl && !image.useOriginal
+    ? { url: image.tileUrl, onTile: true }
+    : { url: image.url, onTile: false }
 }
 
 /**
@@ -82,13 +93,17 @@ export interface Product {
   priceMaxToman?: number
   inStock: boolean
   pieceCount?: number
+  /** Names the colour of its tile. */
   accent: JewelName
-  /** Multi-flavour products shown with the whole jewel range, not one accent. */
+  /** Has more than one flavour, so it is not listed as a flavour itself. */
   rainbow?: true
   options?: OptionGroup[]
   variants?: Variant[]
   isDigital?: boolean
+  /** The original photos, for previews in other apps. */
   images: string[]
+  /** What the shop shows for each of them. */
+  photos: Photo[]
   /** Flattened copy, used for meta descriptions and previews. */
   descriptionFa: string
   /** The brand's own copy with its paragraph structure, in a safe tag subset. */
@@ -99,3 +114,30 @@ export interface Product {
 export function leadVariant(variants: Variant[]): Variant | undefined {
   return [...variants].sort((a, b) => a.priceToman - b.priceToman)[0]
 }
+
+/** What a buyer gets before choosing: the cheapest option they can have now. */
+export function firstAvailable(variants: Variant[]): Variant | undefined {
+  return leadVariant(variants.filter((variant) => variant.stock > 0)) ?? leadVariant(variants)
+}
+
+/** What a card and its option sheet need. Lists reach the browser as this. */
+export type CardProduct = Pick<
+  Product,
+  'slug' | 'nameFa' | 'category' | 'priceToman' | 'priceMaxToman' | 'inStock' | 'accent' | 'options'
+> & { photos: Photo[]; variants: Variant[] }
+
+export const toCard = (product: Product): CardProduct => ({
+  slug: product.slug,
+  nameFa: product.nameFa,
+  category: product.category,
+  priceToman: product.priceToman,
+  priceMaxToman: product.priceMaxToman,
+  inStock: product.inStock,
+  accent: product.accent,
+  options: product.options,
+  photos: product.photos.slice(0, 1),
+  variants: product.variants ?? [],
+})
+
+/** The catalogue as the importer writes it, before there is a database. */
+export type SeedProduct = Omit<Product, 'photos'>

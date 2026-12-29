@@ -54,7 +54,7 @@ export default async function AdminOrders({
 
   return (
     <section aria-labelledby="orders-heading">
-      <h2 id="orders-heading" className="font-display text-xl text-cream">
+      <h2 id="orders-heading" className="font-display text-xl text-strong">
         سفارش‌ها
       </h2>
 
@@ -67,8 +67,8 @@ export default async function AdminOrders({
               href={`/admin/orders?status=${filter.value}`}
               aria-current={current ? 'page' : undefined}
               className={cn(
-                'inline-flex min-h-11 min-w-11 items-center border px-3 text-2xs transition-colors',
-                current ? 'border-gold text-gold' : 'border-lilac/25 text-mauve hover:text-cream',
+                'inline-flex min-h-11 min-w-11 items-center rounded-full border px-3 text-2xs transition-colors',
+                current ? 'border-brand text-brand' : 'border-line text-body hover:text-strong',
               )}
             >
               {filter.labelFa}
@@ -78,14 +78,14 @@ export default async function AdminOrders({
       </nav>
 
       {orders.length === 0 ? (
-        <p className="mt-12 border-y border-lilac/15 py-16 text-center text-sm text-mauve">
+        <p className="mt-12 border-y border-line py-16 text-center text-sm text-body">
           هنوز سفارشی با این وضعیت نیست.
         </p>
       ) : (
         <div className="mt-8 overflow-x-auto">
           <table className="w-full min-w-[640px] text-start text-sm">
             <thead>
-              <tr className="border-b border-lilac/20 text-2xs text-lilac">
+              <tr className="border-b border-line text-2xs text-soft">
                 <th scope="col" className="pb-3 text-start font-normal">شماره</th>
                 <th scope="col" className="pb-3 text-start font-normal">مشتری</th>
                 <th scope="col" className="pb-3 text-start font-normal">اقلام</th>
@@ -94,41 +94,41 @@ export default async function AdminOrders({
                 <th scope="col" className="pb-3 text-start font-normal">تاریخ</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-lilac/10">
+            <tbody className="divide-y divide-line">
               {orders.map((order) => (
                 <tr key={order.id}>
                   <td className="py-3">
                     <Link
                       href={`/admin/orders/${order.orderNumber}`}
-                      className="inline-flex min-h-11 min-w-11 items-center text-gold underline underline-offset-4"
+                      className="inline-flex min-h-11 min-w-11 items-center text-brand underline underline-offset-4"
                       dir="ltr"
                     >
                       {order.orderNumber}
                     </Link>
                   </td>
-                  <td className="py-3 text-mauve">
+                  <td className="py-3 text-body">
                     {order.customerName}
-                    <span className="block text-2xs text-lilac">{order.customerPhone}</span>
+                    <span className="block text-2xs text-soft">{order.customerPhone}</span>
                   </td>
-                  <td className="py-3 text-mauve">{toPersianDigits(order.items.length)}</td>
-                  <td className="py-3 text-gold">{formatToman(order.totalToman)}</td>
+                  <td className="py-3 text-body">{toPersianDigits(order.items.length)}</td>
+                  <td className="py-3 text-brand">{formatToman(order.totalToman)}</td>
                   <td className="py-3">
                     <span
                       className={cn(
                         'text-2xs',
-                        order.status === 'PAYMENT_REVIEW' ? 'text-gold' : 'text-mauve',
+                        order.status === 'PAYMENT_REVIEW' ? 'text-brand' : 'text-body',
                       )}
                     >
                       {statusLabelFa(order.status)}
                     </span>
                     {isTestOrder(order.payments) && (
-                      <span className="block text-2xs text-lilac">آزمایشی</span>
+                      <span className="block text-2xs text-soft">آزمایشی</span>
                     )}
                     {order.attentionNote && (
-                      <span className="block text-2xs text-ruby">نیاز به پیگیری</span>
+                      <span className="block text-2xs text-danger">نیاز به پیگیری</span>
                     )}
                   </td>
-                  <td className="py-3 text-2xs text-lilac">
+                  <td className="py-3 text-2xs text-soft">
                     {toPersianDigits(order.createdAt.toLocaleDateString('fa-IR'))}
                   </td>
                 </tr>

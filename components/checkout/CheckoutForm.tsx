@@ -104,7 +104,7 @@ export function CheckoutForm({
     <form action={formAction} className="mt-10 grid gap-14 lg:grid-cols-[1fr_0.75fr]">
       <div className="space-y-10">
         <section aria-labelledby="contact-heading">
-          <h2 id="contact-heading" className="font-display text-xl text-cream">
+          <h2 id="contact-heading" className="font-display text-xl text-strong">
             اطلاعات تماس
           </h2>
           <div className="mt-5 grid max-w-md gap-5">
@@ -140,7 +140,7 @@ export function CheckoutForm({
         {needsAddress && (
           <>
             <section aria-labelledby="address-heading">
-              <h2 id="address-heading" className="font-display text-xl text-cream">
+              <h2 id="address-heading" className="font-display text-xl text-strong">
                 آدرس تحویل
               </h2>
               <div className="mt-5 grid max-w-md gap-5">
@@ -181,11 +181,11 @@ export function CheckoutForm({
             </section>
 
             <section aria-labelledby="shipping-heading">
-              <h2 id="shipping-heading" className="font-display text-xl text-cream">
+              <h2 id="shipping-heading" className="font-display text-xl text-strong">
                 روش ارسال
               </h2>
               {fieldError('shippingMethodId') && (
-                <p role="alert" className="mt-2 text-2xs text-ruby">
+                <p role="alert" className="mt-2 text-2xs text-danger">
                   {fieldError('shippingMethodId')}
                 </p>
               )}
@@ -198,27 +198,27 @@ export function CheckoutForm({
                     onClick={() => setShippingMethodId(method.id)}
                     aria-pressed={shippingMethodId === method.id}
                     className={cn(
-                      'flex min-h-14 items-center justify-between gap-4 border px-4 py-3 text-start transition-colors',
+                      'flex min-h-14 items-center justify-between gap-4 rounded-2xl border px-4 py-3 text-start transition-colors',
                       shippingMethodId === method.id
-                        ? 'border-gold'
-                        : 'border-lilac/25 hover:border-lilac/60',
+                        ? 'border-brand'
+                        : 'border-line hover:border-brand',
                     )}
                   >
                     <span>
-                      <span className="block text-sm text-cream">{method.nameFa}</span>
-                      <span className="mt-0.5 block text-2xs text-lilac">
+                      <span className="block text-sm text-strong">{method.nameFa}</span>
+                      <span className="mt-0.5 block text-2xs text-soft">
                         {toPersianDigits(method.estimatedDaysMin)} تا{' '}
                         {toPersianDigits(method.estimatedDaysMax)} روز کاری
                       </span>
                     </span>
-                    <span className="shrink-0 text-sm text-gold">
+                    <span className="shrink-0 text-sm text-brand">
                       {method.costToman > 0 ? formatToman(method.costToman) : 'در هماهنگی'}
                     </span>
                   </button>
                 ))}
               </div>
               {selectedMethod?.descriptionFa && (
-                <p className="mt-3 max-w-md text-2xs leading-loose text-lilac">
+                <p className="mt-3 max-w-md text-2xs leading-loose text-soft">
                   {selectedMethod.descriptionFa}
                 </p>
               )}
@@ -227,7 +227,7 @@ export function CheckoutForm({
         )}
 
         <section aria-labelledby="note-heading">
-          <h2 id="note-heading" className="font-display text-xl text-cream">
+          <h2 id="note-heading" className="font-display text-xl text-strong">
             توضیح برای ما
           </h2>
           <div className="mt-5 max-w-md">
@@ -236,10 +236,10 @@ export function CheckoutForm({
         </section>
 
         <section aria-labelledby="payment-heading">
-          <h2 id="payment-heading" className="font-display text-xl text-cream">
+          <h2 id="payment-heading" className="font-display text-xl text-strong">
             پرداخت
           </h2>
-          <p className="mt-4 max-w-md text-sm leading-loose text-mauve">
+          <p className="mt-4 max-w-md text-sm leading-loose text-body">
             {paymentDriver === 'card_to_card'
               ? bankNoteFa
               : paymentDriver === 'mock'
@@ -251,27 +251,27 @@ export function CheckoutForm({
 
       <aside
         aria-label="خلاصه سفارش"
-        className="lg:sticky lg:top-24 lg:h-fit lg:border-s lg:border-lilac/15 lg:ps-10"
+        className="lg:sticky lg:top-24 lg:h-fit lg:border-s lg:border-line lg:ps-10"
       >
-        <h2 className="font-display text-lg text-cream">خلاصه</h2>
+        <h2 className="font-display text-lg text-strong">خلاصه</h2>
 
         <ul className="mt-5 space-y-3">
           {cart.lines.map((line) => (
             <li key={line.key} className="flex justify-between gap-4 text-sm">
               <Link
                 href={`/product/${line.productSlug}`}
-                className="text-mauve transition-colors hover:text-cream"
+                className="text-body transition-colors hover:text-strong"
               >
                 {line.productNameFa}
-                <span className="ms-2 text-lilac">×{toPersianDigits(line.quantity)}</span>
+                <span className="ms-2 text-soft">×{toPersianDigits(line.quantity)}</span>
               </Link>
-              <span className="shrink-0 text-gold">{formatToman(line.lineTotalToman)}</span>
+              <span className="shrink-0 text-brand">{formatToman(line.lineTotalToman)}</span>
             </li>
           ))}
         </ul>
 
-        <div className="mt-6 border-t border-lilac/15 pt-4">
-          <label htmlFor="coupon" className="text-sm text-mauve">
+        <div className="mt-6 border-t border-line pt-4">
+          <label htmlFor="coupon" className="text-sm text-body">
             کد تخفیف
           </label>
           <div className="mt-2 flex gap-2">
@@ -279,7 +279,7 @@ export function CheckoutForm({
               id="coupon"
               value={couponCode}
               onChange={(event) => setCouponCode(event.target.value)}
-              className="min-h-11 w-full border border-lilac/30 bg-transparent px-3 text-sm text-cream placeholder:text-lilac/60"
+              className="min-h-11 w-full border border-edge bg-surface px-3 text-sm text-strong placeholder:text-soft"
               placeholder="مثلاً LILLY10"
             />
             <Button
@@ -292,16 +292,16 @@ export function CheckoutForm({
           </div>
           <input type="hidden" name="couponCode" value={appliedCoupon} />
           {quote.couponError && (
-            <p role="alert" className="mt-2 text-2xs text-ruby">
+            <p role="alert" className="mt-2 text-2xs text-danger">
               {quote.couponError}
             </p>
           )}
           {appliedCoupon && !quote.couponError && quote.discountToman > 0 && (
-            <p className="mt-2 text-2xs text-leaf">کد تخفیف اعمال شد.</p>
+            <p className="mt-2 text-2xs text-ok">کد تخفیف اعمال شد.</p>
           )}
         </div>
 
-        <dl className="mt-6 space-y-2 border-t border-lilac/15 pt-4 text-sm">
+        <dl className="mt-6 space-y-2 border-t border-line pt-4 text-sm">
           <Row label="جمع محصولات" value={formatToman(quote.subtotalToman)} />
           {quote.discountToman > 0 && (
             <Row label="تخفیف" value={`− ${formatToman(quote.discountToman)}`} tone="leaf" />
@@ -314,31 +314,31 @@ export function CheckoutForm({
           )}
         </dl>
 
-        <div className="mt-4 flex items-baseline justify-between border-t border-lilac/15 pt-4">
-          <span className="text-sm text-mauve">مبلغ قابل پرداخت</span>
-          <span className="font-display text-2xl text-gold">{formatToman(quote.totalToman)}</span>
+        <div className="mt-4 flex items-baseline justify-between border-t border-line pt-4">
+          <span className="text-sm text-body">مبلغ قابل پرداخت</span>
+          <span className="font-display text-2xl text-brand">{formatToman(quote.totalToman)}</span>
         </div>
 
         {state && (
-          <p role="alert" className="mt-4 text-2xs leading-loose text-ruby">
+          <p role="alert" className="mt-4 text-2xs leading-loose text-danger">
             {state.message}
           </p>
         )}
 
         {needsSignIn ? (
-          <div className="mt-6 border-s-2 border-gold ps-4">
-            <p className="text-sm leading-loose text-mauve">{needsSignIn}</p>
+          <div className="mt-6 border-s-2 border-brand ps-4">
+            <p className="text-sm leading-loose text-body">{needsSignIn}</p>
             <ButtonLink href="/sign-in?next=/checkout" size="lg" className="mt-4 w-full">
               ورود به حساب
             </ButtonLink>
           </div>
         ) : (
-          <Button type="submit" size="lg" loading={pending} className="mt-6 w-full">
+          <Button type="submit" variant="buy" size="lg" loading={pending} className="mt-6 w-full">
             ثبت سفارش
           </Button>
         )}
 
-        <p className="mt-3 text-2xs leading-loose text-lilac">
+        <p className="mt-3 text-2xs leading-loose text-soft">
           محصولات آماده همین موقع پرداخت می‌شن؛ فقط سفارش اختصاصی بعد از هماهنگیه.
         </p>
       </aside>
@@ -349,8 +349,8 @@ export function CheckoutForm({
 function Row({ label, value, tone }: { label: string; value: string; tone?: 'leaf' }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="text-mauve">{label}</dt>
-      <dd className={tone === 'leaf' ? 'text-leaf' : 'text-cream'}>{value}</dd>
+      <dt className="text-body">{label}</dt>
+      <dd className={tone === 'leaf' ? 'text-ok' : 'text-strong'}>{value}</dd>
     </div>
   )
 }

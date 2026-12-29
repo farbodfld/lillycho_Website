@@ -191,7 +191,7 @@ try {
   const adminContext = await contextFor(admin.cookie)
   const adminPage = await adminContext.newPage()
 
-  for (const path of ['/admin', '/admin/products', '/admin/orders', '/admin/custom-orders', '/admin/coupons', '/admin/shipping', '/admin/settings']) {
+  for (const path of ['/admin', '/admin/home', '/admin/products', '/admin/orders', '/admin/custom-orders', '/admin/coupons', '/admin/shipping', '/admin/settings']) {
     const response = await adminPage.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded' })
     check(`admin opens ${path}`, response?.status() === 200 && new URL(adminPage.url()).pathname === path)
   }

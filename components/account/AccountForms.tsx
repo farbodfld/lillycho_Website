@@ -13,9 +13,9 @@ import { Field } from '@/components/ui/Field'
 
 function Result({ state }: { state: AccountState }) {
   if (!state) return null
-  if (state.ok) return <p className="text-2xs text-leaf">{state.data}</p>
+  if (state.ok) return <p className="text-2xs text-ok">{state.data}</p>
   return (
-    <p role="alert" className="text-2xs text-ruby">
+    <p role="alert" className="text-2xs text-danger">
       {state.message}
     </p>
   )
@@ -131,12 +131,12 @@ export function AddressCard({ address }: { address: AddressView }) {
 
   if (editing) {
     return (
-      <div className="border border-gold/40 p-5">
+      <div className="rounded-2xl border border-edge p-5">
         <AddressForm address={address} onDone={() => setEditing(false)} />
         <button
           type="button"
           onClick={() => setEditing(false)}
-          className="mt-3 inline-flex min-h-11 min-w-11 items-center text-2xs text-lilac underline underline-offset-4 hover:text-cream"
+          className="mt-3 inline-flex min-h-11 min-w-11 items-center text-2xs text-soft underline underline-offset-4 hover:text-strong"
         >
           بی‌خیال
         </button>
@@ -145,14 +145,14 @@ export function AddressCard({ address }: { address: AddressView }) {
   }
 
   return (
-    <div className="border border-lilac/20 p-5">
+    <div className="rounded-2xl border border-line p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <p className="text-sm text-cream">
-          {address.fullName} <span className="text-2xs text-lilac">{address.phone}</span>
+        <p className="text-sm text-strong">
+          {address.fullName} <span className="text-2xs text-soft">{address.phone}</span>
         </p>
-        {address.isDefault && <span className="text-2xs text-gold">پیش‌فرض</span>}
+        {address.isDefault && <span className="text-2xs text-brand">پیش‌فرض</span>}
       </div>
-      <p className="mt-2 text-sm leading-loose text-mauve">
+      <p className="mt-2 text-sm leading-loose text-body">
         {address.province}، {address.city}، {address.line1}
         {address.postalCode && ` — کد پستی ${address.postalCode}`}
       </p>
@@ -161,7 +161,7 @@ export function AddressCard({ address }: { address: AddressView }) {
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="inline-flex min-h-11 min-w-11 items-center text-2xs text-mauve underline underline-offset-4 hover:text-cream"
+          className="inline-flex min-h-11 min-w-11 items-center text-2xs text-body underline underline-offset-4 hover:text-strong"
         >
           ویرایش
         </button>
@@ -171,7 +171,7 @@ export function AddressCard({ address }: { address: AddressView }) {
             <button
               type="submit"
               disabled={settingDefault}
-              className="inline-flex min-h-11 min-w-11 items-center text-2xs text-mauve underline underline-offset-4 hover:text-cream disabled:opacity-50"
+              className="inline-flex min-h-11 min-w-11 items-center text-2xs text-body underline underline-offset-4 hover:text-strong disabled:opacity-50"
             >
               پیش‌فرض کن
             </button>
@@ -182,7 +182,7 @@ export function AddressCard({ address }: { address: AddressView }) {
           <button
             type="submit"
             disabled={deleting}
-            className="inline-flex min-h-11 min-w-11 items-center text-2xs text-lilac underline underline-offset-4 hover:text-ruby disabled:opacity-50"
+            className="inline-flex min-h-11 min-w-11 items-center text-2xs text-soft underline underline-offset-4 hover:text-danger disabled:opacity-50"
           >
             حذف
           </button>
@@ -203,7 +203,7 @@ export function NewAddress({ defaults }: { defaults: { fullName: string; phone: 
     )
   }
   return (
-    <div className="border border-gold/40 p-5">
+    <div className="rounded-2xl border border-edge p-5">
       <AddressForm defaults={defaults} onDone={() => setOpen(false)} />
     </div>
   )

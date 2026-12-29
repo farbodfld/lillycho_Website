@@ -1,34 +1,23 @@
-/**
- * Movement ten: the questions people actually ask in the DMs.
- *
- * Entrance: `rise`.
- */
-
 import { faq } from '@/data/site'
-import { Reveal } from '@/components/Reveal'
 import { Accordion } from '@/components/ui/Accordion'
 import { ButtonLink } from '@/components/ui/Button'
 
+/** What people ask before they buy: how long, how to store it, where to. */
+const QUESTIONS = ['سفارشم چند روزه آماده می‌شه؟', 'کریستال خوراکی رو چطور نگه دارم؟', 'به شهرستان هم ارسال می‌کنید؟']
+
 export function FaqSection() {
+  const items = QUESTIONS.flatMap((question) => faq.filter((item) => item.questionFa === question))
   return (
-    <Reveal
-      type="rise"
-      aria-labelledby="faq-heading"
-      className="bg-ink px-6 py-28 sm:px-10 md:py-36"
-    >
-      <div className="mx-auto max-w-3xl">
-        <h2 data-reveal id="faq-heading" className="font-display text-4xl text-cream md:text-5xl">
-          سوال‌های پرتکرار
+    <section aria-labelledby="faq-heading" className="wrap pt-12 lg:pt-22">
+      <div className="arrive lg:max-w-3xl">
+        <h2 id="faq-heading" className="section-title mb-2">
+          قبل از خرید بدونی
         </h2>
-        <div data-reveal className="mt-10">
-          <Accordion items={faq.slice(0, 5)} />
-        </div>
-        <div data-reveal className="mt-10">
-          <ButtonLink href="/faq" variant="quiet">
-            همه‌ی سوال‌ها و شرایط سفارش
-          </ButtonLink>
-        </div>
+        <Accordion items={items} />
+        <ButtonLink href="/faq" variant="quiet" className="mt-3 px-0">
+          همه‌ی سوال‌ها
+        </ButtonLink>
       </div>
-    </Reveal>
+    </section>
   )
 }

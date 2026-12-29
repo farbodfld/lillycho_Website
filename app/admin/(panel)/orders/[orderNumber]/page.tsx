@@ -64,19 +64,19 @@ export default async function AdminOrderDetail({
 
   return (
     <section aria-labelledby="order-heading">
-      <Link href="/admin/orders" className="text-2xs text-lilac underline underline-offset-4">
+      <Link href="/admin/orders" className="text-2xs text-soft underline underline-offset-4">
         ← همه‌ی سفارش‌ها
       </Link>
 
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-4">
-        <h2 id="order-heading" className="font-display text-2xl text-cream" dir="ltr">
+        <h2 id="order-heading" className="font-display text-2xl text-strong" dir="ltr">
           {order.orderNumber}
         </h2>
-        <p className="text-sm text-gold">{statusLabelFa(order.status)}</p>
+        <p className="text-sm text-brand">{statusLabelFa(order.status)}</p>
       </div>
 
       {isTestOrder(order.payments) && (
-        <p className="mt-4 border-s-2 border-lilac ps-4 text-sm text-mauve">
+        <p className="mt-4 border-s-2 border-edge ps-4 text-sm text-body">
           سفارش آزمایشی: از درگاه آزمایشی رد شده و پول واقعی پشتش نیست.
         </p>
       )}
@@ -86,11 +86,11 @@ export default async function AdminOrderDetail({
       <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_0.8fr]">
         <div className="space-y-10">
           {gateway.length > 0 && (
-            <section aria-labelledby="gateway-heading" className="border border-lilac/25 p-5">
-              <h3 id="gateway-heading" className="font-display text-lg text-cream">
+            <section aria-labelledby="gateway-heading" className="rounded-2xl border border-line p-5">
+              <h3 id="gateway-heading" className="font-display text-lg text-strong">
                 پرداخت آنلاین
               </h3>
-              <ul className="mt-3 space-y-2 text-sm text-mauve">
+              <ul className="mt-3 space-y-2 text-sm text-body">
                 {gateway.map((payment) => (
                   <li key={payment.id}>
                     {formatToman(payment.amountToman)} — {gatewayLabel(payment)}
@@ -115,29 +115,29 @@ export default async function AdminOrderDetail({
           )}
 
           <section aria-labelledby="items-heading">
-            <h3 id="items-heading" className="font-display text-lg text-cream">
+            <h3 id="items-heading" className="font-display text-lg text-strong">
               اقلام
             </h3>
-            <ul className="mt-4 divide-y divide-lilac/10 border-y border-lilac/10">
+            <ul className="mt-4 divide-y divide-line border-y border-line">
               {order.items.map((item) => {
                 const options = (item.optionsSnapshot ?? {}) as Record<string, string>
                 return (
                   <li key={item.id} className="flex justify-between gap-4 py-3 text-sm">
                     <div className="min-w-0">
-                      <p className="text-cream">{item.productNameFa}</p>
+                      <p className="text-strong">{item.productNameFa}</p>
                       {Object.keys(options).length > 0 && (
-                        <p className="mt-1 text-2xs text-lilac">
+                        <p className="mt-1 text-2xs text-soft">
                           {Object.entries(options)
                             .map(([label, value]) => `${label}: ${value}`)
                             .join('، ')}
                         </p>
                       )}
-                      <p className="mt-1 text-2xs text-lilac">
+                      <p className="mt-1 text-2xs text-soft">
                         {toPersianDigits(item.quantity)} × {formatToman(item.unitPriceToman)}
                         {item.isDigital ? ' — محصول دیجیتال' : ''}
                       </p>
                     </div>
-                    <p className="shrink-0 text-gold">{formatToman(item.lineTotalToman)}</p>
+                    <p className="shrink-0 text-brand">{formatToman(item.lineTotalToman)}</p>
                   </li>
                 )
               })}
@@ -157,9 +157,9 @@ export default async function AdminOrderDetail({
                   value={order.shippingToman > 0 ? formatToman(order.shippingToman) : 'در هماهنگی'}
                 />
               )}
-              <div className="flex justify-between gap-4 border-t border-lilac/15 pt-2">
-                <dt className="text-mauve">مبلغ کل</dt>
-                <dd className="font-display text-lg text-gold">{formatToman(order.totalToman)}</dd>
+              <div className="flex justify-between gap-4 border-t border-line pt-2">
+                <dt className="text-body">مبلغ کل</dt>
+                <dd className="font-display text-lg text-brand">{formatToman(order.totalToman)}</dd>
               </div>
             </dl>
           </section>
@@ -176,17 +176,17 @@ export default async function AdminOrderDetail({
 
           {order.grants.length > 0 && (
             <section aria-labelledby="grants-heading">
-              <h3 id="grants-heading" className="font-display text-lg text-cream">
+              <h3 id="grants-heading" className="font-display text-lg text-strong">
                 دسترسی‌های ثبت‌شده
               </h3>
               <ul className="mt-3 space-y-2 text-sm">
                 {order.grants.map((grant) => (
-                  <li key={grant.id} className="text-mauve">
+                  <li key={grant.id} className="text-body">
                     <a
                       href={grant.accessUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-gold underline underline-offset-4"
+                      className="text-brand underline underline-offset-4"
                       dir="ltr"
                     >
                       {grant.accessUrl}
@@ -198,7 +198,7 @@ export default async function AdminOrderDetail({
           )}
         </div>
 
-        <aside className="space-y-8 lg:border-s lg:border-lilac/15 lg:ps-8">
+        <aside className="space-y-8 lg:border-s lg:border-line lg:ps-8">
           <StatusControl
             orderId={order.id}
             current={order.status}
@@ -207,7 +207,7 @@ export default async function AdminOrderDetail({
           />
 
           <section aria-labelledby="customer-heading">
-            <h3 id="customer-heading" className="font-display text-lg text-cream">
+            <h3 id="customer-heading" className="font-display text-lg text-strong">
               مشتری
             </h3>
             <dl className="mt-3 space-y-1.5 text-sm">
@@ -220,10 +220,10 @@ export default async function AdminOrderDetail({
 
           {address?.line1 && (
             <section aria-labelledby="addr-heading">
-              <h3 id="addr-heading" className="font-display text-lg text-cream">
+              <h3 id="addr-heading" className="font-display text-lg text-strong">
                 آدرس
               </h3>
-              <p className="mt-3 text-sm leading-loose text-mauve">
+              <p className="mt-3 text-sm leading-loose text-body">
                 {address.province}، {address.city}
                 <br />
                 {address.line1}
@@ -239,10 +239,10 @@ export default async function AdminOrderDetail({
 
           {order.noteFa && (
             <section aria-labelledby="note-heading">
-              <h3 id="note-heading" className="font-display text-lg text-cream">
+              <h3 id="note-heading" className="font-display text-lg text-strong">
                 یادداشت مشتری
               </h3>
-              <p className="mt-3 text-sm leading-loose text-mauve">{order.noteFa}</p>
+              <p className="mt-3 text-sm leading-loose text-body">{order.noteFa}</p>
             </section>
           )}
         </aside>
@@ -262,8 +262,8 @@ function gatewayLabel(payment: { status: string; unverifiedSince: Date | null })
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="text-lilac">{label}</dt>
-      <dd className="text-mauve">{value}</dd>
+      <dt className="text-soft">{label}</dt>
+      <dd className="text-body">{value}</dd>
     </div>
   )
 }

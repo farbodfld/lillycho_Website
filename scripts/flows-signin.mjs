@@ -76,7 +76,8 @@ try {
   const account = await page.textContent('body')
   check('signed in, with the number confirmed', account.includes(NEW) && account.includes('تأیید شده'))
   check('the placeholder address is shown nowhere', !(await page.content()).includes('.invalid'))
-  check('the header knows', await page.locator('header a[href="/account"]').first().isVisible())
+  await page.getByRole('button', { name: 'باز کردن منو' }).click()
+  check('the header knows', await page.locator('header a[href="/account"]').filter({ visible: true }).first().isVisible())
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/account.png`, fullPage: true })
 
   // A customer who signed in with Google adds a number: first one that is

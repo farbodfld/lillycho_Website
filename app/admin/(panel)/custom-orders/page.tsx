@@ -48,7 +48,7 @@ export default async function AdminCustomOrders({
 
   return (
     <section aria-labelledby="custom-heading">
-      <h2 id="custom-heading" className="font-display text-xl text-cream">
+      <h2 id="custom-heading" className="font-display text-xl text-strong">
         سفارش‌های اختصاصی
       </h2>
 
@@ -61,8 +61,8 @@ export default async function AdminCustomOrders({
               href={`/admin/custom-orders?status=${filter.value}`}
               aria-current={current ? 'page' : undefined}
               className={cn(
-                'inline-flex min-h-11 min-w-11 items-center border px-3 text-2xs transition-colors',
-                current ? 'border-gold text-gold' : 'border-lilac/25 text-mauve hover:text-cream',
+                'inline-flex min-h-11 min-w-11 items-center rounded-full border px-3 text-2xs transition-colors',
+                current ? 'border-brand text-brand' : 'border-line text-body hover:text-strong',
               )}
             >
               {filter.labelFa}
@@ -72,7 +72,7 @@ export default async function AdminCustomOrders({
       </nav>
 
       {requests.length === 0 ? (
-        <p className="mt-12 border-y border-lilac/15 py-16 text-center text-sm text-mauve">
+        <p className="mt-12 border-y border-line py-16 text-center text-sm text-body">
           درخواستی با این وضعیت نیست.
         </p>
       ) : (
@@ -95,33 +95,33 @@ export default async function AdminCustomOrders({
             ].filter(([, value]) => value) as [string, string][]
 
             return (
-              <li key={request.id} className="border border-lilac/20 p-5">
+              <li key={request.id} className="rounded-2xl border border-line p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-3">
-                  <h3 className="text-base text-cream">
+                  <h3 className="text-base text-strong">
                     {request.name}{' '}
-                    <span dir="ltr" className="text-2xs text-lilac">
+                    <span dir="ltr" className="text-2xs text-soft">
                       CO-{request.id.slice(-6).toUpperCase()}
                     </span>
                   </h3>
-                  <p className="text-2xs text-lilac">
+                  <p className="text-2xs text-soft">
                     {toPersianDigits(request.createdAt.toLocaleDateString('fa-IR'))}
                   </p>
                 </div>
 
                 <p className="mt-2 flex flex-wrap gap-4 text-sm">
-                  <a href={`tel:${request.phone}`} dir="ltr" className="inline-flex min-h-11 min-w-11 items-center text-gold underline underline-offset-4">
+                  <a href={`tel:${request.phone}`} dir="ltr" className="inline-flex min-h-11 min-w-11 items-center text-brand underline underline-offset-4">
                     {request.phone}
                   </a>
                   <a
                     href={whatsappUrl(request.phone)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-11 min-w-11 items-center text-mauve underline underline-offset-4 hover:text-cream"
+                    className="inline-flex min-h-11 min-w-11 items-center text-body underline underline-offset-4 hover:text-strong"
                   >
                     واتساپ
                   </a>
                   {request.instagram && (
-                    <span dir="ltr" className="inline-flex min-h-11 min-w-11 items-center text-mauve">
+                    <span dir="ltr" className="inline-flex min-h-11 min-w-11 items-center text-body">
                       @{request.instagram.replace(/^@/, '')}
                     </span>
                   )}
@@ -130,8 +130,8 @@ export default async function AdminCustomOrders({
                 <dl className="mt-4 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
                   {details.map(([label, value]) => (
                     <div key={label} className="flex gap-3">
-                      <dt className="shrink-0 text-lilac">{label}:</dt>
-                      <dd className="text-mauve">{value}</dd>
+                      <dt className="shrink-0 text-soft">{label}:</dt>
+                      <dd className="text-body">{value}</dd>
                     </div>
                   ))}
                 </dl>

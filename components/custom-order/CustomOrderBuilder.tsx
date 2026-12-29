@@ -147,13 +147,13 @@ export function CustomOrderBuilder() {
     const links = handoffLinks(sent.summary)
     return (
       <div className="mx-auto max-w-2xl">
-        <h1 className="font-display text-3xl text-cream md:text-4xl">سفارشت آماده‌ی ارساله 💜</h1>
-        <p className="mt-4 text-base leading-loose text-mauve">
+        <h1 className="font-display text-3xl text-strong md:text-4xl">سفارشت آماده‌ی ارساله 💜</h1>
+        <p className="mt-4 text-base leading-loose text-body">
           متن سفارش نوشته شده. بفرستش تا با هم نهاییش کنیم.
         </p>
         {sent.reference && (
-          <p className="mt-3 text-sm text-lilac">
-            شماره پیگیری: <span dir="ltr" className="text-gold">{sent.reference}</span>
+          <p className="mt-3 text-sm text-soft">
+            شماره پیگیری: <span dir="ltr" className="text-brand">{sent.reference}</span>
           </p>
         )}
 
@@ -172,7 +172,7 @@ export function CustomOrderBuilder() {
           </ButtonLink>
         </div>
 
-        <pre className="mt-10 overflow-x-auto bg-plum/60 p-5 text-sm leading-loose whitespace-pre-wrap text-mauve">
+        <pre className="mt-10 overflow-x-auto rounded-2xl bg-surface p-5 text-sm leading-loose whitespace-pre-wrap text-body">
           {sent.summary}
         </pre>
 
@@ -184,7 +184,7 @@ export function CustomOrderBuilder() {
             setStep(0)
             setSent(null)
           }}
-          className="mt-6 inline-flex min-h-11 items-center text-sm text-lilac underline underline-offset-4 transition-colors hover:text-cream"
+          className="mt-6 inline-flex min-h-11 items-center text-sm text-soft underline underline-offset-4 transition-colors hover:text-strong"
         >
           شروع یک سفارش جدید
         </button>
@@ -198,14 +198,14 @@ export function CustomOrderBuilder() {
     <div className="grid gap-12 lg:grid-cols-[1fr_0.62fr] lg:gap-16">
       <div>
         <div className="flex items-baseline justify-between gap-4">
-          <h1 className="font-display text-3xl text-cream md:text-4xl">سفارش اختصاصی</h1>
-          <p className="shrink-0 text-sm text-lilac" aria-live="polite">
+          <h1 className="font-display text-3xl text-strong md:text-4xl">سفارش اختصاصی</h1>
+          <p className="shrink-0 text-sm text-soft" aria-live="polite">
             قدم {toPersianDigits(step + 1)} از {toPersianDigits(STEPS.length)}
           </p>
         </div>
 
         <div
-          className="mt-4 h-px w-full bg-lilac/20"
+          className="mt-4 h-px w-full bg-line"
           role="progressbar"
           aria-valuemin={1}
           aria-valuemax={STEPS.length}
@@ -213,7 +213,7 @@ export function CustomOrderBuilder() {
           aria-label="پیشرفت سفارش"
         >
           <div
-            className="h-px bg-gold transition-[width] duration-500 ease-out"
+            className="h-px bg-brand transition-[width] duration-500 ease-out"
             style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
           />
         </div>
@@ -244,7 +244,7 @@ export function CustomOrderBuilder() {
           {step === 2 && (
             <StepShell title="بریم سراغ جزئیات" subtitle="هر چقدر دقیق‌تر، نتیجه نزدیک‌تر به ذهنت.">
               <fieldset>
-                <legend className="text-sm text-mauve">نوع شکلات</legend>
+                <legend className="text-sm text-body">نوع شکلات</legend>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   {chocolateTypes.map((type) => {
                     const active = draft.chocolateTypes?.includes(type) ?? false
@@ -255,10 +255,10 @@ export function CustomOrderBuilder() {
                         onClick={() => toggleChocolate(type)}
                         aria-pressed={active}
                         className={cn(
-                          'inline-flex min-h-11 items-center border px-4 text-sm transition-colors',
+                          'inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition-colors',
                           active
-                            ? 'border-gold text-gold'
-                            : 'border-lilac/30 text-mauve hover:border-lilac/70 hover:text-cream',
+                            ? 'border-brand text-brand'
+                            : 'border-edge text-body hover:border-brand hover:text-strong',
                         )}
                       >
                         {type}
@@ -340,7 +340,7 @@ export function CustomOrderBuilder() {
                 value={draft.shipping}
                 onSelect={(v) => set('shipping', v)}
               />
-              <p className="text-2xs leading-loose text-lilac">
+              <p className="text-2xs leading-loose text-soft">
                 هزینه ارسال بر عهده‌ی مشتریه و بعد از هماهنگی محاسبه می‌شه.
               </p>
             </StepShell>
@@ -423,9 +423,9 @@ export function CustomOrderBuilder() {
 
       <aside
         aria-label="خلاصه سفارش"
-        className="lg:sticky lg:top-24 lg:h-fit lg:border-s lg:border-lilac/15 lg:ps-10"
+        className="lg:sticky lg:top-24 lg:h-fit lg:border-s lg:border-line lg:ps-10"
       >
-        <h2 className="font-display text-lg text-cream">تا اینجا</h2>
+        <h2 className="font-display text-lg text-strong">تا اینجا</h2>
         <SummaryList draft={draft} />
       </aside>
     </div>
@@ -444,8 +444,8 @@ function StepShell({
   return (
     <div className="max-w-md space-y-6">
       <div>
-        <h2 className="font-display text-2xl leading-snug text-cream">{title}</h2>
-        {subtitle && <p className="mt-2 text-sm leading-loose text-lilac">{subtitle}</p>}
+        <h2 className="font-display text-2xl leading-snug text-strong">{title}</h2>
+        {subtitle && <p className="mt-2 text-sm leading-loose text-soft">{subtitle}</p>}
       </div>
       {children}
     </div>
@@ -474,10 +474,10 @@ function ChoiceGroup({
             onClick={() => onSelect(option)}
             aria-pressed={value === option}
             className={cn(
-              'inline-flex min-h-12 items-center border px-5 text-base transition-colors',
+              'inline-flex min-h-12 items-center rounded-full border px-5 text-base transition-colors',
               value === option
-                ? 'border-gold text-gold'
-                : 'border-lilac/30 text-mauve hover:border-lilac/70 hover:text-cream',
+                ? 'border-brand text-brand'
+                : 'border-edge text-body hover:border-brand hover:text-strong',
             )}
           >
             {option}
@@ -512,7 +512,7 @@ function SummaryList({ draft }: { draft: Draft }) {
 
   if (rows.length === 0) {
     return (
-      <p className="mt-4 text-sm leading-loose text-lilac">
+      <p className="mt-4 text-sm leading-loose text-soft">
         هر چی انتخاب کنی همین‌جا جمع می‌شه، تا آخرش بدونی چی داری سفارش می‌دی.
       </p>
     )
@@ -522,8 +522,8 @@ function SummaryList({ draft }: { draft: Draft }) {
     <dl className="mt-5 space-y-3">
       {rows.map((row) => (
         <div key={row.label} className="flex gap-3 text-sm">
-          <dt className="w-24 shrink-0 text-lilac">{row.label}</dt>
-          <dd className="text-mauve">{row.text}</dd>
+          <dt className="w-24 shrink-0 text-soft">{row.label}</dt>
+          <dd className="text-body">{row.text}</dd>
         </div>
       ))}
     </dl>

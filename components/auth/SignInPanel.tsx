@@ -33,21 +33,20 @@ export function SignInPanel({
   return (
     <div className="w-full max-w-sm">
       <div className="text-center">
-        <p className="font-latin text-3xl text-cream">{site.nameLatin}</p>
-        <h1 className="font-display mt-4 text-2xl leading-snug text-cream">ورود یا ساخت حساب</h1>
-        <p className="mt-3 text-sm leading-loose text-mauve">
+        <h1 className="font-display mt-4 text-2xl leading-snug text-strong">ورود یا ساخت حساب</h1>
+        <p className="mt-3 text-sm leading-loose text-body">
           اولین باری که وارد بشی، حسابت خودکار ساخته می‌شه و رمزی لازم نیست.
         </p>
       </div>
 
       {problem && (
-        <p role="alert" className="mt-6 border-s-2 border-ruby ps-4 text-sm leading-loose text-mauve">
+        <p role="alert" className="mt-6 border-s-2 border-danger ps-4 text-sm leading-loose text-body">
           {problem}
         </p>
       )}
 
       <section aria-labelledby="sms-heading" className="mt-8">
-        <h2 id="sms-heading" className="mb-4 font-display text-lg text-cream">
+        <h2 id="sms-heading" className="mb-4 font-display text-lg text-strong">
           ورود با پیامک
         </h2>
         <PhoneCodeForm
@@ -61,7 +60,7 @@ export function SignInPanel({
 
       {googleOn && (
         <>
-          <p className="my-7 flex items-center gap-4 text-2xs text-lilac before:h-px before:flex-1 before:bg-lilac/20 after:h-px after:flex-1 after:bg-lilac/20">
+          <p className="my-7 flex items-center gap-4 text-2xs text-soft before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
             یا
           </p>
           <Button variant="secondary" size="lg" className="w-full" onClick={google.start} loading={google.pending}>
@@ -71,7 +70,7 @@ export function SignInPanel({
         </>
       )}
 
-      <p className="mt-8 text-2xs leading-loose text-lilac">
+      <p className="mt-8 text-2xs leading-loose text-soft">
         اگه قبلاً بدون حساب سفارش دادی، با همون شماره{googleOn && ' یا همون ایمیل گوگل'} وارد شو تا
         اون سفارش‌ها هم توی حسابت بیان. خرید بدون حساب هم همچنان ممکنه.
       </p>

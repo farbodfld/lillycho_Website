@@ -169,7 +169,7 @@ describe('the admin panel', () => {
     const admin = await makeUser('admin')
     await as(admin.visitor, () =>
       updateProductAction({}, formOf({
-        productId, nameFa: 'تست', pieceCount: '', isActive: 'on',
+        productId, nameFa: 'تست', pieceCount: '', accent: 'grape', isActive: 'on',
         descriptionHtml: '<p onclick="x()">سلام <img src=x onerror=alert(1)><script>alert(1)</script></p>',
       })),
     )

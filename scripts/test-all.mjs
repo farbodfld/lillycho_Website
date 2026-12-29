@@ -119,6 +119,7 @@ try {
           run('responsive, signed-in pages', 'node scripts/responsive-auth.mjs'),
           run('demo flows', 'node scripts/flows-demo.mjs', { DEMO_URL: demoUrl }),
           run('hero film', 'node scripts/flows-hero.mjs'),
+          run('home page and photos in the panel', 'node scripts/flows-home.mjs'),
           run('sign-in flows', 'node scripts/flows-signin.mjs', { DEMO_URL: demoUrl }),
         ]),
       ),

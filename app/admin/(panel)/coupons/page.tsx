@@ -14,27 +14,27 @@ export default async function AdminCoupons() {
 
   return (
     <section aria-labelledby="coupons-heading">
-      <h2 id="coupons-heading" className="font-display text-xl text-cream">
+      <h2 id="coupons-heading" className="font-display text-xl text-strong">
         کدهای تخفیف
       </h2>
-      <p className="mt-2 max-w-2xl text-2xs leading-loose text-lilac">
+      <p className="mt-2 max-w-2xl text-2xs leading-loose text-soft">
         کد موقع پرداخت دوباره روی سرور بررسی می‌شه — تاریخ، سقف استفاده و حداقل مبلغ همون لحظه
         چک می‌شن، پس یک کد یک‌بارمصرف دو بار خرج نمی‌شه.
       </p>
 
-      <div className="mt-8 border border-gold/30 p-5">
-        <h3 className="mb-4 text-sm text-gold">کد جدید</h3>
+      <div className="mt-8 rounded-2xl border border-edge p-5">
+        <h3 className="mb-4 text-sm text-brand">کد جدید</h3>
         <CouponForm />
       </div>
 
       {coupons.length === 0 ? (
-        <p className="mt-10 text-sm text-mauve">هنوز کدی ساخته نشده.</p>
+        <p className="mt-10 text-sm text-body">هنوز کدی ساخته نشده.</p>
       ) : (
         <ul className="mt-10 space-y-6">
           {coupons.map((coupon) => (
-            <li key={coupon.id} className="border border-lilac/20 p-5">
-              <p className="mb-4 text-2xs text-lilac">
-                <span dir="ltr" className="text-cream">{coupon.code}</span> · استفاده‌شده{' '}
+            <li key={coupon.id} className="rounded-2xl border border-line p-5">
+              <p className="mb-4 text-2xs text-soft">
+                <span dir="ltr" className="text-strong">{coupon.code}</span> · استفاده‌شده{' '}
                 {toPersianDigits(coupon.usedCount)}
                 {coupon.maxUses !== null && ` از ${toPersianDigits(coupon.maxUses)}`}
               </p>

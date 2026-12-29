@@ -59,7 +59,7 @@ const nextConfig: NextConfig = {
     // and refresh it afterwards, so a returning visitor would see yesterday's
     // stock first. They still come from the server's cache; the browser only has
     // to ask whether its copy is current.
-    ...['/', '/category/:slug', '/product/:slug', '/course'].map((source) => ({
+    ...['/', '/products', '/category/:slug', '/product/:slug', '/course'].map((source) => ({
       source,
       headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
     })),

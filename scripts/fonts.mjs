@@ -19,14 +19,6 @@ const OUT = join(process.cwd(), 'public', 'fonts')
  * They are saved here under bracket-free names instead.
  */
 
-/**
- * Google Fonts decides between woff2 and legacy TTF from the user agent, and it
- * only recognises the full Chrome string — a shortened one silently downgrades
- * the whole response to unsubsetted TTF.
- */
-const BROWSER_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-
 /** Variable woff2 files, plus the licence each one ships under. */
 const FILES = [
   {
@@ -41,32 +33,6 @@ const FILES = [
   },
 ]
 
-/**
- * Cormorant Garamond has no single-file variable build on GitHub, so it comes
- * from the Google Fonts CSS API. The API ignores `subset=latin` and returns a
- * face per subset, so the blocks are filtered by unicode-range instead — the
- * lockup only ever sets Latin text, and shipping Cyrillic would be dead weight.
- * Asking for a weight *range* yields the variable font as a single file.
- */
-const CORMORANT = {
-  css: 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300..700&display=swap',
-  file: 'CormorantGaramond-Variable.woff2',
-}
-
-/** The basic-Latin block is the only one whose range starts at U+0000-00FF. */
-const LATIN_RANGE = 'U+0000-00FF'
-
-function latinFaces(css) {
-  const out = []
-  for (const block of css.split('@font-face').slice(1)) {
-    const range = block.match(/unicode-range:\s*([^;]+);/)
-    if (!range || !range[1].includes(LATIN_RANGE)) continue
-    const url = block.match(/src:\s*url\((https:[^)]+)\)/)
-    if (url) out.push({ url: url[1] })
-  }
-  return out
-}
-
 async function download(url, dest) {
   try {
     await access(dest)
@@ -75,10 +41,7 @@ async function download(url, dest) {
   } catch {
     // Not fetched yet.
   }
-  const res = await fetch(url, {
-    // Google Fonts serves woff2 only to browsers that advertise support.
-    headers: { 'user-agent': BROWSER_UA },
-  })
+  const res = await fetch(url)
   if (!res.ok) throw new Error(`${res.status} for ${url}`)
   await writeFile(dest, Buffer.from(await res.arrayBuffer()))
   console.log(`   ok   ${dest.split(/[\\/]/).pop()}`)
@@ -92,26 +55,12 @@ async function main() {
     await download(file.url, join(OUT, file.name))
   }
 
-  console.log('-> Cormorant Garamond (OFL-1.1 — Google Fonts, latin subset)')
-  const css = await fetch(CORMORANT.css, {
-    headers: { 'user-agent': BROWSER_UA },
-  }).then((r) => r.text())
-
-  const faces = latinFaces(css)
-  if (faces.length !== 1) {
-    throw new Error(
-      `Expected one Latin face for the variable build, got ${faces.length}. The Google Fonts CSS shape may have changed.`,
-    )
-  }
-  await download(faces[0].url, join(OUT, CORMORANT.file))
-
   await writeFile(
     join(OUT, 'LICENCES.txt'),
     [
       'Fonts bundled with this site, all under the SIL Open Font License 1.1:',
       '',
       ...FILES.map((f) => `  ${f.name}  —  ${f.licence}`),
-      '  CormorantGaramond-Variable.woff2  —  OFL-1.1, Catharsis Fonts, via Google Fonts',
       '',
       'Regenerate with `npm run fonts`.',
       '',

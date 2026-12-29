@@ -33,23 +33,23 @@ export default async function CoursePage() {
   if (!course) notFound()
 
   return (
-    <div className="bg-ink">
+    <div>
       <section className="px-6 pt-16 pb-20 sm:px-10">
         <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1fr_0.8fr]">
           <div>
-            <p className="text-sm text-gold">دوره آنلاین</p>
-            <h1 className="font-display mt-3 text-4xl leading-tight text-cream md:text-6xl">
+            <p className="text-sm text-brand">دوره آنلاین</p>
+            <h1 className="font-display mt-3 text-4xl leading-tight text-strong md:text-6xl">
               کریستال خوراکی، از پایه تا فروش
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-loose text-mauve">
+            <p className="mt-6 max-w-xl text-lg leading-loose text-body">
               اگر دوست داری کریستال‌های خوراکی خوش‌رنگ و جذاب رو یاد بگیری و بتونی از این مهارت
               برای راه‌اندازی کسب‌وکار خودت استفاده کنی، این دوره برای توئه.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-6">
-              <ButtonLink href={`/product/${course.slug}`} size="lg">
+              <ButtonLink href={`/product/${course.slug}`} variant="buy" size="lg">
                 ثبت‌نام در دوره
               </ButtonLink>
-              <p className="font-display text-3xl text-gold">{formatToman(course.priceToman)}</p>
+              <p className="font-display text-3xl text-brand">{formatToman(course.priceToman)}</p>
             </div>
           </div>
 
@@ -58,21 +58,20 @@ export default async function CoursePage() {
             alt="دوره آنلاین آموزش کریستال خوراکی لی‌لی‌چو"
             sizes="(max-width: 1024px) 92vw, 440px"
             priority
-            className="facet-lg aspect-4/5"
-            imageClassName="p-8"
+            className="aspect-square"
           />
         </div>
       </section>
 
-      <section aria-labelledby="curriculum-heading" className="bg-plum px-6 py-20 sm:px-10">
+      <section aria-labelledby="curriculum-heading" className="on-dark px-6 py-20 sm:px-10">
         <div className="mx-auto max-w-4xl">
-          <h2 id="curriculum-heading" className="font-display text-3xl text-cream">
+          <h2 id="curriculum-heading" className="font-display text-3xl text-strong">
             سرفصل‌های دوره
           </h2>
           <ol className="mt-8 grid gap-x-10 gap-y-3 sm:grid-cols-2">
             {CURRICULUM.map((item) => (
-              <li key={item} className="flex items-baseline gap-3 text-base text-blush">
-                <span className="size-1.5 shrink-0 rotate-45 bg-gold" aria-hidden />
+              <li key={item} className="flex items-baseline gap-3 text-base text-body">
+                <span className="size-1.5 shrink-0 rotate-45 bg-brand" aria-hidden />
                 {item}
               </li>
             ))}
@@ -82,14 +81,14 @@ export default async function CoursePage() {
 
       <section aria-labelledby="who-heading" className="px-6 py-20 sm:px-10">
         <div className="mx-auto max-w-3xl">
-          <h2 id="who-heading" className="font-display text-3xl text-cream">
+          <h2 id="who-heading" className="font-display text-3xl text-strong">
             این دوره مناسب چه کسانیه؟
           </h2>
-          <p className="mt-6 text-base leading-loose text-mauve">
+          <p className="mt-6 text-base leading-loose text-body">
             فرقی نمی‌کنه که کاملاً مبتدی باشی یا قبلاً تجربه کار با کریستال خوراکی رو داشته باشی؛
             این دوره از پایه آموزش داده می‌شه و می‌تونی قدم‌به‌قدم همراه آموزش‌ها پیش بری.
           </p>
-          <p className="mt-4 text-base leading-loose text-mauve">
+          <p className="mt-4 text-base leading-loose text-body">
             اگر به دنبال یادگیری یک مهارت جدید یا راه‌اندازی یک کسب‌وکار خانگی هستی، سرفصل‌های
             قیمت‌گذاری و بسته‌بندی همون چیزیه که لازم داری.
           </p>

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getProductBySlug, getProductSlugs, getRelatedProducts } from '@/lib/catalog'
-import { JEWELS } from '@/lib/catalog-types'
+import { toCard } from '@/lib/catalog-types'
 import { categoryMeta, orderPolicy } from '@/data/site'
 import { ProductDetail } from '@/components/product/ProductDetail'
 import { ProductCard } from '@/components/ProductCard'
@@ -39,16 +39,16 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const related = await getRelatedProducts(product)
 
   return (
-    <div className="px-6 pt-8 pb-24 sm:px-10" style={{ '--accent': JEWELS[product.accent] } as React.CSSProperties}>
+    <div className="px-6 pt-8 pb-24 sm:px-10">
       <div className="mx-auto max-w-6xl">
-        <nav aria-label="مسیر" className="flex items-center gap-2 text-2xs text-lilac">
-          <Link href="/" className="min-h-11 py-3 transition-colors hover:text-cream">
+        <nav aria-label="مسیر" className="flex items-center gap-2 text-2xs text-soft">
+          <Link href="/" className="min-h-11 py-3 transition-colors hover:text-strong">
             صفحه اصلی
           </Link>
           <span aria-hidden>/</span>
           <Link
             href={`/category/${product.category}`}
-            className="min-h-11 py-3 transition-colors hover:text-cream"
+            className="min-h-11 py-3 transition-colors hover:text-strong"
           >
             {categoryMeta[product.category].labelFa}
           </Link>
@@ -56,15 +56,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
         <ProductDetail product={product} />
 
-        <section aria-labelledby="policy-heading" className="mt-20 border-t border-lilac/15 pt-10">
-          <h2 id="policy-heading" className="font-display text-xl text-cream">
+        <section aria-labelledby="policy-heading" className="mt-20 border-t border-line pt-10">
+          <h2 id="policy-heading" className="font-display text-xl text-strong">
             قبل از سفارش
           </h2>
           <dl className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {orderPolicy.slice(0, 3).map((item) => (
               <div key={item.titleFa}>
-                <dt className="text-sm text-gold">{item.titleFa}</dt>
-                <dd className="mt-1.5 text-sm leading-loose text-mauve">{item.bodyFa}</dd>
+                <dt className="text-sm text-brand">{item.titleFa}</dt>
+                <dd className="mt-1.5 text-sm leading-loose text-body">{item.bodyFa}</dd>
               </div>
             ))}
           </dl>
@@ -72,13 +72,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
         {related.length > 0 && (
           <section aria-labelledby="related-heading" className="mt-20">
-            <h2 id="related-heading" className="font-display text-xl text-cream">
+            <h2 id="related-heading" className="font-display text-xl text-strong">
               اینا رو هم ببین
             </h2>
             <ul className="mt-8 grid grid-cols-2 gap-x-5 gap-y-12 lg:grid-cols-4">
               {related.map((item) => (
                 <li key={item.slug}>
-                  <ProductCard product={item} />
+                  <ProductCard product={toCard(item)} />
                 </li>
               ))}
             </ul>

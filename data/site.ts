@@ -17,12 +17,12 @@ export const site = {
 } as const
 
 export const nav = [
-  { href: '/category/crystals', labelFa: 'کریستال ها' },
-  { href: '/category/chocolates', labelFa: 'شکلات ها' },
-  { href: '/category/courses', labelFa: 'دوره های آنلاین' },
+  { href: '/category/chocolates', labelFa: 'شکلات‌ها' },
+  { href: '/category/crystals', labelFa: 'کریستال‌ها' },
+  { href: '/#gifts', labelFa: 'هدیه‌ها' },
   { href: '/custom-order', labelFa: 'سفارش اختصاصی' },
+  { href: '/course', labelFa: 'دوره آنلاین' },
   { href: '/about', labelFa: 'درباره ما' },
-  { href: '/contact', labelFa: 'تماس با ما' },
 ] as const
 
 /** Small print: linked at the bottom of every page. */
@@ -71,7 +71,6 @@ export const copy = {
     'لی‌لی‌چو فقط یک فروشگاه نیست؛ بخشی از عشق ما به ساختن، خلاقیت و تجربه کردن طعم‌های جدیده.',
   ],
   thanks: 'ممنونیم که لی‌لی‌چو رو برای شیرین‌تر کردن لحظه‌هاتون انتخاب می‌کنید. 🤍',
-  shippingBanner: '✨مدت زمان ارسال سفارش ها ۳-۴ روز کاری میباشد✨',
   contactLead:
     'اگر درباره محصولات، ثبت سفارش، ارسال، نحوه نگهداری یا هر موضوع دیگه‌ای سوالی دارید، خوشحال می‌شیم باهامون در ارتباط باشید.',
   contactFollowUp:
@@ -80,15 +79,6 @@ export const copy = {
     'تمامی حقوق مادی و معنوی این وب‌سایت و محتوای آن متعلق به فروشگاه لی‌لی‌چو است و هرگونه کپی‌برداری، استفاده یا بازنشر محتوا بدون کسب اجازه، مجاز نمی‌باشد.',
   copyrightYear: '۱۴۰۵',
 } as const
-
-/** Phrases for the home-page marquee. */
-export const marquee = [
-  'دست‌ساز',
-  'کریستال خوراکی',
-  'ساخته‌شده با عشق',
-  'سفارشی‌سازی کامل',
-  'ارسال به سراسر ایران',
-] as const
 
 /**
  * The order policy, as friendly reassurance rather than fine print.

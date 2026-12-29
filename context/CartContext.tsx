@@ -12,7 +12,7 @@
  * limits and totals are all decided on the server now.
  *
  * The public API is unchanged, so `CartDrawer`, `CartPage`, `SiteHeader`,
- * `PersistentCta` and `Checkout` did not have to change.
+ * and `Checkout` did not have to change.
  */
 
 import {
@@ -44,7 +44,11 @@ interface CartValue {
   isOpen: boolean
   /** The last thing the server refused, in Persian, or null. */
   error: string | null
-  add: (variantId: string, quantity?: number) => void
+  /**
+   * Resolves to what the server refused, in Persian, or to null. `quiet` leaves
+   * the cart closed and the message to the caller.
+   */
+  add: (variantId: string, quantity?: number, options?: { quiet?: boolean }) => Promise<string | null>
   setQuantity: (key: string, quantity: number) => void
   remove: (key: string) => void
   clear: () => void
@@ -89,20 +93,28 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
    * rather than swallowed: "nothing happened" is the worst outcome when
    * someone taps «افزودن به سبد».
    */
-  const run = useCallback((action: () => Promise<Result<CartView>>, openOnSuccess = false) => {
-    setError(null)
-    startTransition(async () => {
-      try {
-        const next = await action()
-        if (!next.ok) return setError(next.message)
-        setCart(next.data)
-        if (openOnSuccess) setIsOpen(true)
-      } catch {
-        // The request itself failed: the server answers in Persian, this does not.
-        setError('ارتباط با سایت برقرار نشد. اینترنتت رو چک کن و دوباره امتحان کن.')
-      }
-    })
-  }, [])
+  const run = useCallback(
+    (action: () => Promise<Result<CartView>>, { open = false, quiet = false } = {}) =>
+      new Promise<string | null>((resolve) => {
+        setError(null)
+        startTransition(async () => {
+          let refused: string | null = null
+          try {
+            const next = await action()
+            if (next.ok) {
+              setCart(next.data)
+              if (open) setIsOpen(true)
+            } else refused = next.message
+          } catch {
+            // The request itself failed: the server answers in Persian, this does not.
+            refused = 'ارتباط با سایت برقرار نشد. اینترنتت رو چک کن و دوباره امتحان کن.'
+          }
+          if (refused && !quiet) setError(refused)
+          resolve(refused)
+        })
+      }),
+    [],
+  )
 
   const value = useMemo<CartValue>(
     () => ({
@@ -112,11 +124,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       ready: loaded && !pending,
       isOpen,
       error,
-      add: (variantId, quantity = 1) =>
-        run(() => addToCartAction({ variantId, quantity }), true),
-      setQuantity: (key, quantity) => run(() => setCartQuantityAction({ key, quantity })),
-      remove: (key) => run(() => removeFromCartAction(key)),
-      clear: () => run(() => clearCartAction()),
+      add: (variantId, quantity = 1, { quiet = false } = {}) =>
+        run(() => addToCartAction({ variantId, quantity }), { open: !quiet, quiet }),
+      setQuantity: (key, quantity) => void run(() => setCartQuantityAction({ key, quantity })),
+      remove: (key) => void run(() => removeFromCartAction(key)),
+      clear: () => void run(() => clearCartAction()),
       open: () => setIsOpen(true),
       close: () => setIsOpen(false),
     }),

@@ -38,8 +38,8 @@ interface Props {
 }
 
 const CONTROL =
-  'w-full min-h-12 border bg-transparent px-4 py-3 text-base text-cream transition-colors ' +
-  'placeholder:text-lilac/60 hover:border-lilac/60'
+  'w-full min-h-12 border bg-surface px-4 py-3 text-base text-strong transition-colors ' +
+  'placeholder:text-soft hover:border-brand'
 
 export function Field({
   label,
@@ -81,16 +81,16 @@ export function Field({
     placeholder,
     'aria-invalid': error ? true : undefined,
     'aria-describedby': describedBy || undefined,
-    className: cn(CONTROL, error ? 'border-ruby' : 'border-lilac/30'),
+    className: cn(CONTROL, error ? 'border-danger' : 'border-edge'),
     ...binding,
   }
 
   return (
     <div>
-      <label htmlFor={id} className="block text-sm text-mauve">
+      <label htmlFor={id} className="block text-sm text-body">
         {label}
         {required && (
-          <span className="ms-1 text-gold" aria-hidden>
+          <span className="ms-1 text-brand" aria-hidden>
             *
           </span>
         )}
@@ -113,12 +113,12 @@ export function Field({
       </div>
 
       {hint && !error && (
-        <p id={hintId} className="mt-1.5 text-2xs text-lilac">
+        <p id={hintId} className="mt-1.5 text-2xs text-soft">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} role="alert" className="mt-1.5 text-2xs text-ruby">
+        <p id={errorId} role="alert" className="mt-1.5 text-2xs text-danger">
           {error}
         </p>
       )}

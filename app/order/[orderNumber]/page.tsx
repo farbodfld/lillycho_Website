@@ -101,41 +101,41 @@ export default async function OrderPage({
   return (
     <div className="px-6 pt-16 pb-24 sm:px-10">
       <div className="mx-auto max-w-3xl">
-        <p className="text-sm text-gold">
+        <p className="text-sm text-brand">
           {order.status === 'CANCELLED' ? 'این سفارش لغو شده' : 'سفارش ثبت شد 💜'}
         </p>
-        <h1 className="font-display mt-2 text-3xl text-cream md:text-4xl">
+        <h1 className="font-display mt-2 text-3xl text-strong md:text-4xl">
           شماره سفارش: <span dir="ltr">{order.orderNumber}</span>
         </h1>
-        <p className="mt-3 text-base text-mauve">
-          وضعیت: <span className="text-cream">{statusLabelFa(order.status)}</span>
+        <p className="mt-3 text-base text-body">
+          وضعیت: <span className="text-strong">{statusLabelFa(order.status)}</span>
         </p>
 
         {paymentResult === 'not-started' && unpaid && !unverified && (
-          <p role="alert" className="mt-6 border-s-2 border-gold ps-4 text-sm leading-loose text-mauve">
+          <p role="alert" className="mt-6 border-s-2 border-brand ps-4 text-sm leading-loose text-body">
             سفارشت ثبت و محفوظه، ولی درگاه بانکی باز نشد و پرداخت هنوز شروع نشده. پولی از حسابت کم
             نشده. می‌تونی دوباره امتحان کنی یا کارت به کارت کنی و رسید رو همین پایین بفرستی.
           </p>
         )}
 
         {unverified && (
-          <p role="alert" className="mt-6 border-s-2 border-gold ps-4 text-sm leading-loose text-mauve">
+          <p role="alert" className="mt-6 border-s-2 border-brand ps-4 text-sm leading-loose text-body">
             بانک هنوز نتیجه‌ی پرداختت رو به ما نگفته. اگه پول از حسابت کم شده، دوباره پرداخت نکن؛
             سفارشت محفوظه و خودمون دوباره می‌پرسیم. چند دقیقه دیگه همین صفحه رو تازه کن.
           </p>
         )}
 
         {paymentResult === 'failed' && unpaid && !unverified && (
-          <p role="alert" className="mt-6 border-s-2 border-ruby ps-4 text-sm leading-loose text-mauve">
+          <p role="alert" className="mt-6 border-s-2 border-danger ps-4 text-sm leading-loose text-body">
             پرداخت آنلاین انجام نشد و پولی از حسابت کم نشده (اگه کم شده باشه، بانک تا ۷۲ ساعت
             برمی‌گردونه). می‌تونی دوباره امتحان کنی، یا کارت به کارت کنی و رسید رو همین پایین آپلود کنی.
           </p>
         )}
 
         {unpaid && !unverified && order.expiresAt && (
-          <p className="mt-6 text-sm leading-loose text-mauve">
+          <p className="mt-6 text-sm leading-loose text-body">
             این سفارش تا{' '}
-            <time dateTime={order.expiresAt.toISOString()} className="text-cream">
+            <time dateTime={order.expiresAt.toISOString()} className="text-strong">
               {deadline(order.expiresAt)}
             </time>{' '}
             برات کنار گذاشته می‌شه. اگه تا اون موقع پرداخت نشه، خودبه‌خود لغو می‌شه.
@@ -143,7 +143,7 @@ export default async function OrderPage({
         )}
 
         {closedUnpaid && (
-          <p className="mt-6 border-s-2 border-ruby ps-4 text-sm leading-loose text-mauve">
+          <p className="mt-6 border-s-2 border-danger ps-4 text-sm leading-loose text-body">
             {order.expiredAt
               ? 'پرداخت این سفارش تا مهلتش انجام نشد و سفارش لغو شد. می‌تونی دوباره سفارش بدی.'
               : 'این سفارش قبل از پرداخت لغو شد.'}{' '}
@@ -159,16 +159,16 @@ export default async function OrderPage({
         <OrderTimeline status={order.status} byTransfer={byTransfer} />
 
         {awaitingReceipt && (
-          <section aria-labelledby="pay-heading" className="mt-12 border border-gold/40 p-6">
-            <h2 id="pay-heading" className="font-display text-xl text-cream">
+          <section aria-labelledby="pay-heading" className="mt-12 rounded-2xl border border-edge p-6">
+            <h2 id="pay-heading" className="font-display text-xl text-strong">
               پرداخت
             </h2>
 
             {online && (
               <>
-                <p className="mt-4 text-sm leading-loose text-mauve">پرداخت آنلاین با درگاه بانکی:</p>
+                <p className="mt-4 text-sm leading-loose text-body">پرداخت آنلاین با درگاه بانکی:</p>
                 <RetryPayment orderNumber={order.orderNumber} accessKey={order.accessToken} />
-                <p className="mt-8 border-t border-lilac/15 pt-6 text-sm text-mauve">
+                <p className="mt-8 border-t border-line pt-6 text-sm text-body">
                   یا کارت به کارت کن و رسیدش رو بفرست:
                 </p>
               </>
@@ -177,46 +177,46 @@ export default async function OrderPage({
             {card.cardNumber ? (
               <dl className="mt-5 space-y-2 text-sm">
                 <div className="flex justify-between gap-4">
-                  <dt className="text-lilac">شماره کارت</dt>
-                  <dd className="font-display text-lg text-gold" dir="ltr">
+                  <dt className="text-soft">شماره کارت</dt>
+                  <dd className="font-display text-lg text-brand" dir="ltr">
                     {card.cardNumber}
                   </dd>
                 </div>
                 {card.cardHolder && (
                   <div className="flex justify-between gap-4">
-                    <dt className="text-lilac">به نام</dt>
-                    <dd className="text-mauve">{card.cardHolder}</dd>
+                    <dt className="text-soft">به نام</dt>
+                    <dd className="text-body">{card.cardHolder}</dd>
                   </div>
                 )}
                 {card.bankNameFa && (
                   <div className="flex justify-between gap-4">
-                    <dt className="text-lilac">بانک</dt>
-                    <dd className="text-mauve">{card.bankNameFa}</dd>
+                    <dt className="text-soft">بانک</dt>
+                    <dd className="text-body">{card.bankNameFa}</dd>
                   </div>
                 )}
-                <div className="flex justify-between gap-4 border-t border-lilac/15 pt-3">
-                  <dt className="text-lilac">مبلغ</dt>
-                  <dd className="font-display text-lg text-gold">
+                <div className="flex justify-between gap-4 border-t border-line pt-3">
+                  <dt className="text-soft">مبلغ</dt>
+                  <dd className="font-display text-lg text-brand">
                     {formatToman(order.totalToman)}
                   </dd>
                 </div>
               </dl>
             ) : (
-              <p className="mt-4 text-sm leading-loose text-mauve">
+              <p className="mt-4 text-sm leading-loose text-body">
                 اطلاعات کارت هنوز توی پنل ثبت نشده. برای هماهنگی پرداخت پیام بده.
               </p>
             )}
 
-            {card.noteFa && <p className="mt-4 text-2xs leading-loose text-lilac">{card.noteFa}</p>}
+            {card.noteFa && <p className="mt-4 text-2xs leading-loose text-soft">{card.noteFa}</p>}
 
             {receipt?.status === 'REJECTED' && (
-              <p role="alert" className="mt-4 text-sm text-ruby">
+              <p role="alert" className="mt-4 text-sm text-danger">
                 رسید قبلی تأیید نشد: {receipt.rejectionReason}
               </p>
             )}
 
             {underReview ? (
-              <p className="mt-6 text-sm text-leaf">
+              <p className="mt-6 text-sm text-ok">
                 رسیدت دریافت شد و در حال بررسیه. به‌محض تأیید خبرت می‌کنیم.
               </p>
             ) : (
@@ -226,28 +226,28 @@ export default async function OrderPage({
         )}
 
         <section aria-labelledby="items-heading" className="mt-12">
-          <h2 id="items-heading" className="font-display text-xl text-cream">
+          <h2 id="items-heading" className="font-display text-xl text-strong">
             اقلام سفارش
           </h2>
-          <ul className="mt-5 divide-y divide-lilac/10 border-y border-lilac/10">
+          <ul className="mt-5 divide-y divide-line border-y border-line">
             {order.items.map((item) => {
               const options = (item.optionsSnapshot ?? {}) as Record<string, string>
               return (
                 <li key={item.id} className="flex justify-between gap-4 py-4">
                   <div className="min-w-0">
-                    <p className="text-sm text-cream">{item.productNameFa}</p>
+                    <p className="text-sm text-strong">{item.productNameFa}</p>
                     {Object.keys(options).length > 0 && (
-                      <p className="mt-1 text-2xs text-lilac">
+                      <p className="mt-1 text-2xs text-soft">
                         {Object.entries(options)
                           .map(([label, value]) => `${label}: ${value}`)
                           .join('، ')}
                       </p>
                     )}
-                    <p className="mt-1 text-2xs text-lilac">
+                    <p className="mt-1 text-2xs text-soft">
                       تعداد: {toPersianDigits(item.quantity)}
                     </p>
                   </div>
-                  <p className="shrink-0 text-sm text-gold">{formatToman(item.lineTotalToman)}</p>
+                  <p className="shrink-0 text-sm text-brand">{formatToman(item.lineTotalToman)}</p>
                 </li>
               )
             })}
@@ -255,38 +255,38 @@ export default async function OrderPage({
 
           <dl className="mt-5 space-y-2 text-sm">
             <div className="flex justify-between gap-4">
-              <dt className="text-mauve">جمع محصولات</dt>
-              <dd className="text-cream">{formatToman(order.subtotalToman)}</dd>
+              <dt className="text-body">جمع محصولات</dt>
+              <dd className="text-strong">{formatToman(order.subtotalToman)}</dd>
             </div>
             {order.discountToman > 0 && (
               <div className="flex justify-between gap-4">
-                <dt className="text-mauve">
+                <dt className="text-body">
                   تخفیف{order.couponCode ? ` (${order.couponCode})` : ''}
                 </dt>
-                <dd className="text-leaf">− {formatToman(order.discountToman)}</dd>
+                <dd className="text-ok">− {formatToman(order.discountToman)}</dd>
               </div>
             )}
             {order.shippingMethodNameFa && (
               <div className="flex justify-between gap-4">
-                <dt className="text-mauve">ارسال ({order.shippingMethodNameFa})</dt>
-                <dd className="text-cream">
+                <dt className="text-body">ارسال ({order.shippingMethodNameFa})</dt>
+                <dd className="text-strong">
                   {order.shippingToman > 0 ? formatToman(order.shippingToman) : 'در هماهنگی'}
                 </dd>
               </div>
             )}
-            <div className="flex justify-between gap-4 border-t border-lilac/15 pt-3">
-              <dt className="text-mauve">مبلغ کل</dt>
-              <dd className="font-display text-xl text-gold">{formatToman(order.totalToman)}</dd>
+            <div className="flex justify-between gap-4 border-t border-line pt-3">
+              <dt className="text-body">مبلغ کل</dt>
+              <dd className="font-display text-xl text-brand">{formatToman(order.totalToman)}</dd>
             </div>
           </dl>
         </section>
 
         {address?.line1 && (
           <section aria-labelledby="address-heading" className="mt-12">
-            <h2 id="address-heading" className="font-display text-xl text-cream">
+            <h2 id="address-heading" className="font-display text-xl text-strong">
               آدرس تحویل
             </h2>
-            <p className="mt-3 text-sm leading-loose text-mauve">
+            <p className="mt-3 text-sm leading-loose text-body">
               {order.customerName} — {order.customerPhone}
               <br />
               {address.province}، {address.city}، {address.line1}
@@ -296,40 +296,40 @@ export default async function OrderPage({
         )}
 
         {order.trackingCode && (
-          <p className="mt-10 text-sm text-mauve">
+          <p className="mt-10 text-sm text-body">
             کد رهگیری مرسوله:{' '}
-            <span className="text-gold" dir="ltr">
+            <span className="text-brand" dir="ltr">
               {order.trackingCode}
             </span>
           </p>
         )}
 
         {!order.userId && !session?.user && (
-          <section aria-labelledby="account-cta" className="mt-12 border-s-2 border-gold ps-5">
-            <h2 id="account-cta" className="text-base text-cream">
+          <section aria-labelledby="account-cta" className="mt-12 border-s-2 border-brand ps-5">
+            <h2 id="account-cta" className="text-base text-strong">
               این صفحه رو بعداً هم می‌خوای ببینی؟
             </h2>
-            <p className="mt-2 text-sm leading-loose text-mauve">
+            <p className="mt-2 text-sm leading-loose text-body">
               با همین شماره‌ی {order.customerPhone}
               {order.customerEmail && ` یا حساب گوگل ${order.customerEmail}`} وارد شو تا این سفارش و
               سفارش‌های بعدی توی حسابت بمونن. تا اون موقع، لینک همین صفحه رو نگه دار.
             </p>
             <a
               href={`/sign-in?next=${encodeURIComponent('/account/orders')}`}
-              className="mt-3 inline-flex min-h-11 items-center text-sm text-gold underline underline-offset-4"
+              className="mt-3 inline-flex min-h-11 items-center text-sm text-brand underline underline-offset-4"
             >
               ورود یا ساخت حساب
             </a>
           </section>
         )}
 
-        <p className="mt-12 text-2xs leading-loose text-lilac">
+        <p className="mt-12 text-2xs leading-loose text-soft">
           سوالی داری؟{' '}
           <a
             href={handoffLinks(question).whatsapp}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-gold underline underline-offset-4"
+            className="text-brand underline underline-offset-4"
           >
             توی واتساپ بپرس
           </a>

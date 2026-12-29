@@ -13,6 +13,11 @@ export function toPersianDigits(input: string | number): string {
   return String(input).replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)])
 }
 
+/** '۱۲۳' and '١٢٣' -> '123' */
+export function toLatinDigits(input: string): string {
+  return input.replace(/[۰-۹٠-٩]/g, (d) => String(d.charCodeAt(0) & 15))
+}
+
 /** 1260000 -> '۱,۲۶۰,۰۰۰' */
 export function formatNumber(value: number): string {
   return toPersianDigits(value.toLocaleString('en-US'))

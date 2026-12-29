@@ -14,6 +14,7 @@ const WIDTHS = [320, 390, 768, 1024, 1440, 2560]
 
 const ROUTES = [
   '/',
+  '/products',
   '/category/crystals',
   '/category/chocolates',
   '/category/courses',

@@ -5,8 +5,9 @@
  *
  * Checks that adding to the cart works and survives a reload, that checkout
  * validates its input (placing a real order is scripts/flows-commerce.mjs), that
- * the custom-order builder saves its draft, and that a route change leaves no
- * ScrollTriggers behind.
+ * the custom-order builder saves its draft, that the home page works again after
+ * leaving it, that lists can be searched, filtered and bought from, and that
+ * everything is there without scripts.
  */
 import { chromium } from 'playwright'
 import { assertTestEnv } from './lib/test-db.mjs'
@@ -99,11 +100,8 @@ check(
 
 // --- Route changes ----------------------------------------------------------
 //
-// GSAP is bundled, not global, so the trigger registry cannot be counted from
-// the page. What can be checked is the symptom a leak would cause: after
-// leaving the home page and coming back, the hero must scrub and the sections
-// must still resolve. Stale triggers from the first mount would fight the new
-// ones and leave the canvas or the entrances stuck.
+// After leaving the home page and coming back, the film must follow the scroll
+// again and nothing may be left invisible.
 
 await page.goto(`${BASE}/`, { waitUntil: 'networkidle' })
 await page.waitForTimeout(1500)
@@ -126,12 +124,9 @@ const afterReturn = await page.evaluate(() => {
   return {
     painted: px ? px.some((c) => c > 12) : false,
     headingOpacity: heading ? getComputedStyle(heading).opacity : null,
-    // Only sections the reader has actually reached count. Anything still
-    // below the fold is meant to be at opacity 0, waiting its turn.
-    stuck: [...document.querySelectorAll('[data-animate][data-animate-ready]')]
-      .filter((section) => section.getBoundingClientRect().top < window.innerHeight * 0.5)
-      .flatMap((section) => [...section.querySelectorAll('[data-reveal], [data-line]')])
-      .filter((el) => getComputedStyle(el).opacity === '0').length,
+    stuck: [...document.querySelectorAll('.arrive')]
+      .filter((el) => el.getBoundingClientRect().bottom < window.innerHeight * 0.5)
+      .filter((el) => getComputedStyle(el).opacity !== '1').length,
   }
 })
 
@@ -146,6 +141,102 @@ check(
   `opacity ${afterReturn.headingOpacity}, then ${atTop} at the top`,
 )
 check('no section left stuck invisible', afterReturn.stuck === 0, `${afterReturn.stuck} stuck`)
+
+// --- Lists ------------------------------------------------------------------
+
+const count = async () => {
+  const label = (await page.getByRole('button', { name: /^سبد خرید/ }).first().getAttribute('aria-label')) ?? ''
+  return Number((label.match(/[۰-۹]+/)?.[0] ?? '0').replace(/[۰-۹]/g, (d) => d.charCodeAt(0) & 15))
+}
+const cards = page.locator('main article')
+const names = () => cards.locator('h3').allTextContents()
+
+await page.goto(`${BASE}/`, { waitUntil: 'networkidle' })
+await page.getByRole('link', { name: 'دیدن محصولات' }).click()
+await page.waitForTimeout(1200)
+const best = page.locator('#best')
+check('«دیدن محصولات» leads to the best sellers', (await best.evaluate((el) => Math.abs(el.getBoundingClientRect().top))) < 120)
+check('best sellers are all in stock', (await best.locator('article').count()) > 0 && (await best.getByText('ناموجود').count()) === 0)
+
+await page.waitForTimeout(500)
+let before = await count()
+await best.getByRole('button', { name: 'افزودن به سبد: باکس شکلات مغزدار' }).click()
+await best.getByText('باکس شکلات مغزدار به سبد اضافه شد').waitFor({ state: 'attached', timeout: 10_000 }).catch(() => {})
+check('a simple product goes into the cart with one tap', (await count()) === before + 1 && !(await drawer.isVisible()))
+
+before = await count()
+await best.getByRole('button', { name: 'افزودن به سبد: خرس شکلاتی' }).click()
+const sheet = page.getByRole('dialog', { name: 'انتخاب خرس شکلاتی' })
+await sheet.waitFor()
+check('a product with options asks first', (await sheet.getByRole('radio').count()) > 1 && (await count()) === before)
+await sheet.getByRole('button', { name: 'افزودن به سبد' }).click()
+await sheet.waitFor({ state: 'detached', timeout: 10_000 }).catch(() => {})
+check('and then goes into the cart', (await count()) === before + 1 && (await sheet.count()) === 0)
+await best.getByRole('button', { name: 'افزودن به سبد: خرس شکلاتی' }).click()
+await sheet.waitFor()
+await page.keyboard.press('Escape')
+await page.waitForTimeout(300)
+check('Escape closes the options', (await sheet.count()) === 0)
+
+const gifts = page.locator('#gifts')
+await gifts.getByRole('button', { name: 'سالگرد' }).click()
+check('an occasion shows its gift', (await gifts.getByRole('link').filter({ visible: true }).allTextContents()).join().includes('قلب سورپرایز'))
+
+await page.getByRole('button', { name: /^خبرم کن: / }).first().click()
+check('a sold-out flavour offers to tell', await page.getByRole('dialog').getByLabel('ایمیل یا شماره موبایل').isVisible())
+await page.keyboard.press('Escape')
+
+await page.getByRole('link', { name: 'جستجو' }).filter({ visible: true }).first().click()
+await page.waitForURL('**/products#search')
+await page.waitForTimeout(800)
+const search = page.getByRole('searchbox')
+check('the magnifier leads into the search field', await search.evaluate((el) => el === document.activeElement))
+const all = await cards.count()
+for (const [label, query, expected] of [
+  ['Arabic letters', 'كريستال هندونه', 'کریستال هندونه'],
+  ['a missing half-space', 'رنگینکمان', 'پک کریستال رنگین‌کمان'],
+  ['Persian digits', '۲۳۵', 'رنگین'],
+]) {
+  await search.fill(query)
+  await page.waitForTimeout(200)
+  const found = await names()
+  check(`search copes with ${label}`, found.length > 0 && found.length < all && found.some((name) => name.includes(expected)), `${found.length} of ${all}`)
+}
+await search.fill('ماشین')
+await page.waitForTimeout(200)
+check('a search without a result says so', (await cards.count()) === 0 && (await page.getByText('چیزی با این مشخصات پیدا نشد').isVisible()))
+await page.getByRole('button', { name: 'پاک کردن جستجو و فیلترها' }).click()
+check('clearing brings everything back', (await cards.count()) === all)
+
+await page.getByRole('button', { name: 'فقط موجودها' }).click()
+const inStock = await cards.count()
+check('only what is in stock', inStock > 0 && inStock < all && (await page.locator('main').getByText('ناموجود', { exact: true }).count()) === 0, `${inStock} of ${all}`)
+const price = page.getByLabel('قیمت')
+await price.selectOption('300000')
+const cheap = await cards.locator('p').allTextContents()
+const toman = (text) => Number(text.replace(/[۰-۹]/g, (d) => d.charCodeAt(0) & 15).replace(/[^0-9]/g, ''))
+check('nothing above the price limit', cheap.length > 0 && cheap.length < inStock && cheap.every((text) => toman(text) <= 300_000), `${cheap.length} left`)
+await price.selectOption('0')
+await page.getByLabel('ترتیب نمایش').selectOption('cheap')
+const sorted = (await cards.locator('p').allTextContents()).map(toman)
+check('cheapest first', sorted.every((value, i) => i === 0 || sorted[i - 1] <= value))
+await page.goto(`${BASE}/category/chocolates`, { waitUntil: 'networkidle' })
+const chocolates = await cards.count()
+await page.getByRole('button', { name: 'تلخ', exact: true }).click()
+const dark = await cards.count()
+check('chocolates can be narrowed to a type', dark > 0 && dark < chocolates, `${dark} of ${chocolates}`)
+
+// --- Without scripts --------------------------------------------------------
+
+const plainContext = await browser.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false, locale: 'fa-IR' })
+const plain = await plainContext.newPage()
+for (const [path, wanted] of [['/', 8], ['/products', all]]) {
+  await plain.goto(`${BASE}${path}`)
+  const shown = await plain.locator('main article h3').filter({ visible: true }).count()
+  check(`${path} shows its products without JavaScript`, shown >= wanted, `${shown} products`)
+}
+await plain.goto(`${BASE}/`)
+check('and every gift', (await plain.locator('#gifts a').filter({ visible: true }).count()) === (await plain.locator('#gifts a').count()))
 
 await browser.close()
 console.log(failures.length ? `\n${failures.length} failures` : '\nAll flows pass.')

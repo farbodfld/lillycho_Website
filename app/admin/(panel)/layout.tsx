@@ -8,6 +8,7 @@ export const metadata: Metadata = { title: 'پنل مدیریت', robots: { inde
 const NAV = [
   { href: '/admin', labelFa: 'داشبورد' },
   { href: '/admin/products', labelFa: 'محصولات' },
+  { href: '/admin/home', labelFa: 'صفحه‌ی اصلی' },
   { href: '/admin/orders', labelFa: 'سفارش‌ها' },
   { href: '/admin/custom-orders', labelFa: 'سفارش‌های اختصاصی' },
   { href: '/admin/messages', labelFa: 'پیام‌های ارسال‌شده' },
@@ -24,12 +25,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const admin = await requireAdmin()
 
   return (
-    <div className="min-h-svh bg-ink px-6 pt-10 pb-24 sm:px-10">
+    <div className="min-h-svh px-4 pt-10 pb-24 sm:px-10">
       <div className="mx-auto max-w-7xl">
-        <header className="flex flex-wrap items-baseline justify-between gap-4 border-b border-lilac/15 pb-5">
-          <h1 className="font-display text-2xl text-cream">پنل مدیریت لی‌لی‌چو</h1>
+        <header className="flex flex-wrap items-baseline justify-between gap-4 border-b border-line pb-5">
+          <h1 className="font-display text-2xl text-strong">پنل مدیریت لی‌لی‌چو</h1>
           <div className="flex items-center gap-4">
-            <p className="text-2xs text-lilac">
+            <p className="text-2xs text-soft">
               {admin.name} · <span dir="ltr">{admin.username}</span>
             </p>
             <SignOutButton redirectTo="/admin/login" />
@@ -43,7 +44,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="inline-flex min-h-11 w-full items-center px-3 text-sm text-mauve transition-colors hover:text-cream"
+                    className="inline-flex min-h-11 w-full items-center px-3 text-sm text-body transition-colors hover:text-strong"
                   >
                     {item.labelFa}
                   </Link>

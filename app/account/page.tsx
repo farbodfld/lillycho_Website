@@ -28,10 +28,10 @@ export default async function AccountPage({
   return (
     <div className="space-y-12">
       <section aria-labelledby="profile-heading">
-        <h2 id="profile-heading" className="font-display text-xl text-cream">
+        <h2 id="profile-heading" className="font-display text-xl text-strong">
           پروفایل
         </h2>
-        <p className="mt-2 mb-6 text-sm text-mauve">
+        <p className="mt-2 mb-6 text-sm text-body">
           {email && (
             <>
               ایمیل: <span dir="ltr">{email}</span>
@@ -39,7 +39,7 @@ export default async function AccountPage({
           )}
         </p>
         {!user.phone && (
-          <p className="mb-6 max-w-md border-s-2 border-gold ps-4 text-sm leading-loose text-mauve">
+          <p className="mb-6 max-w-md border-s-2 border-brand ps-4 text-sm leading-loose text-body">
             شماره موبایلت رو اضافه کن تا برای هماهنگی ارسال راحت پیدات کنیم.
           </p>
         )}
@@ -47,24 +47,24 @@ export default async function AccountPage({
       </section>
 
       <section aria-labelledby="methods-heading">
-        <h2 id="methods-heading" className="font-display text-xl text-cream">
+        <h2 id="methods-heading" className="font-display text-xl text-strong">
           راه‌های ورود
         </h2>
-        <p className="mt-2 max-w-md text-sm leading-loose text-mauve">
+        <p className="mt-2 max-w-md text-sm leading-loose text-body">
           با هر کدوم که وصل باشه وارد همین حساب می‌شی.
         </p>
         {problem && (
-          <p role="alert" className="mt-4 max-w-md border-s-2 border-ruby ps-4 text-sm leading-loose text-mauve">
+          <p role="alert" className="mt-4 max-w-md border-s-2 border-danger ps-4 text-sm leading-loose text-body">
             {problem}
           </p>
         )}
-        <dl className="mt-6 max-w-md divide-y divide-lilac/15 border-y border-lilac/15">
+        <dl className="mt-6 max-w-md divide-y divide-line border-y border-line">
           <div className="py-5">
-            <dt className="text-sm text-cream">پیامک</dt>
-            <dd className="mt-2 text-sm text-mauve">
+            <dt className="text-sm text-strong">پیامک</dt>
+            <dd className="mt-2 text-sm text-body">
               {user.phoneNumberVerified && user.phoneNumber ? (
                 <>
-                  <span dir="ltr">{user.phoneNumber}</span> <span className="text-leaf">تأیید شده</span>
+                  <span dir="ltr">{user.phoneNumber}</span> <span className="text-ok">تأیید شده</span>
                 </>
               ) : (
                 <LinkPhone defaultPhone={user.phone ?? ''} noteFa={isDemo() ? cannotTextFa() : null} />
@@ -73,9 +73,9 @@ export default async function AccountPage({
           </div>
           {(googleLinked || googleEnabled()) && (
             <div className="py-5">
-              <dt className="text-sm text-cream">گوگل</dt>
-              <dd className="mt-2 text-sm text-mauve">
-                {googleLinked ? <span className="text-leaf">وصله</span> : <LinkGoogle />}
+              <dt className="text-sm text-strong">گوگل</dt>
+              <dd className="mt-2 text-sm text-body">
+                {googleLinked ? <span className="text-ok">وصله</span> : <LinkGoogle />}
               </dd>
             </div>
           )}

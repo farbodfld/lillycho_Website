@@ -2,16 +2,14 @@ import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import { site } from '@/data/site'
 import { CartProvider } from '@/context/CartContext'
-import { SmoothScroll } from '@/components/SmoothScroll'
 import { SiteHeader } from '@/components/SiteHeader'
 import { SiteFooter } from '@/components/SiteFooter'
 import { CartDrawer } from '@/components/CartDrawer'
-import { PersistentCta } from '@/components/PersistentCta'
 import { isDemo } from '@/lib/app-env'
 import './globals.css'
 
 /**
- * All three faces are self-hosted from public/fonts (see `npm run fonts`).
+ * Both faces are self-hosted from public/fonts (see `npm run fonts`).
  * The audience is inside Iran, where external font CDNs are unreliable, so the
  * page never reaches out to Google Fonts at runtime.
  */
@@ -31,15 +29,6 @@ const estedad = localFont({
   preload: true,
 })
 
-/** Latin only — the word "Lillycho" and nothing else. */
-const cormorant = localFont({
-  src: '../public/fonts/CormorantGaramond-Variable.woff2',
-  variable: '--font-cormorant',
-  weight: '300 700',
-  display: 'swap',
-  preload: false,
-})
-
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
@@ -56,7 +45,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#421C59',
+  themeColor: '#2A1240',
   width: 'device-width',
   initialScale: 1,
   // Never block zoom.
@@ -68,24 +57,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="fa"
       dir="rtl"
-      className={`${vazirmatn.variable} ${estedad.variable} ${cormorant.variable}`}
+      className={`${vazirmatn.variable} ${estedad.variable}`}
     >
       <body>
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:start-4 focus:z-50 focus:bg-cream focus:px-4 focus:py-3 focus:text-ink focus:no-underline"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:start-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-5 focus:py-3 focus:text-plum focus:no-underline"
         >
           رفتن به محتوای اصلی
         </a>
         <CartProvider>
-          <SmoothScroll />
           <SiteHeader />
           <main id="main">{children}</main>
           <SiteFooter />
           <CartDrawer />
-          <PersistentCta />
           {isDemo() && (
-            <p className="pointer-events-none fixed start-3 bottom-3 z-30 bg-ink/85 px-2.5 py-1 text-2xs text-gold">
+            <p className="pointer-events-none fixed start-3 bottom-3 z-30 rounded-full bg-ink/85 px-3 py-1 text-2xs text-gold">
               نسخه‌ی نمایشی
             </p>
           )}

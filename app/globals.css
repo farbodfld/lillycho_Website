@@ -3,54 +3,24 @@
 /* ---------------------------------------------------------------------------
    Lillycho design system
 
-   The ground colours are sampled from the film the site was first designed
-   around: `orchid` and `lilac` from its edges, `petal` from the pink bloom under
-   the candy. Jewel accents are sampled from the candy itself, then lifted where a value could not clear 3:1 on the dark grounds.
+   Two kinds of colour. The palette (plum, violet, gold …) never changes. The
+   roles (page, surface, strong, body, soft, line, edge, brand …) say what a
+   colour is for; they are dark on light, and turn over inside `.on-dark`. Pages
+   use the roles. Gold is for buying and nothing else on light ground.
 
-   `node scripts/contrast.mjs` asserts every pair used below.
+   `node scripts/contrast.mjs` checks every pair used on the site.
 --------------------------------------------------------------------------- */
 
-/* The header while it floats over the film: the page contains one, and it is not
-   behind the visitor yet. */
-@custom-variant over-film {
-  body:has(#hero) .site-header:not([data-past]) & {
-    @slot;
-  }
-}
-
 @theme {
-  /* Ground, darkest to lightest */
   --color-ink: #150a20;
   --color-plum: #2a1240;
-  --color-orchid: #421c59;
   --color-violet: #5c2a80;
-  --color-lilac: #b98fc4;
-  --color-mauve: #d9bce9;
-  --color-petal: #f8b8e1;
-  --color-blush: #f7edf7;
-  --color-cream: #fcf8f4;
-
-  /* Reserved for prices, hairlines and small premium marks. Never a button fill. */
+  --color-lavender: #e6d3f1;
   --color-gold: #e3bc6a;
-
-  /* Jewel accents, one per crystal flavour */
-  --color-ruby: #e23644;
-  --color-berry: #d03a7c;
-  --color-rose: #f0619b;
-  --color-tangerine: #f57a23;
-  --color-amber: #f5a623;
-  --color-citrus: #e8c22a;
-  --color-leaf: #5fa318;
-  --color-teal: #1a8d97;
-  --color-indigo: #5a6bd4;
-  --color-grape: #9a54c6;
-  --color-caramel: #c98a3e;
-  --color-cocoa: #a87450;
-  --color-coconut: #d6c39b;
+  --color-gold-bright: #eecb85;
 
   --font-body: var(--font-vazirmatn), system-ui, sans-serif;
   --font-display: var(--font-estedad), var(--font-vazirmatn), system-ui, sans-serif;
-  --font-latin: var(--font-cormorant), Georgia, serif;
 
   /* Type scale. Persian has no uppercase, so emphasis comes from weight and
      size only — never from tracking tricks that break Arabic-script shaping. */
@@ -67,17 +37,60 @@
   --text-6xl: 5.5rem;
   --text-display: clamp(2.75rem, 11vw, 9rem);
 
-  --radius-sharp: 0px;
-  --radius-soft: 4px;
+  /* A tile, a card, a panel. Buttons and chips are fully round. */
+  --radius-tile: 1.25rem;
+  --radius-card: 1.625rem;
 
   --ease-enter: cubic-bezier(0.16, 0.84, 0.28, 1);
-  --ease-exit: cubic-bezier(0.55, 0, 0.85, 0.35);
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-strong: var(--strong);
+  --color-body: var(--body);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-brand: var(--brand);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
 }
 
 :root {
-  --lc-page: var(--color-orchid);
-  --lc-ring: var(--color-lilac);
+  --page: #f6effa;
+  --surface: #ffffff;
+  --strong: #2a1240;
+  --body: #46305c;
+  --soft: #6a5280;
+  --line: #dcc9e8;
+  --edge: #8e6fa6;
+  --brand: #5c2a80;
+  --danger: #b3202e;
+  --ok: #2f6a10;
+  --warn: #9a4300;
+  --ring: #5c2a80;
 
+  color-scheme: light;
+}
+
+.on-dark {
+  --page: #2a1240;
+  --surface: #3a1f53;
+  --strong: #ffffff;
+  --body: #e7d3f0;
+  --soft: #cdb2dc;
+  --line: #533a6b;
+  --edge: #b98fc4;
+  --brand: #e3bc6a;
+  --danger: #ffa3aa;
+  --ok: #a6db6e;
+  --warn: #ffc08a;
+  --ring: #e3bc6a;
+
+  background-color: var(--page);
+  color: var(--body);
   color-scheme: dark;
 }
 
@@ -92,17 +105,17 @@
   }
 
   html {
-    /* Lenis drives scrolling; native smooth scroll would fight it. */
-    scroll-behavior: auto;
+    /* Clear of the header, which stays at the top. */
+    scroll-padding-top: 5rem;
     -webkit-text-size-adjust: 100%;
   }
 
   body {
-    background-color: var(--lc-page);
-    color: var(--color-blush);
+    background-color: var(--page);
+    color: var(--body);
     font-family: var(--font-body);
     font-size: var(--text-base);
-    font-weight: 350;
+    font-weight: 400;
     line-height: 1.75;
     overflow-x: clip;
     /* Persian numerals and letterforms sit better with these on. */
@@ -111,29 +124,27 @@
   }
 
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--lc-ring);
-    outline-offset: 3px;
-    border-radius: 2px;
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
   }
 
   ::selection {
     background-color: var(--color-violet);
-    color: var(--color-cream);
+    color: #ffffff;
   }
 
-  /* Sections animate in via GSAP, which sets its own initial state. Without this
-     the un-animated markup flashes at full opacity before the timeline attaches. */
-  [data-animate]:not([data-animate-ready]) > * {
-    opacity: 0;
+  input:not([type='checkbox'], [type='radio']),
+  textarea,
+  select {
+    border-radius: 0.875rem;
+  }
+
+  /* The page behind an open dialog stays where it is. */
+  html:has(dialog[open]) {
+    overflow: hidden;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    /* The hero renders a single still, every entrance resolves immediately, and
-       nothing moves on its own. Handled in JS too — see lib/motion.ts. */
-    [data-animate]:not([data-animate-ready]) > * {
-      opacity: 1;
-    }
-
     *,
     *::before,
     *::after {
@@ -155,42 +166,55 @@
     line-height: 1.25;
   }
 
-  .font-latin {
-    font-family: var(--font-latin);
-    font-weight: 300;
-    letter-spacing: 0.06em;
+  .wrap {
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
   }
 
-  /* The one place a chamfer appears: a cut corner, echoing a cut crystal.
-     One corner, not four — the shape should read as deliberate, not decorative. */
-  .facet {
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1.25rem), calc(100% - 1.25rem) 100%, 0 100%);
+  @media (min-width: 64rem) {
+    .wrap {
+      padding-inline: 2rem;
+    }
   }
 
-  .facet-lg {
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 2.5rem), calc(100% - 2.5rem) 100%, 0 100%);
+  .section-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(1.6875rem, 1.35rem + 1.4vw, 2.5rem);
+    line-height: 1.4;
+    color: var(--strong);
   }
 
-  /* Light passing through a crystal: the product's own accent blooms behind it.
-     Used instead of glassmorphism. */
-  .transmit {
-    background-image: radial-gradient(
-      circle at 50% 55%,
-      color-mix(in srgb, var(--accent) 42%, transparent) 0%,
-      color-mix(in srgb, var(--accent) 12%, transparent) 45%,
-      transparent 72%
-    );
+  /* A row that runs off both sides of the screen but starts in line with the
+     rest of the page. */
+  .flavours {
+    --gutter: max(1rem, (100vw - 80rem) / 2 + 2rem);
+    padding-inline: var(--gutter);
+    scroll-padding-inline: var(--gutter);
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: var(--edge) transparent;
   }
 
-  /* Hairline rule in gold — a mark, never a fill. */
-  .rule-gold {
-    background-image: linear-gradient(
-      to left,
-      transparent,
-      color-mix(in srgb, var(--color-gold) 70%, transparent) 20%,
-      color-mix(in srgb, var(--color-gold) 70%, transparent) 80%,
-      transparent
-    );
+  @media (min-width: 64rem) and (max-width: 80rem) {
+    .flavours {
+      --gutter: 2rem;
+    }
+  }
+
+  /* A small lift as a section arrives. The browser runs it from the scroll
+     position alone; one that cannot shows the section in place, and so does a
+     page without scripts. Nothing is ever hidden. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .arrive {
+        animation: arrive linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 60%;
+      }
+    }
   }
 
   /* Product copy lifted verbatim from lillycho.ir, rendered from a small tag
@@ -201,11 +225,30 @@
 
   .prose-fa strong {
     font-weight: 650;
-    color: var(--color-cream);
+    color: var(--strong);
   }
 
   .prose-fa > p:first-child {
     margin-block-start: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] {
+    animation: sheet 260ms var(--ease-enter);
+  }
+}
+
+@keyframes sheet {
+  from {
+    transform: translateY(3rem);
+    opacity: 0;
+  }
+}
+
+@keyframes arrive {
+  from {
+    transform: translateY(2.25rem);
   }
 }
 
@@ -225,6 +268,11 @@
 
 body:has(#hero) .site-header {
   position: fixed;
+}
+
+/* Clear while it floats over the film, until the film is behind the visitor. */
+body:has(#hero) .site-header:not([data-past]) > header {
+  background-color: transparent;
 }
 
 .hero {
@@ -277,7 +325,7 @@ body:has(#hero) .site-header {
 .hero-copy {
   position: absolute;
   inset-inline: 0;
-  top: 7rem;
+  top: 5.25rem;
   padding-inline: 1rem;
   text-align: center;
   /* 100% is the height of the words and the buttons together. */

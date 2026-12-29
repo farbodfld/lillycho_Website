@@ -23,10 +23,10 @@ export default async function AdminProducts() {
   return (
     <section aria-labelledby="products-heading">
       <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <h2 id="products-heading" className="font-display text-xl text-cream">
+        <h2 id="products-heading" className="font-display text-xl text-strong">
           محصولات
         </h2>
-        <p className="text-2xs text-lilac">
+        <p className="text-2xs text-soft">
           {toPersianDigits(products.length)} محصول — {toPersianDigits(lowStock)} تا کاملاً ناموجود
         </p>
       </div>
@@ -34,7 +34,7 @@ export default async function AdminProducts() {
       <div className="mt-6 overflow-x-auto">
         <table className="w-full min-w-[720px] text-start text-sm">
           <thead>
-            <tr className="border-b border-lilac/20 text-2xs text-lilac">
+            <tr className="border-b border-line text-2xs text-soft">
               <th scope="col" className="pb-3 text-start font-normal">محصول</th>
               <th scope="col" className="pb-3 text-start font-normal">دسته</th>
               <th scope="col" className="pb-3 text-start font-normal">واریانت</th>
@@ -44,7 +44,7 @@ export default async function AdminProducts() {
               <th scope="col" className="pb-3 text-start font-normal">وضعیت</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-lilac/10">
+          <tbody className="divide-y divide-line">
             {products.map((product) => {
               const prices = product.variants.map((v) => v.priceToman)
               const stock = product.variants.reduce((sum, v) => sum + v.stock, 0)
@@ -56,24 +56,24 @@ export default async function AdminProducts() {
                   <td className="py-3">
                     <Link
                       href={`/admin/products/${product.slug}`}
-                      className="inline-flex min-h-11 items-center text-cream underline underline-offset-4 hover:text-gold"
+                      className="inline-flex min-h-11 items-center text-strong underline underline-offset-4 hover:text-brand"
                     >
                       {product.nameFa}
                     </Link>
                   </td>
-                  <td className="py-3 text-2xs text-lilac">{product.category.nameFa}</td>
-                  <td className="py-3 text-mauve">{toPersianDigits(product.variants.length)}</td>
-                  <td className="py-3 text-gold">
+                  <td className="py-3 text-2xs text-soft">{product.category.nameFa}</td>
+                  <td className="py-3 text-body">{toPersianDigits(product.variants.length)}</td>
+                  <td className="py-3 text-brand">
                     {max > min ? `از ${formatToman(min)}` : formatToman(min)}
                   </td>
-                  <td className={cn('py-3', stock > 0 ? 'text-mauve' : 'text-ruby')}>
+                  <td className={cn('py-3', stock > 0 ? 'text-body' : 'text-danger')}>
                     {toPersianDigits(stock)}
                   </td>
-                  <td className="py-3 text-2xs text-lilac">
+                  <td className="py-3 text-2xs text-soft">
                     {toPersianDigits(product._count.images)}
                   </td>
                   <td className="py-3 text-2xs">
-                    <span className={product.isActive ? 'text-leaf' : 'text-lilac'}>
+                    <span className={product.isActive ? 'text-ok' : 'text-soft'}>
                       {product.isActive ? 'فعال' : 'غیرفعال'}
                     </span>
                   </td>

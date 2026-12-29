@@ -13,15 +13,15 @@ export default async function AccountAddresses() {
 
   return (
     <section aria-labelledby="addresses-heading">
-      <h2 id="addresses-heading" className="font-display text-xl text-cream">
+      <h2 id="addresses-heading" className="font-display text-xl text-strong">
         آدرس‌ها
       </h2>
-      <p className="mt-2 text-sm text-mauve">
+      <p className="mt-2 text-sm text-body">
         آدرس پیش‌فرض موقع ثبت سفارش خودش پر می‌شه. هر آدرسی که موقع خرید بنویسی هم اینجا ذخیره می‌شه.
       </p>
 
       {addresses.length === 0 ? (
-        <p className="mt-8 text-sm text-lilac">هنوز آدرسی ذخیره نکردی.</p>
+        <p className="mt-8 text-sm text-soft">هنوز آدرسی ذخیره نکردی.</p>
       ) : (
         <ul className="mt-8 grid gap-4 md:grid-cols-2">
           {addresses.map((address) => (

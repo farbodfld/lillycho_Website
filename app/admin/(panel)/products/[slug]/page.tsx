@@ -26,18 +26,18 @@ export default async function AdminProductDetail({
 
   return (
     <section aria-labelledby="edit-heading">
-      <Link href="/admin/products" className="inline-flex min-h-11 items-center text-2xs text-lilac underline underline-offset-4">
+      <Link href="/admin/products" className="inline-flex min-h-11 items-center text-2xs text-soft underline underline-offset-4">
         ← همه‌ی محصولات
       </Link>
 
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-4">
-        <h2 id="edit-heading" className="font-display text-2xl text-cream">
+        <h2 id="edit-heading" className="font-display text-2xl text-strong">
           {product.nameFa}
         </h2>
         <Link
           href={`/product/${product.slug}`}
           target="_blank"
-          className="inline-flex min-h-11 items-center text-2xs text-gold underline underline-offset-4"
+          className="inline-flex min-h-11 items-center text-2xs text-brand underline underline-offset-4"
         >
           دیدن در فروشگاه ↗
         </Link>
@@ -50,10 +50,16 @@ export default async function AdminProductDetail({
           nameFa: product.nameFa,
           descriptionHtml: product.descriptionHtml,
           pieceCount: product.pieceCount,
+          accent: product.accent,
           isActive: product.isActive,
           categoryNameFa: product.category.nameFa,
         }}
-        images={product.images.map((image) => ({ id: image.id, url: image.url }))}
+        images={product.images.map((image) => ({
+          id: image.id,
+          url: image.url,
+          tileUrl: image.tileUrl,
+          useOriginal: image.useOriginal,
+        }))}
         variants={product.variants.map((variant) => ({
           id: variant.id,
           options: (variant.options ?? {}) as Record<string, string>,

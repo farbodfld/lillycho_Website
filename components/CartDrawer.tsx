@@ -65,7 +65,7 @@ export function CartDrawer() {
     >
       <button
         type="button"
-        className="absolute inset-0 h-full w-full bg-ink/70 backdrop-blur-[2px]"
+        className="absolute inset-0 h-full w-full bg-plum/60"
         onClick={close}
         tabIndex={isOpen ? 0 : -1}
         aria-label="بستن سبد خرید"
@@ -76,18 +76,18 @@ export function CartDrawer() {
         role="dialog"
         aria-modal={isOpen}
         aria-label="سبد خرید"
-        className={`absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-plum shadow-2xl transition-transform duration-400 ease-out ${
+        className={`absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-page shadow-2xl transition-transform duration-400 ease-out ${
           isOpen ? 'translate-x-0' : 'translate-x-full rtl:-translate-x-full'
         }`}
       >
-        <div className="flex items-center justify-between border-b border-lilac/15 px-5 py-4">
-          <h2 className="font-display text-lg text-cream">
-            سبد خرید {count > 0 && <span className="text-gold">({toPersianDigits(count)})</span>}
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
+          <h2 className="font-display text-lg text-strong">
+            سبد خرید {count > 0 && <span className="text-brand">({toPersianDigits(count)})</span>}
           </h2>
           <button
             type="button"
             onClick={close}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center text-mauve transition-colors hover:text-cream"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center text-body transition-colors hover:text-strong"
             aria-label="بستن سبد خرید"
             tabIndex={isOpen ? 0 : -1}
           >
@@ -100,13 +100,13 @@ export function CartDrawer() {
         {lines.length === 0 ? (
           /* An empty screen is an invitation to act, not a shrug. */
           <div className="flex flex-1 flex-col items-center justify-center gap-5 px-8 text-center">
-            <p className="text-base text-mauve">هنوز چیزی انتخاب نکردی.</p>
-            <p className="text-sm text-lilac">
+            <p className="text-base text-body">هنوز چیزی انتخاب نکردی.</p>
+            <p className="text-sm text-soft">
               کریستال‌ها رو ببین، یا اگر چیز خاصی توی ذهنته سفارش اختصاصی بده.
             </p>
             <div className="flex flex-wrap justify-center gap-3">
-              <ButtonLink href="/category/crystals" onClick={close} tabIndex={isOpen ? 0 : -1}>
-                دیدن کریستال‌ها
+              <ButtonLink href="/products" onClick={close} tabIndex={isOpen ? 0 : -1}>
+                دیدن محصولات
               </ButtonLink>
               <ButtonLink
                 href="/custom-order"
@@ -120,14 +120,14 @@ export function CartDrawer() {
           </div>
         ) : (
           <>
-            <ul className="flex-1 divide-y divide-lilac/10 overflow-y-auto px-5">
+            <ul className="flex-1 divide-y divide-line overflow-y-auto px-5">
               {lines.map((line) => (
                 <li key={line.key} className="flex gap-4 py-4">
                   <Link
                     href={`/product/${line.productSlug}`}
                     onClick={close}
                     tabIndex={isOpen ? 0 : -1}
-                    className="relative size-20 shrink-0 overflow-hidden bg-orchid/60"
+                    className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-surface"
                   >
                     {line.imageUrl && (
                       <Image
@@ -141,34 +141,34 @@ export function CartDrawer() {
                   </Link>
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm text-cream">{line.productNameFa}</p>
+                    <p className="truncate text-sm text-strong">{line.productNameFa}</p>
                     {line.options && (
-                      <p className="mt-0.5 text-2xs text-lilac">
+                      <p className="mt-0.5 text-2xs text-soft">
                         {Object.entries(line.options)
                           .map(([label, value]) => `${label}: ${value}`)
                           .join('، ')}
                       </p>
                     )}
-                    <p className="mt-1 text-sm text-gold">{formatToman(line.lineTotalToman)}</p>
+                    <p className="mt-1 text-sm text-brand">{formatToman(line.lineTotalToman)}</p>
 
                     <div className="mt-2 flex items-center gap-2">
-                      <div className="flex items-center border border-lilac/30">
+                      <div className="flex items-center rounded-full border border-edge">
                         <button
                           type="button"
                           onClick={() => setQuantity(line.key, line.quantity - 1)}
-                          className="inline-flex size-11 items-center justify-center text-mauve transition-colors hover:text-cream"
+                          className="inline-flex size-11 items-center justify-center text-body transition-colors hover:text-strong"
                           aria-label={`کم کردن تعداد ${line.productNameFa}`}
                           tabIndex={isOpen ? 0 : -1}
                         >
                           −
                         </button>
-                        <span className="min-w-8 text-center text-sm text-cream" aria-live="polite">
+                        <span className="min-w-8 text-center text-sm text-strong" aria-live="polite">
                           {toPersianDigits(line.quantity)}
                         </span>
                         <button
                           type="button"
                           onClick={() => setQuantity(line.key, line.quantity + 1)}
-                          className="inline-flex size-11 items-center justify-center text-mauve transition-colors hover:text-cream"
+                          className="inline-flex size-11 items-center justify-center text-body transition-colors hover:text-strong"
                           aria-label={`اضافه کردن تعداد ${line.productNameFa}`}
                           tabIndex={isOpen ? 0 : -1}
                         >
@@ -178,7 +178,7 @@ export function CartDrawer() {
                       <button
                         type="button"
                         onClick={() => remove(line.key)}
-                        className="inline-flex min-h-11 items-center px-2 text-2xs text-lilac underline underline-offset-4 transition-colors hover:text-ruby"
+                        className="inline-flex min-h-11 items-center px-2 text-2xs text-soft underline underline-offset-4 transition-colors hover:text-danger"
                         tabIndex={isOpen ? 0 : -1}
                       >
                         حذف
@@ -189,14 +189,14 @@ export function CartDrawer() {
               ))}
             </ul>
 
-            <div className="border-t border-lilac/15 px-5 py-5">
+            <div className="border-t border-line px-5 py-5">
               <div className="flex items-baseline justify-between">
-                <span className="text-sm text-mauve">جمع کل</span>
-                <span className="font-display text-xl text-gold">{formatToman(subtotalToman)}</span>
+                <span className="text-sm text-body">جمع کل</span>
+                <span className="font-display text-xl text-brand">{formatToman(subtotalToman)}</span>
               </div>
-              <p className="mt-1 text-2xs text-lilac">هزینه ارسال جداگانه هماهنگ می‌شه.</p>
+              <p className="mt-1 text-2xs text-soft">هزینه ارسال جداگانه هماهنگ می‌شه.</p>
               <div className="mt-4 grid gap-2">
-                <ButtonLink href="/checkout" size="lg" onClick={close} tabIndex={isOpen ? 0 : -1}>
+                <ButtonLink href="/checkout" variant="buy" size="lg" onClick={close} tabIndex={isOpen ? 0 : -1}>
                   ادامه‌ی سفارش
                 </ButtonLink>
                 <Button variant="ghost" onClick={close} tabIndex={isOpen ? 0 : -1}>

@@ -185,11 +185,13 @@ try {
   check('the customer reaches their account', path(customer) === '/account/orders')
   await customer.goto(`${BASE}/`, { waitUntil: 'networkidle' })
   await customer.waitForTimeout(1500)
+  await customer.getByRole('button', { name: 'باز کردن منو' }).click()
   check('header shows «حساب من» when signed in', (await customer.getByRole('link', { name: 'حساب من' }).count()) > 0)
 
   const visitor = await newPage()
   await visitor.goto(`${BASE}/category/crystals`, { waitUntil: 'networkidle' })
   await visitor.waitForTimeout(1500)
+  await visitor.getByRole('button', { name: 'باز کردن منو' }).click()
   const signUp = visitor.getByRole('link', { name: 'ورود / ثبت‌نام' }).first()
   check('header offers sign-up to visitors', (await signUp.getAttribute('href')) === '/sign-in')
   await visitor.goto(`${BASE}/sign-in`, { waitUntil: 'networkidle' })

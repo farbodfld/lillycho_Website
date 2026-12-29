@@ -2,6 +2,7 @@ import 'server-only'
 import { db } from '@/lib/db'
 import {
   leadVariant,
+  shownPhoto,
   type Category,
   type JewelName,
   type OptionGroup,
@@ -71,6 +72,7 @@ export function toProduct(row: Row): Product {
     variants,
     isDigital: row.isDigital,
     images: row.images.map((image) => image.url),
+    photos: row.images.map(shownPhoto),
     descriptionFa: row.descriptionFa,
     descriptionHtml: row.descriptionHtml,
   }
@@ -129,7 +131,24 @@ export async function getRelatedProducts(product: Product, take = 4): Promise<Pr
   return rows.map(toProduct).sort(STOREFRONT_ORDER).slice(0, take)
 }
 
-/** Counted from the real catalogue, so the home page's figure can never drift. */
-export async function countActiveByCategory(category: Category): Promise<number> {
-  return db.product.count({ where: { isActive: true, category: { slug: category } } })
+/** The best sellers chosen in the panel, without the ones sold out right now. */
+export async function getBestSellers(): Promise<Product[]> {
+  const rows = await db.product.findMany({
+    where: { isActive: true, bestSellerRank: { not: null } },
+    include: PRODUCT_INCLUDE,
+    orderBy: { bestSellerRank: 'asc' },
+  })
+  return rows.map(toProduct).filter((product) => product.inStock)
+}
+
+/** Occasions with a gift that can be bought now, in the order set in the panel. */
+export async function getOccasions() {
+  const rows = await db.occasion.findMany({
+    where: { product: { isActive: true } },
+    include: { product: { include: PRODUCT_INCLUDE } },
+    orderBy: [{ sortOrder: 'asc' }, { nameFa: 'asc' }],
+  })
+  return rows
+    .map(({ id, nameFa, lineFa, product }) => ({ id, nameFa, lineFa, product: toProduct(product) }))
+    .filter(({ product }) => product.inStock)
 }

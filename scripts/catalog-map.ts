@@ -2,34 +2,13 @@
  * Hand-authored mappings that the scraper cannot derive from lillycho.ir.
  *
  * Persian product slugs make ugly percent-encoded URLs, so every product gets a
- * stable Latin routing slug here. Jewel accents are assigned per flavour and are
- * a brand decision, not scraped data.
+ * stable Latin routing slug here. The accent names the colour of the product's
+ * tile, which is a design decision, not scraped data.
  */
 
-/**
- * Jewel accents sampled from `assets/final_here_section_video.mp4`, then lifted
- * where needed so every one clears 3:1 against both dark grounds.
- * `node scripts/contrast.mjs` is the gate.
- */
-export const JEWELS = {
-  ruby: '#E23644',
-  berry: '#D03A7C',
-  rose: '#F0619B',
-  tangerine: '#F57A23',
-  amber: '#F5A623',
-  citrus: '#E8C22A',
-  leaf: '#5FA318',
-  teal: '#1A8D97',
-  indigo: '#5A6BD4',
-  grape: '#9A54C6',
-  caramel: '#C98A3E',
-  cocoa: '#A87450',
-  coconut: '#D6C39B',
-} as const
+import type { JewelName } from '../lib/catalog-types'
 
-export type JewelName = keyof typeof JEWELS
-
-/** Persian source slug -> Latin routing slug + jewel accent. */
+/** Persian source slug -> Latin routing slug + tile colour. */
 export const CATALOG: Record<string, { slug: string; accent: JewelName; rainbow?: true }> = {
   // کریستال ها
   'کریستال-هندونه': { slug: 'crystal-watermelon', accent: 'ruby' },
@@ -43,7 +22,7 @@ export const CATALOG: Record<string, { slug: string; accent: JewelName; rainbow?
   'کریستال-بلوبری': { slug: 'crystal-blueberry', accent: 'indigo' },
   'کریستال-سیب-سبز': { slug: 'crystal-green-apple', accent: 'leaf' },
   'کریستال-پیناکولادا': { slug: 'crystal-pina-colada', accent: 'coconut' },
-  'کریستال-کوکاکولا': { slug: 'crystal-cola', accent: 'cocoa' },
+  'کریستال-کوکاکولا': { slug: 'crystal-cola', accent: 'indigo' },
   'کریستال-لواشک': { slug: 'crystal-lavashak', accent: 'berry' },
   'کریستال-مربایی': { slug: 'crystal-jam', accent: 'ruby' },
   'کریستال-تافی': { slug: 'crystal-toffee', accent: 'caramel' },
@@ -55,17 +34,17 @@ export const CATALOG: Record<string, { slug: string; accent: JewelName; rainbow?
 
   // شکلات ها
   'باکس-شکلات-مغزدار': { slug: 'filled-chocolate-box', accent: 'caramel' },
-  'باکس-مینی-تبلتی': { slug: 'mini-tablet-box', accent: 'cocoa' },
-  'قلب-شکلاتی': { slug: 'chocolate-heart', accent: 'ruby' },
-  'خرس-شکلاتی': { slug: 'chocolate-bear', accent: 'caramel' },
+  'باکس-مینی-تبلتی': { slug: 'mini-tablet-box', accent: 'teal' },
+  'قلب-شکلاتی': { slug: 'chocolate-heart', accent: 'rose' },
+  'خرس-شکلاتی': { slug: 'chocolate-bear', accent: 'grape' },
   'دسته-PS-شکلاتی': { slug: 'chocolate-ps-controller', accent: 'indigo' },
   'تبلتی-های-فیلینگ-دار': { slug: 'filled-tablets', accent: 'cocoa' },
   'آجیل-شکلاتی-چهار-مغز': { slug: 'four-nut-chocolate', accent: 'caramel' },
-  'باکس-بن-بن': { slug: 'bonbon-box', accent: 'berry' },
+  'باکس-بن-بن': { slug: 'bonbon-box', accent: 'grape' },
   'قلب-سورپرایز-همراه-چکش': { slug: 'surprise-heart-hammer', accent: 'rose' },
   'پاپسیکل-شکلاتی-بزرگ': { slug: 'chocolate-popsicle-large', accent: 'tangerine' },
   'پاپسیکل-شکلاتی-کوچک': { slug: 'chocolate-popsicle-small', accent: 'tangerine' },
-  'پرتزل-کاراملی': { slug: 'caramel-pretzel', accent: 'amber' },
+  'پرتزل-کاراملی': { slug: 'caramel-pretzel', accent: 'caramel' },
 
   // دوره های آنلاین
   'دوره-آنلاین-کریستال-خوراکی': { slug: 'edible-crystal-course', accent: 'grape' },

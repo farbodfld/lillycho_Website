@@ -13,7 +13,7 @@ export function RetryPayment({ orderNumber, accessKey }: { orderNumber: string; 
       <input type="hidden" name="orderNumber" value={orderNumber} />
       <input type="hidden" name="key" value={accessKey} />
       {state && (
-        <p role="alert" className="mb-4 text-sm leading-loose text-ruby">
+        <p role="alert" className="mb-4 text-sm leading-loose text-danger">
           {state.message}
         </p>
       )}

@@ -186,6 +186,8 @@ model Product {
   isDigital       Boolean     @default(false)
   isActive        Boolean     @default(true)
   sortOrder       Int         @default(0)
+  /// Place among the best sellers on the home page. Null: not one of them.
+  bestSellerRank  Int?
 
   // Facts, as fields rather than buried in the description. Empty means
   // **unknown**: an empty `allergensFa` is never "contains no allergens".
@@ -204,12 +206,29 @@ model Product {
   images       ProductImage[]
   optionGroups ProductOptionGroup[]
   digitalGrants DigitalGrant[]
+  occasions    Occasion[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([categoryId])
   @@map("product")
+}
+
+/// «هدیه برای چه مناسبتیه؟» on the home page: an occasion and the gift suggested
+/// for it, both chosen in the admin panel.
+model Occasion {
+  id        String @id @default(cuid())
+  nameFa    String @unique
+  /// One line about why this gift suits it. Empty shows nothing.
+  lineFa    String @default("")
+  sortOrder Int    @default(0)
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("occasion")
 }
 
 model ProductOptionGroup {
@@ -267,7 +286,13 @@ model ProductVariant {
 model ProductImage {
   id        String  @id @default(cuid())
   productId String
+  /// The photo as it was uploaded.
   url       String
+  /// The copy prepared for a coloured tile (lib/product-photo.ts). Null when the
+  /// photo does not suit one.
+  tileUrl     String?
+  /// Show the original although there is a prepared copy.
+  useOriginal Boolean @default(false)
   alt       String?
   sortOrder Int     @default(0)
 

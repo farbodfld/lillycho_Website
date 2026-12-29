@@ -11,26 +11,27 @@ import { cn } from '@/lib/cn'
  * Touch targets are never below 44px.
  */
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'quiet'
+/** `buy` is the only gold one: it is for putting things in the cart and paying. */
+type Variant = 'buy' | 'primary' | 'secondary' | 'ghost' | 'quiet'
 type Size = 'md' | 'lg'
 
 const BASE =
-  'relative inline-flex items-center justify-center gap-2 font-medium select-none ' +
+  'relative inline-flex items-center justify-center gap-2 rounded-full font-bold select-none ' +
   'transition-[background-color,color,border-color,transform,opacity] duration-200 ease-out ' +
   'active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 ' +
   'aria-disabled:pointer-events-none aria-disabled:opacity-45'
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-violet text-cream hover:bg-[#6d3397] active:bg-[#4d2270]',
-  secondary:
-    'border border-lilac/45 text-blush hover:border-lilac hover:bg-lilac/10 active:bg-lilac/20',
-  ghost: 'text-mauve hover:text-cream hover:bg-blush/10 active:bg-blush/15',
-  quiet: 'text-lilac underline underline-offset-4 hover:text-cream decoration-lilac/40',
+  buy: 'bg-gold text-plum hover:bg-gold-bright',
+  primary: 'bg-violet text-white hover:bg-[#6d3397] active:bg-[#4d2270]',
+  secondary: 'border-[1.5px] border-strong text-strong hover:bg-strong/8 active:bg-strong/15',
+  ghost: 'text-body hover:bg-strong/8 hover:text-strong active:bg-strong/15',
+  quiet: 'font-medium text-brand underline underline-offset-4 decoration-edge hover:text-strong',
 }
 
 const SIZES: Record<Size, string> = {
   md: 'min-h-11 px-5 text-sm',
-  lg: 'min-h-13 px-7 text-base',
+  lg: 'min-h-13 px-8 text-base',
 }
 
 interface CommonProps {
@@ -69,7 +70,7 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
-      className={cn(BASE, VARIANTS[variant], SIZES[size], variant !== 'quiet' && 'facet', className)}
+      className={cn(BASE, VARIANTS[variant], SIZES[size], className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}
@@ -92,7 +93,7 @@ export function ButtonLink({
 }: LinkProps) {
   return (
     <Link
-      className={cn(BASE, VARIANTS[variant], SIZES[size], variant !== 'quiet' && 'facet', className)}
+      className={cn(BASE, VARIANTS[variant], SIZES[size], className)}
       {...props}
     >
       {children}

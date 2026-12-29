@@ -26,19 +26,19 @@ export default async function AccountLayout({ children }: { children: React.Reac
       <div className="mx-auto max-w-5xl">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-3xl text-cream md:text-4xl">حساب کاربری</h1>
-            <p className="mt-2 text-sm text-mauve">{user.name || realEmail(user.email) || user.phone}</p>
+            <h1 className="font-display text-3xl text-strong md:text-4xl">حساب کاربری</h1>
+            <p className="mt-2 text-sm text-body">{user.name || realEmail(user.email) || user.phone}</p>
           </div>
           <SignOutButton />
         </header>
 
-        <nav aria-label="بخش‌های حساب" className="mt-8 border-b border-lilac/15">
+        <nav aria-label="بخش‌های حساب" className="mt-8 border-b border-line">
           <ul className="flex flex-wrap gap-1">
             {TABS.map((tab) => (
               <li key={tab.href}>
                 <Link
                   href={tab.href}
-                  className="inline-flex min-h-11 items-center px-4 text-sm text-mauve transition-colors hover:text-cream"
+                  className="inline-flex min-h-11 items-center px-4 text-sm text-body transition-colors hover:text-strong"
                 >
                   {tab.labelFa}
                 </Link>

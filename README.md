@@ -167,10 +167,18 @@ A visitor who never scrolls gets the first frame and four or five more.
 
 ### Fonts — `npm run fonts`
 
-Downloads Vazirmatn, Estedad and Cormorant Garamond into `public/fonts/`. All
-three are OFL-1.1 and all three are self-hosted: the audience is inside Iran,
+Downloads Vazirmatn and Estedad into `public/fonts/`. Both are OFL-1.1 and both
+are self-hosted: the audience is inside Iran,
 where external font CDNs are unreliable, so the site never reaches out to Google
 Fonts at runtime.
+
+### Product photos — `npm run photos`
+
+Photos taken on light paper get a second copy, `*-tile.webp`: the paper made
+even and white, and cut close to the product. The site multiplies it onto a
+coloured tile. The originals are never changed, and a photo without light paper
+around it is shown as it is. Uploads in the panel go through the same steps
+(`lib/product-photo.ts`), with a preview and the choice to keep the original.
 
 ## Adding or editing a product
 
@@ -178,6 +186,9 @@ The database is the source of truth. Names, descriptions, photos, per-variant
 prices and stock, and visibility are edited in **/admin/products**; saving
 revalidates the storefront pages that show the product. Raising a variant's
 stock from zero emails everyone who pressed «خبرم کن».
+
+The best sellers and the gift for each occasion are chosen in **/admin/home**.
+Sold-out products leave the home page by themselves and come back with stock.
 
 `npm run scrape` and `data/products.ts` survive only as the one-time import from
 the old Sazito shop: `prisma/seed.ts` reads that file and imports only slugs not
@@ -191,7 +202,8 @@ yet in the database, so re-running it never undoes edits made in the panel.
 | `npm run lint` | ESLint, including the React hooks rules. |
 | `node scripts/contrast.mjs` | Every colour pair the site uses clears WCAG AA. |
 | `node scripts/responsive.mjs` | Every route at 320–2560px: no horizontal overflow, no touch target under 44px, no console errors. |
-| `node scripts/flows.mjs` | Cart, checkout validation, and the custom-order builder, end to end on a phone. |
+| `node scripts/flows.mjs` | Cart, checkout validation, the custom-order builder, quick add, search and filters on a phone, and the lists without JavaScript. |
+| `node scripts/flows-home.mjs` | Best sellers, occasions and photo uploads from the panel to the shop, and back. |
 | `node scripts/flows-commerce.mjs` | The real thing against the database: cart → checkout with coupon and a tampered price → receipt upload → admin approval → PAID; cancel restores stock; two buyers racing for the last box get exactly one order. Cleans up after itself. |
 | `node scripts/flows-staff.mjs` | Staff accounts: first-run owner setup (wrong code refused), owner creates an admin, username/password sign-in, a plain admin cannot manage staff, a reset ends sessions at once, removal locks out, a Google customer cannot enter `/admin`, sign-in is rate limited. Cleans up after itself. |
 | `node scripts/flows-demo.mjs` | A purchase through the mock gateway, all five outcomes, and what the panel shows. |
@@ -211,13 +223,13 @@ and delete it afterwards.
 app/                routes; product and category pages are prerendered
 app/actions/        Server Actions — every one authorizes itself first
 app/admin/          the admin panel        app/account/  the customer's account
-components/         hero/ the canvas renderer, home/ the movements, ui/ primitives,
+components/         hero/ the canvas renderer, home/ its sections, ui/ primitives,
                     admin/, account/, checkout/, order/
 data/               products.ts (Sazito import fixture) and site.ts (copy)
 lib/                catalog, cart, orders (the transaction), payment/ drivers,
                     storage, notify/, auth + auth/dal, formatting, Jalali dates
 prisma/             schema, migrations, seed
-scripts/            scrape, frames, fonts, storage setup, and the QA gates above
+scripts/            scrape, frames, photos, fonts, storage setup, and the QA gates above
 public/hero/        the two frame sequences and their manifest
 public/products/    product photography, downloaded from the live shop
 ```

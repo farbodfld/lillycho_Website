@@ -1,13 +1,8 @@
 import { z } from 'zod'
 import { fail, type Failure } from '@/lib/result'
+import { toLatinDigits } from '@/lib/format'
 
-const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹'
-const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩'
-
-export const toLatinDigits = (value: string) =>
-  value
-    .replace(/[۰-۹]/g, (d) => String(PERSIAN_DIGITS.indexOf(d)))
-    .replace(/[٠-٩]/g, (d) => String(ARABIC_DIGITS.indexOf(d)))
+export { toLatinDigits }
 
 /** An Iranian mobile number, typed with any digits or as +98/0098, normalised to 09xxxxxxxxx. */
 export const mobile = z
