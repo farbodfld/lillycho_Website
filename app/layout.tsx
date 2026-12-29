@@ -72,7 +72,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <SiteFooter />
           <CartDrawer />
           {isDemo() && (
-            <p className="pointer-events-none fixed start-3 bottom-3 z-30 rounded-full bg-ink/85 px-3 py-1 text-2xs text-gold">
+            <p className="demo-badge pointer-events-none fixed start-3 z-30 rounded-full bg-ink/85 px-3 py-1 text-2xs text-gold">
               نسخه‌ی نمایشی
             </p>
           )}

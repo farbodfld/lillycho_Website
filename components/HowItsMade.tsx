@@ -30,7 +30,7 @@ export function HowItsMade() {
       <h2 id="how-heading" className="section-title">
         چطور ساخته می‌شه
       </h2>
-      <p className="mt-2">همه‌چیز دستیه و در بچ‌های کوچیک. سفارش که ثبت می‌شه، تازه ساختش شروع می‌شه.</p>
+      <p className="mt-2">همه‌چیز دستیه و در بچ‌های کوچیک. محصولات آماده رو از قبل ساختیم؛ سفارش اختصاصی رو بعد از هماهنگی و پرداخت برات می‌سازیم.</p>
       <ol className="mt-8 grid gap-4 sm:grid-cols-2">
         {STEPS.map((step, i) => (
           <li key={step.titleFa} className="rounded-card bg-surface p-6">

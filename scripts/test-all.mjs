@@ -120,6 +120,7 @@ try {
           run('demo flows', 'node scripts/flows-demo.mjs', { DEMO_URL: demoUrl }),
           run('hero film', 'node scripts/flows-hero.mjs'),
           run('home page and photos in the panel', 'node scripts/flows-home.mjs'),
+          run('a purchase by keyboard', 'node scripts/flows-keyboard.mjs', { DEMO_URL: demoUrl }),
           run('sign-in flows', 'node scripts/flows-signin.mjs', { DEMO_URL: demoUrl }),
         ]),
       ),

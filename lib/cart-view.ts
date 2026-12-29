@@ -28,6 +28,8 @@ export interface CartView {
   lines: CartLineView[]
   count: number
   subtotalToman: number
+  /** What to write on the gift card. Empty: no card asked for. */
+  giftNoteFa: string
 }
 
-export const EMPTY_CART_VIEW: CartView = { id: null, lines: [], count: 0, subtotalToman: 0 }
+export const EMPTY_CART_VIEW: CartView = { id: null, lines: [], count: 0, subtotalToman: 0, giftNoteFa: '' }

@@ -6,12 +6,14 @@
  * could not be verified is marked TODO.
  */
 
+import { formatDays, type DayRange } from '@/lib/format'
+
 export const site = {
   nameFa: 'لی‌لی‌چو',
   nameLatin: 'Lillycho',
   /** The brand's core differentiator, and the hero headline. */
   taglineFa: 'اولین تولیدکننده کریستال خوراکی ایران',
-  descriptionFa: 'تولید شکلات های دست ساز و کریستال کندی',
+  descriptionFa: 'تولید شکلات‌های دست‌ساز و کریستال کندی',
   lockup: 'Lillycho | Made with love',
   url: 'https://lillycho.ir',
 } as const
@@ -34,15 +36,15 @@ export const legalNav = [
 
 export const categoryMeta = {
   crystals: {
-    labelFa: 'کریستال ها',
+    labelFa: 'کریستال‌ها',
     leadFa: 'کریستال خوراکی، دست‌ساز و شفاف، در طعم‌هایی که هر کدوم رنگ خودشون رو دارن.',
   },
   chocolates: {
-    labelFa: 'شکلات ها',
+    labelFa: 'شکلات‌ها',
     leadFa: 'شکلات دست‌ساز، با مغز آجیل درجه یک و بسته‌بندی‌ای که خودش هدیه‌ست.',
   },
   courses: {
-    labelFa: 'دوره های آنلاین',
+    labelFa: 'دوره‌های آنلاین',
     leadFa: 'همون چیزی که ما بلدیم، قدم به قدم یادت می‌دیم.',
   },
 } as const
@@ -80,23 +82,30 @@ export const copy = {
   copyrightYear: '۱۴۰۵',
 } as const
 
-/**
- * The order policy, as friendly reassurance rather than fine print.
- *
- * The 3–4 day figure is confirmed against the live site banner. The 4–5 day
- * figure for bespoke orders comes from the brand's DM policy and is NOT visible
- * on lillycho.ir, so it still needs the brand's confirmation.
- */
-export const orderPolicy = [
+/** How long orders take, from the panel (lib/settings.ts). */
+interface OrderDays {
+  ready: DayRange
+  custom: DayRange
+}
+
+/** The one sentence about how long an order takes. */
+export const leadTimeFa = ({ ready, custom }: OrderDays) =>
+  `سفارش‌های آماده توی ${formatDays(ready)} ارسال می‌شن. سفارش‌های اختصاصی حداقل ${formatDays(custom)} زمان می‌برن، چون از صفر برای خودت ساخته می‌شن.`
+
+/** The one rule about when to pay. */
+export const READY_PAID_FA = 'محصولات آماده رو موقع ثبت سفارش پرداخت می‌کنی.'
+
+export const CANCELLATION_FA = 'اگر بعد از شروع تولید سفارش رو لغو کنی، ۴۰٪ مبلغ عودت داده می‌شه.'
+
+/** The order policy, as friendly reassurance rather than fine print. */
+export const orderPolicy = (days: OrderDays) => [
   {
-    titleFa: 'زمان آماده‌سازی',
-    bodyFa:
-      'سفارش‌های آماده ۳ تا ۴ روز کاری، و سفارش‌های اختصاصی حداقل ۴ تا ۵ روز کاری زمان می‌برن. هر چه زودتر خبر بدی، خیال هردومون راحت‌تره.',
+    titleFa: 'زمان ارسال',
+    bodyFa: leadTimeFa(days),
   },
   {
     titleFa: 'پرداخت',
-    bodyFa:
-      'محصولات آماده رو موقع ثبت سفارش پرداخت می‌کنی. سفارش‌های اختصاصی بعد از هماهنگی پرداخت می‌شن: اول با هم جزئیات رو نهایی می‌کنیم، بعد پرداخت می‌کنی و تولید شروع می‌شه.',
+    bodyFa: `${READY_PAID_FA} سفارش‌های اختصاصی بعد از هماهنگی پرداخت می‌شن: اول با هم جزئیات رو نهایی می‌کنیم، بعد پرداخت می‌کنی و تولید شروع می‌شه.`,
   },
   {
     titleFa: 'دست‌ساز یعنی یکتا',
@@ -110,15 +119,15 @@ export const orderPolicy = [
   },
   {
     titleFa: 'لغو سفارش',
-    bodyFa: 'اگر بعد از شروع تولید سفارش رو لغو کنی، ۴۰٪ مبلغ عودت داده می‌شه.',
+    bodyFa: CANCELLATION_FA,
   },
-] as const
+]
 
 /**
  * FAQ. The storage answers are condensed from the brand's own product copy on
  * lillycho.ir; the rest restate the order policy above.
  */
-export const faq = [
+export const faq = (days: OrderDays) => [
   {
     questionFa: 'کریستال خوراکی رو چطور نگه دارم؟',
     answerFa:
@@ -130,9 +139,8 @@ export const faq = [
       'نه، طبیعیه. به‌دلیل تغییرات دما و شرایط حمل‌ونقل ممکنه کریستال‌ها توی مسیر کمی عرق کنن. بسته رو که گرفتی، کریستال‌ها رو از کیسه دربیار و مدتی توی محیط خشک و خنک بذار تا رطوبت سطحی‌شون برطرف بشه.',
   },
   {
-    questionFa: 'سفارشم چند روزه آماده می‌شه؟',
-    answerFa:
-      'سفارش‌های آماده ۳ تا ۴ روز کاری. سفارش‌های اختصاصی حداقل ۴ تا ۵ روز کاری، چون از صفر برای خودت ساخته می‌شن.',
+    questionFa: 'سفارشم چند روزه ارسال می‌شه؟',
+    answerFa: leadTimeFa(days),
   },
   {
     questionFa: 'چطور سفارش بدم؟',
@@ -141,8 +149,7 @@ export const faq = [
   },
   {
     questionFa: 'کِی باید پرداخت کنم؟',
-    answerFa:
-      'محصولات آماده رو موقع ثبت سفارش پرداخت می‌کنی. سفارش اختصاصی رو بعد از اینکه جزئیاتش رو با هم هماهنگ کردیم.',
+    answerFa: `${READY_PAID_FA} سفارش اختصاصی رو بعد از اینکه جزئیاتش رو با هم هماهنگ کردیم.`,
   },
   {
     questionFa: 'به شهرستان هم ارسال می‌کنید؟',
@@ -153,7 +160,7 @@ export const faq = [
     answerFa:
       'روی همون محصول دکمه «خبرم کن» رو بزن و شماره یا ایمیلت رو بذار تا وقتی موجود شد خبرت کنیم. طعم‌ها به‌صورت دوره‌ای ساخته می‌شن و برمی‌گردن.',
   },
-] as const
+]
 
 /** The multi-step custom order builder. Occasions the brand actually gets asked for. */
 export const customOrderOccasions = [
@@ -168,6 +175,3 @@ export const customOrderOccasions = [
 export const chocolateTypes = ['تلخ', 'شیری', 'سفید', 'رنگی'] as const
 
 export const shippingMethods = ['تیپاکس', 'اسنپ'] as const
-
-/** Minimum lead time in days for a bespoke order, enforced by the date picker. */
-export const CUSTOM_ORDER_LEAD_DAYS = 5

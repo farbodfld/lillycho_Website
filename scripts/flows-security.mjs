@@ -65,7 +65,7 @@ const context = () => browser.newContext({ viewport: { width: 390, height: 844 }
 async function eventually(page, name) {
   for (let i = 0; i < 12; i++) {
     await page.goto(`${BASE}/product/${target.slug}`, { waitUntil: 'networkidle' })
-    if (await page.getByRole('button', { name }).count()) return true
+    if (await page.getByRole('button', { name, exact: true }).count()) return true
     await page.waitForTimeout(500)
   }
   return false
@@ -140,13 +140,13 @@ try {
   // The stock was set behind the site's back, so the page may still say
   // otherwise; that does not matter, the cart reads the database.
   await page.goto(`${BASE}/product/${target.slug}`, { waitUntil: 'networkidle' })
-  await page.getByRole('button', { name: 'افزودن به سبد خرید' }).click()
+  await page.getByRole('button', { name: 'افزودن به سبد', exact: true }).click()
   await page.getByRole('dialog', { name: 'سبد خرید' }).waitFor({ timeout: 10_000 })
   await page.goto(`${BASE}/checkout`, { waitUntil: 'networkidle' })
   await page.getByLabel('نام و نام خانوادگی').fill('تست امنیت')
   await page.getByLabel('شماره تماس').fill(PHONE)
-  await page.getByLabel('استان').fill('تهران')
-  await page.getByLabel('شهر').fill('تهران')
+  await page.locator('[name=province]').selectOption('تهران')
+  await page.locator('[name=city]').selectOption('تهران')
   await page.getByLabel('نشانی').fill('خیابان تست، پلاک ۱')
   await page.getByRole('button', { name: 'ثبت سفارش' }).click()
   await page.waitForURL(/\/order\/LC-/, { timeout: 20_000 })
@@ -192,7 +192,7 @@ try {
   // Back to unpaid and overdue. A visitor merely opening a page has to be
   // enough to free the box and refresh its page.
   await q(`update "order" set status = 'PENDING_PAYMENT', "expiresAt" = now() - interval '1 minute' where "orderNumber" = $1`, [orderNumber])
-  check('an expired order puts its box back on sale', await eventually(stranger, 'افزودن به سبد خرید'))
+  check('an expired order puts its box back on sale', await eventually(stranger, 'افزودن به سبد'))
   const [expired] = await q(`select status from "order" where "orderNumber" = $1`, [orderNumber])
   check('and is cancelled', expired.status === 'CANCELLED', expired.status)
 

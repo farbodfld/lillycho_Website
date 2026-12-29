@@ -6,7 +6,7 @@ import type { AdminActionState } from '@/app/actions/admin-products'
 import { audit } from '@/lib/audit'
 import { requireAdmin } from '@/lib/auth/dal'
 import { db } from '@/lib/db'
-import { LIST_HEADING_KEY } from '@/lib/settings'
+import { LIST_HEADING_KEY, saveSetting } from '@/lib/settings'
 import { textField, toLatinDigits } from '@/lib/validation'
 
 /** What the home page puts forward: a list of products under a heading, and a gift per occasion. */
@@ -22,11 +22,7 @@ export async function saveListHeadingAction(_prev: AdminActionState, formData: F
   const admin = await requireAdmin()
   const parsed = Heading.safeParse(textField(formData, 'heading'))
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبره.' }
-  await db.setting.upsert({
-    where: { key: LIST_HEADING_KEY },
-    update: { value: parsed.data },
-    create: { key: LIST_HEADING_KEY, value: parsed.data },
-  })
+  await saveSetting(LIST_HEADING_KEY, parsed.data)
   await audit(admin, 'home.list-heading', LIST_HEADING_KEY, { heading: parsed.data })
   refresh()
   return { ok: 'ذخیره شد.' }

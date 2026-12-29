@@ -43,13 +43,13 @@ async function toTheBank(index) {
   await page.goto(`${BASE}/checkout`)
   await page.fill('[name=customerName]', 'خریدار نمایشی')
   await page.fill('[name=customerPhone]', `0912${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`)
-  await page.fill('[name=province]', 'تهران')
-  await page.fill('[name=city]', 'تهران')
+  await page.selectOption('[name=province]', 'تهران')
+  await page.selectOption('[name=city]', 'تهران')
   await page.fill('[name=line1]', 'خیابان نمایشی، پلاک ۱')
   if (index === 0) {
     check('checkout says no money will move', (await page.textContent('main')).includes('هیچ پولی جابه‌جا نمی‌شه'))
   }
-  await page.click('main form button[type=submit]:not([formnovalidate])')
+  await page.getByRole('button', { name: 'ثبت سفارش' }).click()
   await page.waitForURL(/\/mock-gateway\/TEST-/, { timeout: 30_000 })
   const orderNumber = (await page.textContent('main')).match(/LC-[A-Z0-9]{6}/)[0]
   orders.push(orderNumber)

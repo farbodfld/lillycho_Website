@@ -4,6 +4,7 @@
  */
 
 import { contact } from '@/data/site'
+import { formatDays, type DayRange } from '@/lib/format'
 
 export interface CustomOrderDraft {
   occasion?: string
@@ -41,7 +42,7 @@ const CUSTOM_ORDER_FIELDS: { key: keyof CustomOrderDraft; label: string }[] = [
   { key: 'referenceNote', label: 'نمونه یا توضیح بیشتر' },
 ]
 
-export function buildCustomOrderSummary(draft: CustomOrderDraft): string {
+export function buildCustomOrderSummary(draft: CustomOrderDraft, days: DayRange): string {
   const details = CUSTOM_ORDER_FIELDS.flatMap(({ key, label }) => {
     const value = draft[key]
     const text = Array.isArray(value) ? value.join('، ') : value
@@ -57,7 +58,7 @@ export function buildCustomOrderSummary(draft: CustomOrderDraft): string {
     draft.phone ? `شماره تماس: ${draft.phone}` : null,
     draft.instagram ? `اینستاگرام: ${draft.instagram}` : null,
     '',
-    'می‌دونم سفارش اختصاصی حداقل ۴ تا ۵ روز کاری زمان می‌بره.',
+    `می‌دونم سفارش اختصاصی حداقل ${formatDays(days)} زمان می‌بره.`,
   ]
     .filter((line) => line !== null)
     .join('\n')

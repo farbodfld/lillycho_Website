@@ -32,6 +32,15 @@ interface VariantView {
   isActive: boolean
 }
 
+type FactName = 'sizeFa' | 'ingredientsFa' | 'allergensFa' | 'storageFa'
+
+const FACTS: { name: FactName; label: string; placeholder: string }[] = [
+  { name: 'sizeFa', label: 'اندازه و وزن', placeholder: 'مثلاً: کوچک: ۲۵۰ گرم' },
+  { name: 'ingredientsFa', label: 'مواد تشکیل‌دهنده', placeholder: 'فقط چیزی که مطمئنی' },
+  { name: 'allergensFa', label: 'آلرژی‌زاها', placeholder: 'مثلاً مغزها، شیر، سویا' },
+  { name: 'storageFa', label: 'نگهداری', placeholder: 'کجا و چطور نگهش دارن' },
+]
+
 export function ProductEditor({
   product,
   images,
@@ -42,6 +51,7 @@ export function ProductEditor({
     slug: string
     nameFa: string
     descriptionHtml: string
+    facts: Record<FactName, string | null>
     pieceCount: number | null
     accent: JewelName
     isActive: boolean
@@ -156,6 +166,27 @@ function ProductFields({ product }: { product: ProductEditorProduct }) {
             فقط تگ‌های ساده: p، strong، em، br، ul، ol، li.
           </p>
         </div>
+
+        <fieldset className="space-y-5">
+          <legend className="text-sm font-semibold text-strong">بخش‌های صفحه‌ی محصول</legend>
+          <p className="text-2xs text-soft">هر کدوم که خالی باشه توی سایت نشون داده نمی‌شه. هر خط جدا نوشته می‌شه.</p>
+          {FACTS.map(({ name, label, placeholder }) => (
+            <div key={name}>
+              <label htmlFor={name} className="block text-sm text-body">
+                {label}
+              </label>
+              <textarea
+                id={name}
+                name={name}
+                defaultValue={product.facts[name] ?? ''}
+                rows={3}
+                maxLength={2000}
+                placeholder={placeholder}
+                className="mt-2 w-full border border-edge bg-surface px-4 py-3 text-sm leading-loose text-strong placeholder:text-soft"
+              />
+            </div>
+          ))}
+        </fieldset>
 
         <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-body">
           <input

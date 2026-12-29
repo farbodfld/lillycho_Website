@@ -1,10 +1,13 @@
 'use client'
 
 import { useActionState } from 'react'
+import type { OrderDays } from '@/lib/settings'
 import type { AdminActionState } from '@/app/actions/admin-products'
 import {
   deleteCouponAction,
   saveBankCardAction,
+  saveGiftCardAction,
+  saveOrderDaysAction,
   saveCouponAction,
   saveShippingMethodAction,
 } from '@/app/actions/admin-store'
@@ -194,8 +197,6 @@ export interface ShippingView {
   descriptionFa: string | null
   costToman: number
   freeOverToman: number | null
-  estimatedDaysMin: number
-  estimatedDaysMax: number
   sortOrder: number
   isActive: boolean
 }
@@ -231,22 +232,6 @@ export function ShippingForm({ method }: { method?: ShippingView }) {
         defaultValue={method?.freeOverToman}
         ltr
       />
-      <TextField
-        id={`dmin-${key}`}
-        name="estimatedDaysMin"
-        label="حداقل روز کاری"
-        defaultValue={method?.estimatedDaysMin ?? 3}
-        ltr
-        required
-      />
-      <TextField
-        id={`dmax-${key}`}
-        name="estimatedDaysMax"
-        label="حداکثر روز کاری"
-        defaultValue={method?.estimatedDaysMax ?? 4}
-        ltr
-        required
-      />
       <TextField id={`sort-${key}`} name="sortOrder" label="ترتیب نمایش" defaultValue={method?.sortOrder ?? 0} ltr />
 
       <div className="flex items-end gap-4 sm:col-span-1 lg:col-span-3">
@@ -264,6 +249,49 @@ export function ShippingForm({ method }: { method?: ShippingView }) {
 }
 
 // ─── Settings ───────────────────────────────────────────────────────────────
+
+export function OrderDaysForm({ days }: { days: OrderDays }) {
+  const [state, formAction, pending] = useActionState(saveOrderDaysAction, {})
+  return (
+    <form action={formAction} className="max-w-2xl space-y-5">
+      {(
+        [
+          ['ready', 'محصولات آماده: چند روز کاری تا ارسال؟'],
+          ['custom', 'سفارش اختصاصی: حداقل چند روز کاری؟'],
+        ] as const
+      ).map(([kind, titleFa]) => (
+        <fieldset key={kind}>
+          <legend className="text-sm font-semibold text-strong">{titleFa}</legend>
+          <div className="mt-2 grid max-w-xs grid-cols-2 gap-4">
+            <TextField id={`${kind}Min`} name={`${kind}Min`} label="از" defaultValue={days[kind].min} ltr required />
+            <TextField id={`${kind}Max`} name={`${kind}Max`} label="تا" defaultValue={days[kind].max} ltr required />
+          </div>
+        </fieldset>
+      ))}
+      <div className="flex flex-wrap items-center gap-4">
+        <Button type="submit" loading={pending}>
+          ذخیره‌ی روزها
+        </Button>
+        <Result state={state} />
+      </div>
+    </form>
+  )
+}
+
+export function GiftCardForm({ priceToman }: { priceToman: number }) {
+  const [state, formAction, pending] = useActionState(saveGiftCardAction, {})
+  return (
+    <form action={formAction} className="max-w-xs space-y-4">
+      <TextField id="giftPrice" name="priceToman" label="هزینه‌ی کارت (تومان، ۰ = رایگان)" defaultValue={priceToman} ltr required />
+      <div className="flex flex-wrap items-center gap-4">
+        <Button type="submit" loading={pending}>
+          ذخیره‌ی هزینه
+        </Button>
+        <Result state={state} />
+      </div>
+    </form>
+  )
+}
 
 export function BankCardForm({
   card,

@@ -1,5 +1,6 @@
 'use server'
 
+import { isProvince } from '@/data/iran'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { db } from '@/lib/db'
@@ -47,8 +48,8 @@ const AddressInput = z.object({
   id: z.string().optional(),
   fullName: z.string().trim().min(2, 'اسم گیرنده رو بنویس.').max(80),
   phone,
-  province: z.string().trim().min(2, 'استان رو بنویس.').max(40),
-  city: z.string().trim().min(2, 'شهر رو بنویس.').max(60),
+  province: z.string().trim().refine(isProvince, 'استان رو انتخاب کن.'),
+  city: z.string().trim().min(2, 'شهر رو انتخاب کن.').max(60),
   line1: z.string().trim().min(5, 'آدرس رو کامل بنویس.').max(400),
   postalCode: z
     .string()

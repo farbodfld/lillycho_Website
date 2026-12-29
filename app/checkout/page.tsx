@@ -5,6 +5,8 @@ import { getCart } from '@/lib/cart'
 import { getSession } from '@/lib/auth/dal'
 import { DIGITAL_NEEDS_ACCOUNT } from '@/lib/orders'
 import { activeDriverName } from '@/lib/payment'
+import { waysToPay } from '@/lib/payment/methods'
+import { getBankCard, getGiftCardPrice, getOrderDays } from '@/lib/settings'
 import { CheckoutForm } from '@/components/checkout/CheckoutForm'
 import { ButtonLink } from '@/components/ui/Button'
 
@@ -34,8 +36,11 @@ export default async function CheckoutPage() {
     )
   }
 
-  const [bank, address] = await Promise.all([
-    db.setting.findUnique({ where: { key: 'payment.card_to_card' } }),
+  const [ways, bank, days, giftCardToman, address] = await Promise.all([
+    waysToPay(),
+    getBankCard(),
+    getOrderDays(),
+    getGiftCardPrice(),
     session
       ? db.address.findFirst({
           where: { userId: session.user.id },
@@ -43,6 +48,19 @@ export default async function CheckoutPage() {
         })
       : null,
   ])
+  const WAYS = {
+    online: {
+      titleFa: 'پرداخت آنلاین',
+      textFa:
+        activeDriverName() === 'mock'
+          ? 'این نسخه نمایشیه: به یه درگاه آزمایشی می‌ری و هیچ پولی جابه‌جا نمی‌شه.'
+          : 'به درگاه زرین‌پال می‌ری و با هر کارت بانکی پرداخت می‌کنی.',
+    },
+    card: {
+      titleFa: 'کارت به کارت',
+      textFa: `شماره کارت رو بعد از ثبت سفارش می‌بینی. ${bank.noteFa}`.trim(),
+    },
+  }
 
   return (
     <div className="px-6 pt-16 pb-24 sm:px-10">
@@ -55,8 +73,6 @@ export default async function CheckoutPage() {
             nameFa: m.nameFa,
             descriptionFa: m.descriptionFa,
             costToman: m.costToman,
-            estimatedDaysMin: m.estimatedDaysMin,
-            estimatedDaysMax: m.estimatedDaysMax,
           }))}
           defaultName={session?.user?.name ?? ''}
           defaultEmail={realEmail(session?.user?.email)}
@@ -74,11 +90,9 @@ export default async function CheckoutPage() {
           needsSignIn={
             !session && cart.lines.some((line) => line.isDigital) ? DIGITAL_NEEDS_ACCOUNT : null
           }
-          paymentDriver={activeDriverName()}
-          bankNoteFa={
-            (bank?.value as { noteFa?: string } | null)?.noteFa ??
-            'بعد از ثبت سفارش، اطلاعات کارت رو می‌بینی و رسید رو آپلود می‌کنی.'
-          }
+          payments={ways.map((value) => ({ value, ...WAYS[value] }))}
+          readyDays={days.ready}
+          giftCardToman={giftCardToman}
         />
       </div>
     </div>

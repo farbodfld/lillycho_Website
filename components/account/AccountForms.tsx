@@ -10,6 +10,7 @@ import {
 } from '@/app/actions/account'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
+import { ProvinceCity } from '@/components/ui/ProvinceCity'
 
 function Result({ state }: { state: AccountState }) {
   if (!state) return null
@@ -93,9 +94,8 @@ export function AddressForm({
           autoComplete="tel"
           required
         />
-        <Field label="استان" name="province" defaultValue={address?.province} required />
-        <Field label="شهر" name="city" defaultValue={address?.city} required />
       </div>
+      <ProvinceCity defaultProvince={address?.province} defaultCity={address?.city} />
       <Field
         label="نشانی"
         name="line1"

@@ -100,8 +100,8 @@ const PNG = Buffer.from(
 async function fillCheckout(page, { coupon } = {}) {
   await page.getByLabel('نام و نام خانوادگی').fill('تست خودکار')
   await page.getByLabel('شماره تماس').fill('۰۹۱۲۰۰۰۰۰۰۰')
-  await page.getByLabel('استان').fill('تهران')
-  await page.getByLabel('شهر').fill('تهران')
+  await page.locator('[name=province]').selectOption('تهران')
+  await page.locator('[name=city]').selectOption('تهران')
   await page.getByLabel('نشانی').fill('خیابان تست، پلاک ۱')
   if (coupon) {
     await page.getByLabel('کد تخفیف').fill(coupon)
@@ -112,7 +112,7 @@ async function fillCheckout(page, { coupon } = {}) {
 
 async function addToCart(page) {
   await page.goto(`${BASE}/product/${target.slug}`, { waitUntil: 'networkidle' })
-  await page.getByRole('button', { name: 'افزودن به سبد خرید' }).click()
+  await page.getByRole('button', { name: 'افزودن به سبد', exact: true }).click()
   await page.getByRole('dialog', { name: 'سبد خرید' }).waitFor({ timeout: 10_000 })
 }
 

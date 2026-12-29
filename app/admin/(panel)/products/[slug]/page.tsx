@@ -49,6 +49,12 @@ export default async function AdminProductDetail({
           slug: product.slug,
           nameFa: product.nameFa,
           descriptionHtml: product.descriptionHtml,
+          facts: {
+            sizeFa: product.sizeFa,
+            ingredientsFa: product.ingredientsFa,
+            allergensFa: product.allergensFa,
+            storageFa: product.storageFa,
+          },
           pieceCount: product.pieceCount,
           accent: product.accent,
           isActive: product.isActive,

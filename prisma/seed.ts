@@ -21,7 +21,8 @@ import { join } from 'node:path'
 import { bestSellers, occasions } from '../data/home-picks'
 import { products, type Product } from '../data/products'
 import { connectionFor } from '../lib/db-connection.mjs'
-import { categoryMeta, contact, orderPolicy } from '../data/site'
+import { productFacts } from '../data/product-facts'
+import { categoryMeta, contact } from '../data/site'
 
 const connectionString = process.env.DIRECT_URL ?? process.env.DATABASE_URL
 if (!connectionString) throw new Error('DIRECT_URL or DATABASE_URL must be set to seed.')
@@ -107,6 +108,7 @@ async function seedProduct(product: Product, index: number): Promise<number | nu
     nameFa: product.nameFa,
     descriptionFa: product.descriptionFa,
     descriptionHtml: product.descriptionHtml,
+    ...productFacts[product.slug],
     accent: product.accent as JewelAccent,
     rainbow: product.rainbow ?? false,
     pieceCount: product.pieceCount ?? null,
@@ -207,8 +209,8 @@ async function seedShippingMethods() {
   // The two carriers the brand actually names. Costs are placeholders the brand
   // sets in the admin panel — the live shop quotes them per order.
   const methods = [
-    { nameFa: 'تیپاکس', descriptionFa: 'ارسال به سراسر ایران، هزینه بر عهده مشتری.', costToman: 0, estimatedDaysMin: 3, estimatedDaysMax: 4, sortOrder: 0 },
-    { nameFa: 'اسنپ', descriptionFa: 'ارسال درون‌شهری تهران.', costToman: 0, estimatedDaysMin: 1, estimatedDaysMax: 1, sortOrder: 1 },
+    { nameFa: 'تیپاکس', descriptionFa: 'ارسال به سراسر ایران، هزینه بر عهده مشتری.', costToman: 0, sortOrder: 0 },
+    { nameFa: 'اسنپ', descriptionFa: 'ارسال درون‌شهری تهران.', costToman: 0, sortOrder: 1 },
   ]
 
   for (const method of methods) {
@@ -229,7 +231,6 @@ async function seedSettings() {
       // Shown above the card number at checkout.
       noteFa: 'بعد از واریز، رسید رو همین‌جا آپلود کن تا سفارشت رو تأیید کنیم.',
     },
-    'order.policy': orderPolicy.map((item) => ({ titleFa: item.titleFa, bodyFa: item.bodyFa })),
     'contact.channels': {
       phone: contact.phone,
       instagram: contact.instagram.url,
@@ -237,7 +238,6 @@ async function seedSettings() {
       whatsapp: contact.whatsapp.url,
       bale: contact.bale.url,
     },
-    'order.lead_days': { ready: 4, custom: 5 },
   }
 
   for (const [key, value] of Object.entries(settings)) {

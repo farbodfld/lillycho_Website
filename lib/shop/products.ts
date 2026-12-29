@@ -3,27 +3,11 @@ import { z } from 'zod'
 import type { Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
 import { PRODUCT_INCLUDE, toProduct } from '@/lib/catalog'
-import type { Product, ProductFacts } from '@/lib/catalog-types'
+import type { Product } from '@/lib/catalog-types'
 import { ok, type Result } from '@/lib/result'
 import { invalid } from '@/lib/validation'
 
 /** Reading the catalogue. Public: every active product is visible to anyone. */
-
-export type ProductDetails = Product & { facts: ProductFacts }
-type Row = Prisma.ProductGetPayload<{ include: typeof PRODUCT_INCLUDE }>
-
-const withFacts = (row: Row): ProductDetails => ({
-  ...toProduct(row),
-  facts: {
-    occasionsFa: row.occasionsFa,
-    tasteFa: row.tasteFa,
-    typeFa: row.typeFa,
-    weightGrams: row.weightGrams,
-    ingredientsFa: row.ingredientsFa,
-    allergensFa: row.allergensFa,
-    storageFa: row.storageFa,
-  },
-})
 
 const SearchInput = z.object({
   /** Every word has to appear in the name or the description. */
@@ -37,7 +21,7 @@ const SearchInput = z.object({
 
 export async function searchProducts(
   input: z.input<typeof SearchInput>,
-): Promise<Result<ProductDetails[]>> {
+): Promise<Result<Product[]>> {
   const parsed = SearchInput.safeParse(input)
   if (!parsed.success) return invalid(parsed.error)
   const { text, category, occasionFa, maxPriceToman, inStockOnly, take } = parsed.data
@@ -66,30 +50,29 @@ export async function searchProducts(
     orderBy: [{ category: { sortOrder: 'asc' } }, { sortOrder: 'asc' }],
     take,
   })
-  return ok(rows.map(withFacts))
+  return ok(rows.map(toProduct))
 }
 
 /** One product by its slug; `null` when there is no such product on sale. */
-export async function readProduct(slug: string): Promise<Result<ProductDetails | null>> {
+export async function readProduct(slug: string): Promise<Result<Product | null>> {
   const parsed = z.string().min(1).max(200).safeParse(slug)
   if (!parsed.success) return invalid(parsed.error)
   const row = await db.product.findFirst({
     where: { slug: parsed.data, isActive: true },
     include: PRODUCT_INCLUDE,
   })
-  return ok(row ? withFacts(row) : null)
+  return ok(row ? toProduct(row) : null)
 }
 
 /** Live stock and price of one variant; `null` when it is not on sale. */
 export async function checkStock(
   variantId: string,
-): Promise<Result<{ stock: number; priceToman: number } | null>> {
+): Promise<Result<{ stock: number; priceToman: number; isDigital: boolean } | null>> {
   const parsed = z.string().min(1).max(200).safeParse(variantId)
   if (!parsed.success) return invalid(parsed.error)
-  return ok(
-    await db.productVariant.findFirst({
-      where: { id: parsed.data, isActive: true, product: { isActive: true } },
-      select: { stock: true, priceToman: true },
-    }),
-  )
+  const row = await db.productVariant.findFirst({
+    where: { id: parsed.data, isActive: true, product: { isActive: true } },
+    select: { stock: true, priceToman: true, product: { select: { isDigital: true } } },
+  })
+  return ok(row && { stock: row.stock, priceToman: row.priceToman, isDigital: row.product.isDigital })
 }

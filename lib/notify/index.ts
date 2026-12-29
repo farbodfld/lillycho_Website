@@ -92,6 +92,9 @@ const itemLines = (order: OrderRow) => [
     (item) =>
       `• ${item.productNameFa} × ${toPersianDigits(item.quantity)} — ${formatToman(item.lineTotalToman)}`,
   ),
+  ...(order.giftNoteFa
+    ? ['', `کارت هدیه${order.giftCardToman ? ` (${formatToman(order.giftCardToman)})` : ''}:`, order.giftNoteFa]
+    : []),
   '',
   `جمع کل: ${formatToman(order.totalToman)}`,
 ]

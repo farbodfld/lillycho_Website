@@ -92,11 +92,22 @@ export async function updateVariantAction(
   return { ok: 'ذخیره شد.' }
 }
 
+/** Null when it is empty: unknown, so the page says nothing about it. */
+const fact = z
+  .string()
+  .max(2000, 'این متن خیلی بلنده.')
+  .transform((v) => v.replace(/\r\n/g, '\n').trim() || null)
+  .optional()
+
 const ProductInput = z.object({
   productId: z.string().min(1),
   nameFa: z.string().trim().min(1, 'اسم محصول لازمه.'),
   descriptionHtml: z.string().max(20_000).optional(),
   pieceCount: z.string().optional(),
+  sizeFa: fact,
+  ingredientsFa: fact,
+  allergensFa: fact,
+  storageFa: fact,
   accent: z.enum(Object.keys(TILES) as [JewelName, ...JewelName[]], 'رنگ پس‌زمینه رو انتخاب کن.'),
   isActive: z.coerce.boolean().optional(),
 })
@@ -112,6 +123,10 @@ export async function updateProductAction(
     nameFa: formData.get('nameFa'),
     descriptionHtml: formData.get('descriptionHtml'),
     pieceCount: formData.get('pieceCount'),
+    sizeFa: formData.get('sizeFa') ?? undefined,
+    ingredientsFa: formData.get('ingredientsFa') ?? undefined,
+    allergensFa: formData.get('allergensFa') ?? undefined,
+    storageFa: formData.get('storageFa') ?? undefined,
     accent: formData.get('accent'),
     isActive: formData.get('isActive') === 'on',
   })
@@ -119,7 +134,7 @@ export async function updateProductAction(
     return { error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبره.' }
   }
 
-  const { productId, nameFa, descriptionHtml, pieceCount, accent, isActive } = parsed.data
+  const { productId, nameFa, descriptionHtml, pieceCount, accent, isActive, ...facts } = parsed.data
   const pieces = pieceCount?.trim() ? Number(toLatinDigits(pieceCount)) : null
   if (pieces !== null && (!Number.isInteger(pieces) || pieces < 1)) {
     return { error: 'تعداد در بسته باید عدد باشه.' }
@@ -132,6 +147,7 @@ export async function updateProductAction(
       ...(descriptionHtml !== undefined
         ? { descriptionHtml: sanitizeDescription(descriptionHtml) }
         : {}),
+      ...facts,
       pieceCount: pieces,
       accent,
       isActive: isActive ?? false,

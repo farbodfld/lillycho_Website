@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { db } from '@/lib/db'
 import { audit } from '@/lib/audit'
 import { requireAdmin } from '@/lib/auth/dal'
+import { BANK_CARD_KEY, GIFT_CARD_KEY, ORDER_DAYS_KEY, OrderDays, saveSetting } from '@/lib/settings'
 import { toLatinDigits } from '@/lib/validation'
 import type { AdminActionState } from '@/app/actions/admin-products'
 
@@ -138,21 +139,15 @@ export async function deleteCouponAction(
 
 // ─── Shipping methods ───────────────────────────────────────────────────────
 
-const ShippingInput = z
-  .object({
-    id: z.string().optional(),
-    nameFa: z.string().trim().min(2, 'اسم روش ارسال رو بنویس.').max(60),
-    descriptionFa: z.string().trim().max(200).optional(),
-    costToman: requiredInt,
-    freeOverToman: optionalInt,
-    estimatedDaysMin: requiredInt,
-    estimatedDaysMax: requiredInt,
-    sortOrder: optionalInt,
-    isActive: z.boolean(),
-  })
-  .refine((s) => s.estimatedDaysMin <= s.estimatedDaysMax, {
-    message: 'حداقل روز نمی‌تونه از حداکثر بیشتر باشه.',
-  })
+const ShippingInput = z.object({
+  id: z.string().optional(),
+  nameFa: z.string().trim().min(2, 'اسم روش ارسال رو بنویس.').max(60),
+  descriptionFa: z.string().trim().max(200).optional(),
+  costToman: requiredInt,
+  freeOverToman: optionalInt,
+  sortOrder: optionalInt,
+  isActive: z.boolean(),
+})
 
 export async function saveShippingMethodAction(
   _prev: AdminActionState,
@@ -166,8 +161,6 @@ export async function saveShippingMethodAction(
     descriptionFa: field(formData, 'descriptionFa'),
     costToman: field(formData, 'costToman') ?? '0',
     freeOverToman: field(formData, 'freeOverToman'),
-    estimatedDaysMin: field(formData, 'estimatedDaysMin') ?? '',
-    estimatedDaysMax: field(formData, 'estimatedDaysMax') ?? '',
     sortOrder: field(formData, 'sortOrder'),
     isActive: formData.get('isActive') === 'on',
   })
@@ -191,8 +184,8 @@ export async function saveShippingMethodAction(
     isActive: saved.isActive,
   })
 
-  revalidatePath('/admin/shipping')
-  revalidatePath('/checkout')
+  // Every product page names the ways of sending.
+  revalidatePath('/', 'layout')
   return { ok: 'ذخیره شد.' }
 }
 
@@ -226,17 +219,49 @@ export async function saveBankCardAction(
   })
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبره.' }
 
-  await db.setting.upsert({
-    where: { key: 'payment.card_to_card' },
-    update: { value: parsed.data },
-    create: { key: 'payment.card_to_card', value: parsed.data },
-  })
+  await saveSetting(BANK_CARD_KEY, parsed.data)
   // Where customers send money: worth knowing who changed it, and to what.
-  await audit(admin, 'bank-card.save', 'payment.card_to_card', {
+  await audit(admin, 'bank-card.save', BANK_CARD_KEY, {
     lastFour: parsed.data.cardNumber.slice(-4),
     cardHolder: parsed.data.cardHolder,
   })
 
   revalidatePath('/admin/settings')
+  return { ok: 'ذخیره شد.' }
+}
+
+/** How long orders take. Shown on most pages, so all of them are refreshed. */
+export async function saveOrderDaysAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const admin = await requireAdmin()
+
+  const days = (name: string) => Number(toLatinDigits(field(formData, name) ?? '').trim() || NaN)
+  const parsed = OrderDays.safeParse({
+    ready: { min: days('readyMin'), max: days('readyMax') },
+    custom: { min: days('customMin'), max: days('customMax') },
+  })
+  if (!parsed.success) return { error: 'روزها باید عدد باشن (حداکثر ۶۰)، و «از» بیشتر از «تا» نباشه.' }
+
+  await saveSetting(ORDER_DAYS_KEY, parsed.data)
+  await audit(admin, 'order-days.save', ORDER_DAYS_KEY, parsed.data)
+  revalidatePath('/', 'layout')
+  return { ok: 'ذخیره شد.' }
+}
+
+export async function saveGiftCardAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const admin = await requireAdmin()
+
+  const parsed = requiredInt.safeParse(field(formData, 'priceToman'))
+  if (!parsed.success) return { error: 'هزینه باید عدد باشه. ۰ یعنی رایگان.' }
+
+  const value = { priceToman: parsed.data }
+  await saveSetting(GIFT_CARD_KEY, value)
+  await audit(admin, 'gift-card.save', GIFT_CARD_KEY, value)
+  revalidatePath('/', 'layout')
   return { ok: 'ذخیره شد.' }
 }

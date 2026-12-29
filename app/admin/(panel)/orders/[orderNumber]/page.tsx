@@ -157,6 +157,9 @@ export default async function AdminOrderDetail({
                   value={order.shippingToman > 0 ? formatToman(order.shippingToman) : 'در هماهنگی'}
                 />
               )}
+              {order.giftNoteFa && (
+                <Row label="کارت هدیه" value={order.giftCardToman > 0 ? formatToman(order.giftCardToman) : 'رایگان'} />
+              )}
               <div className="flex justify-between gap-4 border-t border-line pt-2">
                 <dt className="text-body">مبلغ کل</dt>
                 <dd className="font-display text-lg text-brand">{formatToman(order.totalToman)}</dd>
@@ -234,6 +237,15 @@ export default async function AdminOrderDetail({
                   </>
                 ) : null}
               </p>
+            </section>
+          )}
+
+          {order.giftNoteFa && (
+            <section aria-labelledby="gift-heading" className="rounded-2xl border-[1.5px] border-brand p-4">
+              <h3 id="gift-heading" className="font-display text-lg text-strong">
+                هدیه‌ست: متن کارت
+              </h3>
+              <p className="mt-2 text-sm leading-loose whitespace-pre-line text-strong">{order.giftNoteFa}</p>
             </section>
           )}
 

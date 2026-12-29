@@ -36,7 +36,7 @@ const check = (label, ok, detail = '') => {
 // --- Cart -------------------------------------------------------------------
 
 await page.goto(`${BASE}/product/chocolate-heart`, { waitUntil: 'networkidle' })
-await page.getByRole('button', { name: 'افزودن به سبد خرید' }).click()
+await page.getByRole('button', { name: 'افزودن به سبد', exact: true }).click()
 const drawer = page.getByRole('dialog', { name: 'سبد خرید' })
 await drawer.waitFor({ timeout: 10_000 }).catch(() => {})
 check('cart drawer opens on add', await drawer.isVisible())

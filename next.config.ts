@@ -55,11 +55,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   headers: async () => [
     { source: '/:path*', headers: securityHeaders },
-    // Pages that show stock. Next.js would let a browser reuse its own old copy
-    // and refresh it afterwards, so a returning visitor would see yesterday's
-    // stock first. They still come from the server's cache; the browser only has
+    // Pages that show stock, or days set in the panel. Next.js would let a
+    // browser reuse its own old copy and refresh it afterwards, so a returning
+    // visitor would see yesterday's facts first. They still come from the server's cache; the browser only has
     // to ask whether its copy is current.
-    ...['/', '/products', '/category/:slug', '/product/:slug', '/course'].map((source) => ({
+    ...['/', '/products', '/category/:slug', '/product/:slug', '/course', '/custom-order', '/faq', '/terms'].map((source) => ({
       source,
       headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
     })),

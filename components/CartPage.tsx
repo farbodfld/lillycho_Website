@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import { READY_PAID_FA } from '@/data/site'
 import { useCart } from '@/context/CartContext'
 import { formatToman, toPersianDigits } from '@/lib/format'
 import { ButtonLink } from '@/components/ui/Button'
@@ -116,7 +117,7 @@ export function CartPage() {
 
             <div className="mt-8 flex flex-wrap items-end justify-between gap-6">
               <p className="max-w-sm text-2xs leading-loose text-soft">
-                محصولات رو موقع ثبت سفارش پرداخت می‌کنی. هزینه ارسال جداست و بر عهده‌ی خودته.
+                {READY_PAID_FA} هزینه ارسال جداست و بر عهده‌ی خودته.
               </p>
               <div className="text-end">
                 <p className="text-sm text-body">جمع کل</p>

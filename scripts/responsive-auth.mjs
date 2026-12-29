@@ -29,7 +29,7 @@ for (const width of [360, 390, 768, 1280]) {
     const r = await page.evaluate(() => {
       const d = document.documentElement
       const small = []
-      for (const el of document.querySelectorAll('a, button, input, select, summary')) {
+      for (const el of document.querySelectorAll('a, button, input, select, textarea, summary')) {
         const b = el.getBoundingClientRect(); if (!b.width || !b.height || (b.width <= 1 && b.height <= 1)) continue
         const l = el.closest('label')?.getBoundingClientRect() ?? b
         if (Math.max(b.height, l.height) < 43.5 || Math.max(b.width, l.width) < 43.5) small.push(`${el.tagName} ${Math.round(b.width)}x${Math.round(b.height)} "${(el.textContent||el.name||'').trim().slice(0,20)}"`)

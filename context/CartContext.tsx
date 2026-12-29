@@ -31,6 +31,7 @@ import {
   getCartAction,
   removeFromCartAction,
   setCartQuantityAction,
+  setGiftNoteAction,
 } from '@/app/actions/cart'
 import { EMPTY_CART_VIEW, type CartLineView, type CartView } from '@/lib/cart-view'
 import type { Result } from '@/lib/result'
@@ -51,6 +52,9 @@ interface CartValue {
   add: (variantId: string, quantity?: number, options?: { quiet?: boolean }) => Promise<string | null>
   setQuantity: (key: string, quantity: number) => void
   remove: (key: string) => void
+  /** What to write on the gift card; empty for no card. */
+  giftNoteFa: string
+  setGiftNote: (note: string) => Promise<string | null>
   clear: () => void
   open: () => void
   close: () => void
@@ -128,6 +132,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         run(() => addToCartAction({ variantId, quantity }), { open: !quiet, quiet }),
       setQuantity: (key, quantity) => void run(() => setCartQuantityAction({ key, quantity })),
       remove: (key) => void run(() => removeFromCartAction(key)),
+      giftNoteFa: cart.giftNoteFa,
+      setGiftNote: (note) => run(() => setGiftNoteAction(note), { quiet: true }),
       clear: () => void run(() => clearCartAction()),
       open: () => setIsOpen(true),
       close: () => setIsOpen(false),

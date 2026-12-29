@@ -189,6 +189,9 @@ model Product {
   /// Place among the best sellers on the home page. Null: not one of them.
   bestSellerRank  Int?
 
+  /// Sizes and weights as text, one per line, e.g. «قلب کوچک: ۳۶۰ گرم».
+  sizeFa        String?
+
   // Facts, as fields rather than buried in the description. Empty means
   // **unknown**: an empty `allergensFa` is never "contains no allergens".
   occasionsFa   String[]
@@ -314,6 +317,9 @@ model Cart {
   userId String? @unique
   token  String? @unique
 
+  /// The text for the gift card, until the order takes it. Null: no card.
+  giftNoteFa String?
+
   user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
   items CartItem[]
 
@@ -402,6 +408,8 @@ model ShippingMethod {
   costToman        Int     @default(0)
   /// Free shipping above this subtotal. Null means never free.
   freeOverToman    Int?
+  /// No longer shown or edited: the days are one rule for the whole shop, in
+  /// the setting `order.days`.
   estimatedDaysMin Int     @default(3)
   estimatedDaysMax Int     @default(4)
   isActive         Boolean @default(true)
@@ -462,9 +470,12 @@ model Order {
   subtotalToman Int
   discountToman Int @default(0)
   shippingToman Int @default(0)
+  giftCardToman Int @default(0)
   totalToman    Int
 
   noteFa       String?
+  /// What to write on the gift card. Null: no card.
+  giftNoteFa   String?
   trackingCode String?
 
   /// The secret in a guest's order link. The order number is quoted over the

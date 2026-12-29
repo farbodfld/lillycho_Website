@@ -1,0 +1,37 @@
+/**
+ * Sizes and weights, copied from what each product's own description says. The
+ * seed puts them in new products; after that the panel is where they change.
+ */
+export const productFacts: Record<string, { sizeFa: string }> = {
+  'bonbon-box': { sizeFa: 'تعداد: ۹ عدد\nوزن کل: حدود ۹۰ گرم' },
+  'caramel-pretzel': { sizeFa: 'تعداد: ۱۸ عدد' },
+  'chocolate-bear': { sizeFa: 'خرس خالی ساده: ۲۵۰ گرم\nخرس خالی گل‌گلی: ۳۳۰ گرم\nخرس ساده با کیک: ۸۰۰ گرم\nخرس گل‌گلی با کیک: ۹۰۰ گرم' },
+  'chocolate-heart': { sizeFa: 'قلب کوچک: ۳۶۰ گرم\nقلب متوسط: ۷۰۰ گرم\nقلب بزرگ: ۱٫۲۰۰ گرم' },
+  'chocolate-popsicle-large': { sizeFa: 'وزن: حدود ۱۲۰ گرم' },
+  'chocolate-popsicle-small': { sizeFa: 'وزن: حدود ۷۰ گرم' },
+  'chocolate-ps-controller': { sizeFa: 'وزن: ۳۵۰ گرم' },
+  'crystal-blueberry': { sizeFa: 'وزن: حدود ۲۰ گرم' },
+  'crystal-bubblegum': { sizeFa: 'وزن: حدود ۲۰ گرم' },
+  'crystal-cola': { sizeFa: 'وزن: حدود ۱۹ گرم' },
+  'crystal-grape': { sizeFa: 'وزن: حدود ۲۵ گرم' },
+  'crystal-green-apple': { sizeFa: 'وزن: حدود ۲۹ گرم' },
+  'crystal-jam': { sizeFa: 'وزن: حدود ۳۶ گرم' },
+  'crystal-lavashak': { sizeFa: 'وزن: حدود ۲۰ گرم' },
+  'crystal-lemon': { sizeFa: 'وزن: حدود ۱۷ گرم' },
+  'crystal-mango': { sizeFa: 'وزن: حدود ۲۹ گرم' },
+  'crystal-orange': { sizeFa: 'وزن: حدود ۲۷ گرم' },
+  'crystal-peach': { sizeFa: 'وزن: حدود ۳۶ گرم' },
+  'crystal-pina-colada': { sizeFa: 'وزن: حدود ۴۳ گرم' },
+  'crystal-raspberry': { sizeFa: 'وزن: حدود ۲۹ گرم' },
+  'crystal-strawberry': { sizeFa: 'وزن: حدود ۱۷ گرم' },
+  'crystal-toffee': { sizeFa: 'وزن: حدود ۳۸ گرم' },
+  'crystal-watermelon': { sizeFa: 'وزن: حدود ۳۲ گرم' },
+  'filled-chocolate-box': { sizeFa: 'تعداد: ۲۴ عدد' },
+  'four-nut-chocolate': { sizeFa: 'وزن بسته: ۵۰ گرم' },
+  'mini-tablet-box': { sizeFa: 'پک ۵ عددی یا ۱۰ عددی' },
+  'rainbow-crystal-cluster': { sizeFa: 'وزن: حدود ۵۵ گرم' },
+  'rainbow-crystal-pack': { sizeFa: 'وزن: حدود ۲۳۵ گرم' },
+  'sour-crystal-jar': { sizeFa: 'وزن: حدود ۱۰۰ گرم' },
+  'sour-powder': { sizeFa: 'وزن: حدود ۲۰ گرم' },
+  'surprise-heart-hammer': { sizeFa: 'کوچک: ارتفاع ۳ سانتی‌متر، وزن ۶۰ گرم\nمتوسط: ارتفاع ۴ سانتی‌متر، وزن ۱۰۰ گرم\nبزرگ: ارتفاع ۵ سانتی‌متر، وزن ۱۶۰ گرم' },
+}

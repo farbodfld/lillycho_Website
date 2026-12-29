@@ -2,15 +2,17 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { db } from '@/lib/db'
 import { getSession, getStaff } from '@/lib/auth/dal'
-import { formatToman, toPersianDigits } from '@/lib/format'
+import { formatTehran, formatToman, toPersianDigits } from '@/lib/format'
 import { statusLabelFa } from '@/lib/order-status'
 import { handoffLinks } from '@/lib/order'
 import { mayOpenOrder } from '@/lib/order-access'
 import { activeProvider, isGateway } from '@/lib/payment'
 import { settleOpenPayments } from '@/lib/payments'
+import { getBankCard } from '@/lib/settings'
 import { OrderTimeline } from '@/components/order/OrderTimeline'
 import { ReceiptUpload } from '@/components/order/ReceiptUpload'
 import { RetryPayment } from '@/components/order/RetryPayment'
+import { CopyButton } from '@/components/ui/CopyButton'
 
 export const metadata: Metadata = {
   title: 'سفارش',
@@ -19,15 +21,6 @@ export const metadata: Metadata = {
   referrer: 'no-referrer',
 }
 export const dynamic = 'force-dynamic'
-
-/** Read on a server in another country, so the time zone has to be named. */
-const deadline = (date: Date) =>
-  new Intl.DateTimeFormat('fa-IR', {
-    timeZone: 'Asia/Tehran',
-    weekday: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date)
 
 export default async function OrderPage({
   params,
@@ -75,13 +68,12 @@ export default async function OrderPage({
   const closedUnpaid = order.status === 'CANCELLED' && !order.paidAt
   const online = unpaid && !unverified && isGateway(activeProvider())
 
-  const bank = await db.setting.findUnique({ where: { key: 'payment.card_to_card' } })
-  const card = (bank?.value ?? {}) as {
-    cardNumber?: string
-    cardHolder?: string
-    bankNameFa?: string
-    noteFa?: string
-  }
+  const card = await getBankCard()
+  // Beside a gateway, a transfer is offered only when there is a card to send it
+  // to. Whoever chose it, or already sent a receipt, always finds it here.
+  const transfer = !online || Boolean(card.cardNumber) || byTransfer || Boolean(receipt)
+  const transferFirst = payment?.provider === 'CARD_TO_CARD'
+  const orTransfer = transfer ? ' یا کارت به کارت کنی و رسید رو همین پایین بفرستی' : ''
 
   const address = order.addressSnapshot as {
     province?: string
@@ -98,6 +90,57 @@ export default async function OrderPage({
     `جمع کل: ${formatToman(order.totalToman)}`,
   ].join('\n')
 
+  const byCard = transfer && (
+    <div key="transfer">
+      <h3 className="font-bold text-strong">کارت به کارت</h3>
+      {card.cardNumber ? (
+        <dl className="mt-3 space-y-2 text-sm">
+          <div className="rounded-2xl bg-surface p-4">
+            <dt className="text-soft">شماره کارت</dt>
+            <dd className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <span dir="ltr" className="text-lg font-bold tracking-wide text-strong">
+                {toPersianDigits(card.cardNumber.replace(/(.{4})(?=.)/g, '$1 '))}
+              </span>
+              <CopyButton text={card.cardNumber} label="کپی شماره کارت" />
+            </dd>
+          </div>
+          {card.cardHolder && <Row label="به نام" value={card.cardHolder} />}
+          {card.bankNameFa && <Row label="بانک" value={card.bankNameFa} />}
+        </dl>
+      ) : (
+        <p className="mt-3 text-sm leading-loose">
+          شماره کارت هنوز توی سایت نیست. برای هماهنگی پرداخت توی واتساپ بهمون پیام بده.
+        </p>
+      )}
+
+      {card.noteFa && <p className="mt-3 text-2xs leading-loose text-soft">{card.noteFa}</p>}
+
+      {receipt?.status === 'REJECTED' && (
+        <p role="alert" className="mt-4 text-sm text-danger">
+          رسید قبلی تأیید نشد: {receipt.rejectionReason}
+        </p>
+      )}
+
+      {underReview ? (
+        <p className="mt-6 text-sm text-ok">
+          رسیدت دریافت شد و در حال بررسیه. به‌محض تأیید خبرت می‌کنیم.
+        </p>
+      ) : (
+        <ReceiptUpload orderNumber={order.orderNumber} accessKey={order.accessToken} />
+      )}
+    </div>
+  )
+  const byGateway = online && (
+    <div key="online">
+      <h3 className="font-bold text-strong">پرداخت آنلاین</h3>
+      <RetryPayment
+        orderNumber={order.orderNumber}
+        accessKey={order.accessToken}
+        label={order.payments.some((p) => isGateway(p.provider)) ? 'تلاش دوباره' : 'پرداخت آنلاین'}
+      />
+    </div>
+  )
+
   return (
     <div className="px-6 pt-16 pb-24 sm:px-10">
       <div className="mx-auto max-w-3xl">
@@ -105,7 +148,7 @@ export default async function OrderPage({
           {order.status === 'CANCELLED' ? 'این سفارش لغو شده' : 'سفارش ثبت شد 💜'}
         </p>
         <h1 className="font-display mt-2 text-3xl text-strong md:text-4xl">
-          شماره سفارش: <span dir="ltr">{order.orderNumber}</span>
+          شماره سفارش: <span dir="ltr" className="whitespace-nowrap">{order.orderNumber}</span>
         </h1>
         <p className="mt-3 text-base text-body">
           وضعیت: <span className="text-strong">{statusLabelFa(order.status)}</span>
@@ -114,7 +157,7 @@ export default async function OrderPage({
         {paymentResult === 'not-started' && unpaid && !unverified && (
           <p role="alert" className="mt-6 border-s-2 border-brand ps-4 text-sm leading-loose text-body">
             سفارشت ثبت و محفوظه، ولی درگاه بانکی باز نشد و پرداخت هنوز شروع نشده. پولی از حسابت کم
-            نشده. می‌تونی دوباره امتحان کنی یا کارت به کارت کنی و رسید رو همین پایین بفرستی.
+            نشده. می‌تونی دوباره امتحان کنی{orTransfer}.
           </p>
         )}
 
@@ -128,7 +171,7 @@ export default async function OrderPage({
         {paymentResult === 'failed' && unpaid && !unverified && (
           <p role="alert" className="mt-6 border-s-2 border-danger ps-4 text-sm leading-loose text-body">
             پرداخت آنلاین انجام نشد و پولی از حسابت کم نشده (اگه کم شده باشه، بانک تا ۷۲ ساعت
-            برمی‌گردونه). می‌تونی دوباره امتحان کنی، یا کارت به کارت کنی و رسید رو همین پایین آپلود کنی.
+            برمی‌گردونه). می‌تونی دوباره امتحان کنی{orTransfer}.
           </p>
         )}
 
@@ -136,7 +179,7 @@ export default async function OrderPage({
           <p className="mt-6 text-sm leading-loose text-body">
             این سفارش تا{' '}
             <time dateTime={order.expiresAt.toISOString()} className="text-strong">
-              {deadline(order.expiresAt)}
+              {formatTehran(order.expiresAt, { weekday: 'long', hour: '2-digit', minute: '2-digit' })}
             </time>{' '}
             برات کنار گذاشته می‌شه. اگه تا اون موقع پرداخت نشه، خودبه‌خود لغو می‌شه.
           </p>
@@ -156,72 +199,28 @@ export default async function OrderPage({
           <ReceiptUpload orderNumber={order.orderNumber} accessKey={order.accessToken} />
         )}
 
-        <OrderTimeline status={order.status} byTransfer={byTransfer} />
+        <OrderTimeline order={order} byTransfer={byTransfer} />
 
         {awaitingReceipt && (
-          <section aria-labelledby="pay-heading" className="mt-12 rounded-2xl border border-edge p-6">
+          <section aria-labelledby="pay-heading" className="mt-10 rounded-2xl border border-edge p-5 sm:p-6">
             <h2 id="pay-heading" className="font-display text-xl text-strong">
               پرداخت
             </h2>
+            <p className="mt-2 flex items-baseline justify-between gap-4">
+              مبلغ
+              <strong className="font-display text-xl text-brand">{formatToman(order.totalToman)}</strong>
+            </p>
 
-            {online && (
-              <>
-                <p className="mt-4 text-sm leading-loose text-body">پرداخت آنلاین با درگاه بانکی:</p>
-                <RetryPayment orderNumber={order.orderNumber} accessKey={order.accessToken} />
-                <p className="mt-8 border-t border-line pt-6 text-sm text-body">
-                  یا کارت به کارت کن و رسیدش رو بفرست:
-                </p>
-              </>
-            )}
+            <div className="mt-5 space-y-8">{transferFirst ? [byCard, byGateway] : [byGateway, byCard]}</div>
+          </section>
+        )}
 
-            {card.cardNumber ? (
-              <dl className="mt-5 space-y-2 text-sm">
-                <div className="flex justify-between gap-4">
-                  <dt className="text-soft">شماره کارت</dt>
-                  <dd className="font-display text-lg text-brand" dir="ltr">
-                    {card.cardNumber}
-                  </dd>
-                </div>
-                {card.cardHolder && (
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-soft">به نام</dt>
-                    <dd className="text-body">{card.cardHolder}</dd>
-                  </div>
-                )}
-                {card.bankNameFa && (
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-soft">بانک</dt>
-                    <dd className="text-body">{card.bankNameFa}</dd>
-                  </div>
-                )}
-                <div className="flex justify-between gap-4 border-t border-line pt-3">
-                  <dt className="text-soft">مبلغ</dt>
-                  <dd className="font-display text-lg text-brand">
-                    {formatToman(order.totalToman)}
-                  </dd>
-                </div>
-              </dl>
-            ) : (
-              <p className="mt-4 text-sm leading-loose text-body">
-                اطلاعات کارت هنوز توی پنل ثبت نشده. برای هماهنگی پرداخت پیام بده.
-              </p>
-            )}
-
-            {card.noteFa && <p className="mt-4 text-2xs leading-loose text-soft">{card.noteFa}</p>}
-
-            {receipt?.status === 'REJECTED' && (
-              <p role="alert" className="mt-4 text-sm text-danger">
-                رسید قبلی تأیید نشد: {receipt.rejectionReason}
-              </p>
-            )}
-
-            {underReview ? (
-              <p className="mt-6 text-sm text-ok">
-                رسیدت دریافت شد و در حال بررسیه. به‌محض تأیید خبرت می‌کنیم.
-              </p>
-            ) : (
-              <ReceiptUpload orderNumber={order.orderNumber} accessKey={order.accessToken} />
-            )}
+        {order.giftNoteFa && (
+          <section aria-labelledby="gift-heading" className="mt-10 rounded-tile bg-surface p-5">
+            <h2 id="gift-heading" className="font-bold text-strong">
+              متن کارت هدیه
+            </h2>
+            <p className="mt-1 leading-loose whitespace-pre-line">{order.giftNoteFa}</p>
           </section>
         )}
 
@@ -254,25 +253,21 @@ export default async function OrderPage({
           </ul>
 
           <dl className="mt-5 space-y-2 text-sm">
-            <div className="flex justify-between gap-4">
-              <dt className="text-body">جمع محصولات</dt>
-              <dd className="text-strong">{formatToman(order.subtotalToman)}</dd>
-            </div>
+            <Row label="جمع محصولات" value={formatToman(order.subtotalToman)} />
             {order.discountToman > 0 && (
-              <div className="flex justify-between gap-4">
-                <dt className="text-body">
-                  تخفیف{order.couponCode ? ` (${order.couponCode})` : ''}
-                </dt>
-                <dd className="text-ok">− {formatToman(order.discountToman)}</dd>
-              </div>
+              <Row
+                label={`تخفیف${order.couponCode ? ` (${order.couponCode})` : ''}`}
+                value={`− ${formatToman(order.discountToman)}`}
+              />
             )}
             {order.shippingMethodNameFa && (
-              <div className="flex justify-between gap-4">
-                <dt className="text-body">ارسال ({order.shippingMethodNameFa})</dt>
-                <dd className="text-strong">
-                  {order.shippingToman > 0 ? formatToman(order.shippingToman) : 'در هماهنگی'}
-                </dd>
-              </div>
+              <Row
+                label={`ارسال (${order.shippingMethodNameFa})`}
+                value={order.shippingToman > 0 ? formatToman(order.shippingToman) : 'در هماهنگی'}
+              />
+            )}
+            {order.giftNoteFa && (
+              <Row label="کارت هدیه" value={order.giftCardToman > 0 ? formatToman(order.giftCardToman) : 'رایگان'} />
             )}
             <div className="flex justify-between gap-4 border-t border-line pt-3">
               <dt className="text-body">مبلغ کل</dt>
@@ -336,6 +331,15 @@ export default async function OrderPage({
           .
         </p>
       </div>
+    </div>
+  )
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-4">
+      <dt className="text-body">{label}</dt>
+      <dd className="text-strong">{value}</dd>
     </div>
   )
 }

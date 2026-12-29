@@ -1,14 +1,13 @@
 import { requireAdmin } from '@/lib/auth/dal'
-import { db } from '@/lib/db'
 import { activeDriverName } from '@/lib/payment'
-import { BankCardForm } from '@/components/admin/StoreForms'
+import { getBankCard, getGiftCardPrice, getOrderDays } from '@/lib/settings'
+import { BankCardForm, GiftCardForm, OrderDaysForm } from '@/components/admin/StoreForms'
 
 export const dynamic = 'force-dynamic'
 
 export default async function AdminSettings() {
   await requireAdmin()
-  const setting = await db.setting.findUnique({ where: { key: 'payment.card_to_card' } })
-  const card = (setting?.value ?? {}) as Partial<Record<'cardNumber' | 'cardHolder' | 'bankNameFa' | 'noteFa', string>>
+  const [card, days, giftPrice] = await Promise.all([getBankCard(), getOrderDays(), getGiftCardPrice()])
   const driver = activeDriverName()
 
   return (
@@ -34,16 +33,31 @@ export default async function AdminSettings() {
         </h2>
         <p className="mt-2 mb-6 max-w-2xl text-2xs leading-loose text-soft">
           این کارت توی صفحه‌ی سفارش به مشتری نشون داده می‌شه. تا وقتی خالیه، مشتری فقط می‌بینه که
-          برای هماهنگی پرداخت پیام بده — پس قبل از باز کردن فروشگاه پرش کن.
+          برای هماهنگی پرداخت پیام بده — پس قبل از باز کردن فروشگاه پرش کن. وقتی درگاه روشنه، کارت به
+          کارت فقط با پر بودن شماره کارت کنارش پیشنهاد می‌شه.
         </p>
-        <BankCardForm
-          card={{
-            cardNumber: card.cardNumber ?? '',
-            cardHolder: card.cardHolder ?? '',
-            bankNameFa: card.bankNameFa ?? '',
-            noteFa: card.noteFa ?? '',
-          }}
-        />
+        <BankCardForm card={card} />
+      </section>
+
+      <section aria-labelledby="days-heading">
+        <h2 id="days-heading" className="font-display text-xl text-strong">
+          زمان ارسال
+        </h2>
+        <p className="mt-2 mb-6 max-w-2xl text-2xs leading-loose text-soft">
+          همه‌ی صفحه‌هایی که از زمان حرف می‌زنن (محصول، ثبت سفارش، سوال‌ها، شرایط و سفارش اختصاصی)
+          همین عددها رو نشون می‌دن.
+        </p>
+        <OrderDaysForm days={days} />
+      </section>
+
+      <section aria-labelledby="gift-heading">
+        <h2 id="gift-heading" className="font-display text-xl text-strong">
+          کارت هدیه
+        </h2>
+        <p className="mt-2 mb-6 max-w-2xl text-2xs leading-loose text-soft">
+          مشتری متن کارت رو توی صفحه‌ی محصول یا موقع ثبت سفارش می‌نویسه. هر سفارش یه کارت داره.
+        </p>
+        <GiftCardForm priceToman={giftPrice} />
       </section>
     </div>
   )

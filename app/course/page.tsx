@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getProductBySlug } from '@/lib/catalog'
+import { firstAvailable } from '@/lib/catalog-types'
 import { formatToman } from '@/lib/format'
 import { ProductImage } from '@/components/ProductImage'
+import { BuyCourse } from '@/components/product/BuyCourse'
 import { ButtonLink } from '@/components/ui/Button'
 
 /** Actions refresh this page when stock or prices change; this is the safety net. */
@@ -13,24 +15,25 @@ export const metadata: Metadata = {
   description: 'از اصول اولیه تا قیمت‌گذاری و راه‌اندازی کسب‌وکار خودت با کریستال خوراکی.',
 }
 
-/** Verbatim from the course product page on lillycho.ir. */
+/** From the course product page on lillycho.ir. */
 const CURRICULUM = [
-  'تاریخچه کریستال ها',
+  'تاریخچه کریستال‌ها',
   'توضیحات و نکات مواد اولیه',
   'توضیحات و نکات ابزار',
-  'مراحل درست کردن کریستال ها',
+  'مراحل درست کردن کریستال‌ها',
   '۶ مدل مختلف کریستال',
-  'بریدن و کاتر زدن کریستال ها',
-  'خشک کردن درست کریستال ها',
+  'بریدن و کاتر زدن کریستال‌ها',
+  'خشک کردن درست کریستال‌ها',
   '۳ مدل مختلف دکور',
-  'راهنمای بسته بندی',
-  'راهنمای قیمت گذاری',
+  'راهنمای بسته‌بندی',
+  'راهنمای قیمت‌گذاری',
   'پشتیبانی و راهنمایی برای رفع اشکالات',
 ] as const
 
 export default async function CoursePage() {
   const course = await getProductBySlug('edible-crystal-course')
   if (!course) notFound()
+  const lead = firstAvailable(course.variants ?? [])
 
   return (
     <div>
@@ -46,9 +49,13 @@ export default async function CoursePage() {
               برای راه‌اندازی کسب‌وکار خودت استفاده کنی، این دوره برای توئه.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-6">
-              <ButtonLink href={`/product/${course.slug}`} variant="buy" size="lg">
-                ثبت‌نام در دوره
-              </ButtonLink>
+              {lead && lead.stock > 0 ? (
+                <BuyCourse variantId={lead.id} />
+              ) : (
+                <ButtonLink href={`/product/${course.slug}`} size="lg">
+                  خبرم کن
+                </ButtonLink>
+              )}
               <p className="font-display text-3xl text-brand">{formatToman(course.priceToman)}</p>
             </div>
           </div>

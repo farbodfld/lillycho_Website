@@ -1,18 +1,21 @@
 'use client'
 
-import { useActionState, useEffect, useMemo, useState } from 'react'
+import { startTransition, useActionState, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { placeOrderAction, quoteAction, type FormState } from '@/app/actions/checkout'
 import type { CartView } from '@/lib/cart-view'
-import { formatToman, toPersianDigits } from '@/lib/format'
+import { formatDays, formatToman, toPersianDigits, type DayRange } from '@/lib/format'
+import { READY_PAID_FA } from '@/data/site'
+import { GiftNote } from '@/components/product/GiftNote'
 import { Button, ButtonLink } from '@/components/ui/Button'
+import { ChoiceCards } from '@/components/ui/ChoiceCards'
 import { Field } from '@/components/ui/Field'
-import { cn } from '@/lib/cn'
+import { ProvinceCity } from '@/components/ui/ProvinceCity'
 
 /**
  * Checkout.
  *
- * Contact, then address and carrier, then a discount code, then payment. The
+ * Contact, address and carrier, the gift card, then how to pay. The
  * totals panel is the server's answer, not the browser's arithmetic: picking a
  * carrier or typing a code asks the server to re-price, so what the buyer is
  * shown and what the order charges come from the same function.
@@ -25,14 +28,13 @@ export interface ShippingMethodView {
   nameFa: string
   descriptionFa: string | null
   costToman: number
-  estimatedDaysMin: number
-  estimatedDaysMax: number
 }
 
 interface Quote {
   subtotalToman: number
   discountToman: number
   shippingToman: number
+  giftCardToman: number
   totalToman: number
   allDigital: boolean
   couponError: string | null
@@ -45,8 +47,9 @@ export function CheckoutForm({
   defaultEmail,
   defaultPhone,
   defaultAddress,
-  paymentDriver,
-  bankNoteFa,
+  payments,
+  readyDays,
+  giftCardToman,
   needsSignIn,
 }: {
   cart: CartView
@@ -56,20 +59,26 @@ export function CheckoutForm({
   defaultPhone: string
   /** The signed-in buyer's default address, so a repeat order is a few taps. */
   defaultAddress?: { province: string; city: string; line1: string; postalCode: string }
-  paymentDriver: 'card_to_card' | 'zarinpal' | 'mock'
-  bankNoteFa: string
+  /** The ways to pay, the main one first. */
+  payments: { value: string; titleFa: string; textFa: string }[]
+  readyDays: DayRange
+  giftCardToman: number
   /** Why this cart cannot be ordered without an account, or null if it can. */
   needsSignIn: string | null
 }) {
   const [state, formAction, pending] = useActionState<FormState, FormData>(placeOrderAction, null)
 
   const [shippingMethodId, setShippingMethodId] = useState(shippingMethods[0]?.id ?? '')
+  const [payBy, setPayBy] = useState(payments[0].value)
+  const [note, setNote] = useState<string | null>(cart.giftNoteFa || null)
+  const isGift = Boolean(note?.trim())
   const [couponCode, setCouponCode] = useState('')
   const [appliedCoupon, setAppliedCoupon] = useState('')
   const [quote, setQuote] = useState<Quote>(() => ({
     subtotalToman: cart.subtotalToman,
     discountToman: 0,
     shippingToman: 0,
+    giftCardToman: 0,
     totalToman: cart.subtotalToman,
     allDigital: cart.lines.every((line) => line.isDigital),
     couponError: null,
@@ -78,7 +87,7 @@ export function CheckoutForm({
   // Re-price whenever a choice changes. The server owns the arithmetic.
   useEffect(() => {
     let cancelled = false
-    void quoteAction({ couponCode: appliedCoupon || undefined, shippingMethodId })
+    void quoteAction({ couponCode: appliedCoupon || undefined, shippingMethodId, gift: isGift })
       .then((next) => {
         if (cancelled) return
         if (next.ok) setQuote(next.data)
@@ -90,18 +99,38 @@ export function CheckoutForm({
     return () => {
       cancelled = true
     }
-  }, [appliedCoupon, shippingMethodId])
+  }, [appliedCoupon, shippingMethodId, isGift])
 
-  const fieldError = (name: string) => state?.fieldErrors?.[name]
+  // A field stops being wrong once it is changed; the next answer judges it again.
+  const [changed, setChanged] = useState<{ after: FormState; names: string[] }>({ after: null, names: [] })
+  const fieldError = (name: string) =>
+    changed.after === state && changed.names.includes(name) ? undefined : state?.fieldErrors?.[name]
   const needsAddress = !quote.allDigital
 
-  const selectedMethod = useMemo(
-    () => shippingMethods.find((m) => m.id === shippingMethodId),
-    [shippingMethods, shippingMethodId],
-  )
+  // After a refusal, the first field that needs attention.
+  const form = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (state?.fieldErrors) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  }, [state])
 
   return (
-    <form action={formAction} className="mt-10 grid gap-14 lg:grid-cols-[1fr_0.75fr]">
+    <form
+      ref={form}
+      // Checked on the server, which answers in Persian and names every field.
+      noValidate
+      onChange={(event) => {
+        const { name } = event.target as unknown as HTMLInputElement
+        if (!state?.fieldErrors?.[name]) return
+        setChanged((last) => ({ after: state, names: last.after === state ? [...last.names, name] : [name] }))
+      }}
+      // Not `action`: React empties the fields after one, also when it was refused.
+      onSubmit={(event) => {
+        event.preventDefault()
+        const data = new FormData(event.currentTarget)
+        startTransition(() => formAction(data))
+      }}
+      className="mt-8 grid gap-12 lg:mt-10 lg:grid-cols-[1fr_0.75fr] lg:gap-14"
+    >
       <div className="space-y-10">
         <section aria-labelledby="contact-heading">
           <h2 id="contact-heading" className="font-display text-xl text-strong">
@@ -144,22 +173,11 @@ export function CheckoutForm({
                 آدرس تحویل
               </h2>
               <div className="mt-5 grid max-w-md gap-5">
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <Field
-                    label="استان"
-                    name="province"
-                    defaultValue={defaultAddress?.province}
-                    error={fieldError('province')}
-                    required
-                  />
-                  <Field
-                    label="شهر"
-                    name="city"
-                    defaultValue={defaultAddress?.city}
-                    error={fieldError('city')}
-                    required
-                  />
-                </div>
+                <ProvinceCity
+                  defaultProvince={defaultAddress?.province}
+                  defaultCity={defaultAddress?.city}
+                  errors={{ province: fieldError('province'), city: fieldError('city') }}
+                />
                 <Field
                   label="نشانی"
                   name="line1"
@@ -189,39 +207,28 @@ export function CheckoutForm({
                   {fieldError('shippingMethodId')}
                 </p>
               )}
-              <input type="hidden" name="shippingMethodId" value={shippingMethodId} />
-              <div className="mt-5 grid max-w-md gap-3">
-                {shippingMethods.map((method) => (
-                  <button
-                    key={method.id}
-                    type="button"
-                    onClick={() => setShippingMethodId(method.id)}
-                    aria-pressed={shippingMethodId === method.id}
-                    className={cn(
-                      'flex min-h-14 items-center justify-between gap-4 rounded-2xl border px-4 py-3 text-start transition-colors',
-                      shippingMethodId === method.id
-                        ? 'border-brand'
-                        : 'border-line hover:border-brand',
-                    )}
-                  >
-                    <span>
-                      <span className="block text-sm text-strong">{method.nameFa}</span>
-                      <span className="mt-0.5 block text-2xs text-soft">
-                        {toPersianDigits(method.estimatedDaysMin)} تا{' '}
-                        {toPersianDigits(method.estimatedDaysMax)} روز کاری
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-sm text-brand">
-                      {method.costToman > 0 ? formatToman(method.costToman) : 'در هماهنگی'}
-                    </span>
-                  </button>
-                ))}
+              <ChoiceCards
+                name="shippingMethodId"
+                label="روش ارسال"
+                value={shippingMethodId}
+                onChange={setShippingMethodId}
+                options={shippingMethods.map((method) => ({
+                  value: method.id,
+                  titleFa: method.nameFa,
+                  textFa: method.descriptionFa,
+                  endFa: method.costToman > 0 ? formatToman(method.costToman) : 'در هماهنگی',
+                }))}
+              />
+              <p className="mt-3 max-w-md text-sm">سفارشت توی {formatDays(readyDays)} ارسال می‌شه.</p>
+            </section>
+
+            <section aria-labelledby="gift-heading">
+              <h2 id="gift-heading" className="font-display text-xl text-strong">
+                کارت هدیه
+              </h2>
+              <div className="mt-4 max-w-md rounded-tile bg-surface px-4.5 py-1">
+                <GiftNote note={note} onChange={setNote} priceToman={giftCardToman} error={fieldError('giftNoteFa')} />
               </div>
-              {selectedMethod?.descriptionFa && (
-                <p className="mt-3 max-w-md text-2xs leading-loose text-soft">
-                  {selectedMethod.descriptionFa}
-                </p>
-              )}
             </section>
           </>
         )}
@@ -231,7 +238,7 @@ export function CheckoutForm({
             توضیح برای ما
           </h2>
           <div className="mt-5 max-w-md">
-            <Field label="یادداشت سفارش" name="noteFa" hint="اختیاری." multiline />
+            <Field label="یادداشت سفارش" name="noteFa" hint="اختیاری. اگه شکلات رنگی برداشتی، رنگ دلخواهت رو همین‌جا بنویس." multiline />
           </div>
         </section>
 
@@ -239,13 +246,14 @@ export function CheckoutForm({
           <h2 id="payment-heading" className="font-display text-xl text-strong">
             پرداخت
           </h2>
-          <p className="mt-4 max-w-md text-sm leading-loose text-body">
-            {paymentDriver === 'card_to_card'
-              ? bankNoteFa
-              : paymentDriver === 'mock'
-                ? 'این نسخه نمایشیه: به یه درگاه آزمایشی می‌ری و هیچ پولی جابه‌جا نمی‌شه.'
-                : 'بعد از ثبت سفارش به درگاه بانکی منتقل می‌شی.'}
-          </p>
+          {payments.length > 1 ? (
+            <ChoiceCards name="payBy" label="روش پرداخت" value={payBy} onChange={setPayBy} options={payments} />
+          ) : (
+            <p className="mt-4 max-w-md text-sm leading-loose">
+              <strong className="block text-strong">{payments[0].titleFa}</strong>
+              {payments[0].textFa}
+            </p>
+          )}
         </section>
       </div>
 
@@ -279,6 +287,12 @@ export function CheckoutForm({
               id="coupon"
               value={couponCode}
               onChange={(event) => setCouponCode(event.target.value)}
+              onKeyDown={(event) => {
+                // Enter applies the code. It must not place the order.
+                if (event.key !== 'Enter') return
+                event.preventDefault()
+                setAppliedCoupon(couponCode.trim())
+              }}
               className="min-h-11 w-full border border-edge bg-surface px-3 text-sm text-strong placeholder:text-soft"
               placeholder="مثلاً LILLY10"
             />
@@ -312,11 +326,14 @@ export function CheckoutForm({
               value={quote.shippingToman > 0 ? formatToman(quote.shippingToman) : 'در هماهنگی'}
             />
           )}
+          {!quote.allDigital && isGift && (
+            <Row label="کارت هدیه" value={quote.giftCardToman > 0 ? formatToman(quote.giftCardToman) : 'رایگان'} />
+          )}
         </dl>
 
         <div className="mt-4 flex items-baseline justify-between border-t border-line pt-4">
           <span className="text-sm text-body">مبلغ قابل پرداخت</span>
-          <span className="font-display text-2xl text-brand">{formatToman(quote.totalToman)}</span>
+          <span aria-live="polite" className="font-display text-2xl text-brand">{formatToman(quote.totalToman)}</span>
         </div>
 
         {state && (
@@ -339,7 +356,7 @@ export function CheckoutForm({
         )}
 
         <p className="mt-3 text-2xs leading-loose text-soft">
-          محصولات آماده همین موقع پرداخت می‌شن؛ فقط سفارش اختصاصی بعد از هماهنگیه.
+          {READY_PAID_FA} فقط سفارش اختصاصی بعد از هماهنگی پرداخت می‌شه.
         </p>
       </aside>
     </form>

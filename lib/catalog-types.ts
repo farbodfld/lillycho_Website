@@ -69,6 +69,8 @@ export interface ProductFacts {
   occasionsFa: string[]
   tasteFa: string | null
   typeFa: string | null
+  /** Sizes and weights as text, one per line. */
+  sizeFa: string | null
   weightGrams: number | null
   ingredientsFa: string | null
   allergensFa: string | null
@@ -108,6 +110,7 @@ export interface Product {
   descriptionFa: string
   /** The brand's own copy with its paragraph structure, in a safe tag subset. */
   descriptionHtml: string
+  facts: ProductFacts
 }
 
 /** The cheapest active variant, which is the price the storefront leads with. */
@@ -140,4 +143,4 @@ export const toCard = (product: Product): CardProduct => ({
 })
 
 /** The catalogue as the importer writes it, before there is a database. */
-export type SeedProduct = Omit<Product, 'photos'>
+export type SeedProduct = Omit<Product, 'photos' | 'facts'>

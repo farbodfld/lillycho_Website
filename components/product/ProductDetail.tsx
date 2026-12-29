@@ -1,199 +1,166 @@
 'use client'
 
-/**
- * Product detail: gallery, options, price, and the add-to-cart path.
- *
- * Several chocolates come in sizes and chocolate types that price differently
- * on the source shop. The site shows the range honestly («از …») and carries
- * the chosen options through to the order message, rather than inventing a
- * single price or pretending the options do not exist.
- *
- * Out-of-stock products keep this whole page and swap the action for «خبرم کن».
- */
-
-import { useMemo, useState } from 'react'
-import Image from 'next/image'
-import { contact } from '@/data/site'
-import { ProductImage } from '@/components/ProductImage'
-import type { Product } from '@/lib/catalog-types'
-import { formatToman, toPersianDigits } from '@/lib/format'
+import { useState } from 'react'
 import { useCart } from '@/context/CartContext'
+import type { Product } from '@/lib/catalog-types'
+import { formatDays, formatToman, toPersianDigits, type DayRange } from '@/lib/format'
+import { firstChoice, variantFor } from '@/lib/options'
 import { Button } from '@/components/ui/Button'
+import { Gallery } from '@/components/product/Gallery'
+import { GiftNote } from '@/components/product/GiftNote'
 import { OptionGroups } from '@/components/product/OptionGroups'
 import { StockAlertButton } from '@/components/product/StockAlertButton'
-import { firstChoice } from '@/lib/options'
-import { cn } from '@/lib/cn'
 
-export function ProductDetail({ product }: { product: Product }) {
-  const { add, error } = useCart()
-  const [activeImage, setActiveImage] = useState(0)
+/**
+ * A product and everything needed to buy it: photo, name, price, options, buy
+ * button, then delivery and the gift card. The long text comes after, as
+ * `children`.
+ *
+ * Price, stock and the buy button all belong to the variant that is chosen. The
+ * first one is the cheapest that can be had now.
+ *
+ * On a phone the buy button stays at the bottom of the screen. In the document
+ * it comes right after the options, which is where the keyboard finds it.
+ */
+export function ProductDetail({
+  product,
+  readyDays,
+  carriers,
+  giftCardToman,
+  children,
+}: {
+  product: Product
+  readyDays: DayRange
+  carriers: { nameFa: string; descriptionFa: string | null }[]
+  giftCardToman: number
+  children: React.ReactNode
+}) {
+  const { add, error, giftNoteFa, setGiftNote } = useCart()
+  const variants = product.variants ?? []
+  const [choice, setChoice] = useState(() => firstChoice(variants))
   const [quantity, setQuantity] = useState(1)
-  const [selected, setSelected] = useState<Record<string, string>>(() =>
-    firstChoice(product.variants ?? []),
-  )
+  // Until it is touched here, whatever the cart remembers.
+  const [typed, setTyped] = useState<string | null | undefined>()
+  const [adding, setAdding] = useState(false)
+  const [giftError, setGiftError] = useState<string>()
 
-  /**
-   * The variant the current selection names. Everything the buyer is shown —
-   * price, availability, the add button — comes from this rather than from the
-   * product's headline figures, so picking «بزرگ» changes what they actually see.
-   */
-  const variant = useMemo(() => {
-    const variants = product.variants ?? []
-    if (!product.options?.length) return variants.find((v) => v.isDefault) ?? variants[0]
-    return variants.find((candidate) =>
-      Object.entries(selected).every(([label, value]) => candidate.options[label] === value),
-    )
-  }, [product.variants, product.options, selected])
-
-  const priceToman = variant?.priceToman ?? product.priceToman
+  const variant = variantFor(variants, choice)
   const stock = variant?.stock ?? 0
-  const available = Boolean(variant) && stock > 0
-  // Only show a range while nothing narrows it down to one variant.
-  const hasRange =
-    !variant && Boolean(product.priceMaxToman && product.priceMaxToman > product.priceToman)
+  const available = stock > 0
+  const wanted = Math.min(quantity, Math.max(stock, 1))
+  const note = typed === undefined ? giftNoteFa || null : typed
+
+  const keepNote = async (next = note) => {
+    if ((next ?? '').trim() === giftNoteFa) return
+    setGiftError((await setGiftNote(next ?? '')) ?? undefined)
+  }
+
+  const buy = async () => {
+    if (!variant) return
+    setAdding(true)
+    await keepNote()
+    await add(variant.id, wanted)
+    setAdding(false)
+  }
 
   return (
-    <div className="mt-6 grid gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
-      <div>
-        <ProductImage
-          product={product}
-          index={activeImage}
-          priority
-          sizes="(max-width: 1024px) 92vw, 560px"
-          className="aspect-square"
-        />
-
-        {product.photos.length > 1 && (
-          <ul className="mt-4 flex flex-wrap gap-3" aria-label="تصویرهای محصول">
-            {product.photos.map((photo, i) => (
-              <li key={photo.url}>
-                <button
-                  type="button"
-                  onClick={() => setActiveImage(i)}
-                  aria-current={i === activeImage ? 'true' : undefined}
-                  aria-label={`تصویر ${toPersianDigits(i + 1)} از ${product.nameFa}`}
-                  className={cn(
-                    'relative block size-16 overflow-hidden rounded-xl border-2 bg-surface transition-colors',
-                    i === activeImage ? 'border-violet' : 'border-line hover:border-edge',
-                  )}
-                >
-                  <Image src={photo.url} alt="" fill sizes="64px" className={photo.onTile ? 'object-contain' : 'object-cover'} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+    <div className="lg:mt-3 lg:grid lg:grid-cols-[1.05fr_1fr] lg:gap-16">
+      <div className="lg:sticky lg:top-26 lg:self-start">
+        <Gallery product={product} />
       </div>
 
-      <div>
-        <h1 className="font-display text-3xl leading-tight text-strong md:text-4xl">
-          {product.nameFa}
-        </h1>
+      <div className="px-0.5 pt-6 lg:px-0 lg:pt-2">
+        <h1 className="font-display text-[1.875rem] leading-[1.4] text-strong lg:text-4xl">{product.nameFa}</h1>
 
-        <p className="mt-4 font-display text-2xl text-brand">
-          {hasRange ? 'از ' : ''}
-          {formatToman(priceToman)}
-        </p>
-        {hasRange && (
-          <p className="mt-1.5 text-2xs text-soft">
-            قیمت با اندازه و نوعی که انتخاب می‌کنی مشخص می‌شه.
-          </p>
-        )}
-
-        <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
-          <span className={available ? 'text-ok' : 'text-body'}>
+        <p className="mt-2.5 flex flex-wrap items-baseline gap-x-3">
+          <strong aria-live="polite" className="text-2xl font-bold text-brand lg:text-[1.75rem]">
+            {formatToman(variant?.priceToman ?? product.priceToman)}
+          </strong>
+          <span className={available ? 'text-sm font-semibold text-ok' : 'text-sm font-semibold text-body'}>
             {available ? 'موجود' : 'ناموجود'}
           </span>
-          {available && stock <= 3 && (
-            <span className="text-warn">
-              فقط {toPersianDigits(stock)} تا مونده
-            </span>
+          {available && stock <= 3 && !product.isDigital && (
+            <span className="text-sm text-warn">فقط {toPersianDigits(stock)} تا مونده</span>
           )}
-          {product.pieceCount && (
-            <span className="text-soft">{toPersianDigits(product.pieceCount)} عددی</span>
-          )}
-        </div>
+          {product.pieceCount && <span className="text-sm text-soft">{toPersianDigits(product.pieceCount)} عددی</span>}
+        </p>
 
         {product.options && (
-          <OptionGroups
-            groups={product.options}
-            variants={product.variants ?? []}
-            choice={selected}
-            onChange={setSelected}
-            name="detail"
-          />
+          <OptionGroups groups={product.options} variants={variants} choice={choice} onChange={setChoice} name="detail" />
+        )}
+        {Object.values(choice).includes('رنگی') && (
+          <p className="mt-3 text-sm">رنگ دلخواهت رو موقع ثبت سفارش توی یادداشت بنویس.</p>
         )}
 
         {available ? (
-          <div className="mt-9 flex flex-wrap items-center gap-3">
-            <div className="flex items-center rounded-full border border-edge">
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                disabled={quantity <= 1}
-                className="inline-flex size-12 items-center justify-center text-body transition-colors hover:text-strong disabled:opacity-40"
-                aria-label="کم کردن تعداد"
-              >
-                −
-              </button>
-              <span className="min-w-10 text-center text-base text-strong" aria-live="polite">
-                {toPersianDigits(quantity)}
-              </span>
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.min(stock, q + 1))}
-                disabled={quantity >= stock}
-                className="inline-flex size-12 items-center justify-center text-body transition-colors hover:text-strong disabled:opacity-40"
-                aria-label="اضافه کردن تعداد"
-              >
-                +
-              </button>
+          <div className="buy-bar max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:bg-plum max-lg:px-4 max-lg:pt-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:text-white max-lg:[--ring:var(--color-gold)] lg:mt-8">
+            {error && (
+              <p role="alert" className="mb-2 text-sm max-lg:text-[#ffa3aa] lg:text-danger">
+                {error}
+              </p>
+            )}
+            <div className="flex items-center gap-3">
+              {!product.isDigital && (
+                <div role="group" aria-label="تعداد" className="flex items-center rounded-full border border-[#b98fc4] lg:border-edge">
+                  <button type="button" onClick={() => setQuantity(wanted + 1)} disabled={wanted >= stock} aria-label="بیشتر" className={STEP}>
+                    +
+                  </button>
+                  <span aria-live="polite" className="min-w-5 text-center font-bold">
+                    {toPersianDigits(wanted)}
+                  </span>
+                  <button type="button" onClick={() => setQuantity(wanted - 1)} disabled={wanted <= 1} aria-label="کمتر" className={STEP}>
+                    −
+                  </button>
+                </div>
+              )}
+              <Button variant="buy" size="lg" loading={adding} onClick={() => void buy()} className="flex-1 lg:max-w-xs">
+                افزودن به سبد
+              </Button>
             </div>
-
-            <Button variant="buy" size="lg" onClick={() => variant && void add(variant.id, quantity)}>
-              افزودن به سبد خرید
-            </Button>
           </div>
         ) : (
-          variant && (
-            <StockAlertButton key={variant.id} variantId={variant.id} productNameFa={product.nameFa} />
-          )
+          variant && <StockAlertButton key={variant.id} variantId={variant.id} productNameFa={product.nameFa} />
         )}
 
-        {error && (
-          <p role="alert" className="mt-4 text-2xs text-danger">
-            {error}
-          </p>
+        {!product.isDigital && (
+          <div className="mt-6.5 rounded-tile bg-surface px-4.5 py-1.5 lg:mt-8 lg:px-6">
+            <div className="flex items-start gap-3.5 py-3.5">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden className="mt-0.5 shrink-0 text-brand">
+                <path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z" />
+                <circle cx="7" cy="18" r="1.8" />
+                <circle cx="17.5" cy="18" r="1.8" />
+              </svg>
+              <div className="leading-relaxed">
+                <strong className="font-bold text-strong">ارسال {formatDays(readyDays)}</strong>
+                {carriers.map((carrier) => (
+                  <p key={carrier.nameFa} className="text-sm">
+                    {carrier.nameFa}
+                    {carrier.descriptionFa && `: ${carrier.descriptionFa}`}
+                  </p>
+                ))}
+              </div>
+            </div>
+            {available && (
+              <div className="border-t border-line">
+                <GiftNote
+                  note={note}
+                  onChange={(next) => {
+                    setTyped(next)
+                    if (next === null) void keepNote(null)
+                  }}
+                  onLeave={() => void keepNote()}
+                  priceToman={giftCardToman}
+                  error={giftError}
+                />
+              </div>
+            )}
+          </div>
         )}
 
-        <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-line pt-6 text-sm">
-          <span className="text-soft">این رو بفرست برای</span>
-          <a
-            href={`${contact.whatsapp.url}?text=${encodeURIComponent(product.nameFa)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center text-body underline underline-offset-4 transition-colors hover:text-strong"
-          >
-            واتساپ
-          </a>
-          <a
-            href={contact.instagram.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center text-body underline underline-offset-4 transition-colors hover:text-strong"
-          >
-            اینستاگرام
-          </a>
-        </div>
-
-        {product.descriptionHtml && (
-          <div
-            className="prose-fa mt-10 max-w-none text-base leading-loose text-body"
-            /* Sanitised at scrape time to a small tag subset — see scripts/scrape.ts. */
-            dangerouslySetInnerHTML={{ __html: product.descriptionHtml }}
-          />
-        )}
+        {children}
       </div>
     </div>
   )
 }
+
+const STEP = 'inline-flex h-12.5 w-11 items-center justify-center text-[1.375rem] disabled:opacity-40'

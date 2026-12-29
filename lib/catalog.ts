@@ -75,6 +75,16 @@ export function toProduct(row: Row): Product {
     photos: row.images.map(shownPhoto),
     descriptionFa: row.descriptionFa,
     descriptionHtml: row.descriptionHtml,
+    facts: {
+      occasionsFa: row.occasionsFa,
+      tasteFa: row.tasteFa,
+      typeFa: row.typeFa,
+      sizeFa: row.sizeFa,
+      weightGrams: row.weightGrams,
+      ingredientsFa: row.ingredientsFa,
+      allergensFa: row.allergensFa,
+      storageFa: row.storageFa,
+    },
   }
 }
 
@@ -121,14 +131,22 @@ export async function getCategories() {
   return db.category.findMany({ orderBy: { sortOrder: 'asc' } })
 }
 
-/** Related products in the same category, in-stock first. */
+/** What goes with a product: things that can be bought now, its own category first. */
 export async function getRelatedProducts(product: Product, take = 4): Promise<Product[]> {
-  const rows = await db.product.findMany({
-    where: { isActive: true, category: { slug: product.category }, slug: { not: product.slug } },
-    include: PRODUCT_INCLUDE,
+  const own = (other: Product) => Number(other.category === product.category)
+  return (await getProducts())
+    .filter((other) => other.inStock && other.slug !== product.slug)
+    .sort((a, b) => own(b) - own(a) || Number(a.isDigital) - Number(b.isDigital) || STOREFRONT_ORDER(a, b))
+    .slice(0, take)
+}
+
+/** The ways of sending that are on offer, as the brand describes them. */
+export async function getCarriers() {
+  return db.shippingMethod.findMany({
+    where: { isActive: true },
+    select: { nameFa: true, descriptionFa: true },
     orderBy: { sortOrder: 'asc' },
   })
-  return rows.map(toProduct).sort(STOREFRONT_ORDER).slice(0, take)
 }
 
 /** The best sellers chosen in the panel, without the ones sold out right now. */

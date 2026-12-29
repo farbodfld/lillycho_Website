@@ -139,6 +139,29 @@
     border-radius: 0.875rem;
   }
 
+  .demo-badge {
+    bottom: 0.75rem;
+  }
+
+  /* The buy button stays at the bottom of a phone, on the product page. What is
+     under it, or gets the focus, moves clear of it. */
+  @media (max-width: 63.99rem) {
+    html:has(.buy-bar) {
+      scroll-padding-bottom: 6rem;
+    }
+
+    body:has(.buy-bar) footer {
+      padding-bottom: 5rem;
+    }
+
+    /* On the photo, and scrolling away with it. */
+    body:has(.buy-bar) .demo-badge {
+      position: absolute;
+      top: 4.75rem;
+      bottom: auto;
+    }
+  }
+
   /* The page behind an open dialog stays where it is. */
   html:has(dialog[open]) {
     overflow: hidden;

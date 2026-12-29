@@ -15,11 +15,13 @@ import {
 import { releaseExpiredOrders } from '@/lib/expiry'
 import { CheckoutError, createOrder, quoteCart, SignInRequiredError, StockError } from '@/lib/orders'
 import { activeProvider, isGateway } from '@/lib/payment'
+import { waysToPay } from '@/lib/payment/methods'
 import { openGateway, settleOpenPayments } from '@/lib/payments'
 import { allow, isOver } from '@/lib/rate-limit'
 import { fail, ok, TOO_MANY, type Result } from '@/lib/result'
-import { fitCartToStock, readCart } from '@/lib/shop/cart'
+import { fitCartToStock, GIFT_NOTE_MAX, readCart } from '@/lib/shop/cart'
 import type { Shopper } from '@/lib/shop/shopper'
+import { isProvince } from '@/data/iran'
 import { invalidFields, mobile } from '@/lib/validation'
 import { storeReceipt, UploadError } from '@/lib/storage'
 
@@ -72,6 +74,7 @@ export async function readOrderStatus(
 const QuoteInput = z.object({
   couponCode: z.string().trim().max(40).optional(),
   shippingMethodId: z.string().max(100).optional(),
+  gift: z.boolean().optional(),
 })
 export type Quote = Awaited<ReturnType<typeof quoteCart>>
 
@@ -86,7 +89,7 @@ async function guardedQuote(
   if (couponCode && (await isOver(guesses))) {
     return fail('کد تخفیف رو چند بار اشتباه زدی. یک ساعت دیگه دوباره امتحان کن.')
   }
-  const quote = await quoteCart(cartId, couponCode, input.shippingMethodId)
+  const quote = await quoteCart(cartId, { ...input, couponCode })
   if (quote.couponError) await allow(guesses)
   return ok(quote)
 }
@@ -114,6 +117,10 @@ const CheckoutInput = z.object({
   postalCode: optionalText(20),
   couponCode: optionalText(40),
   noteFa: optionalText(500),
+  /** Ticked: the order is a gift, and the note below goes on its card. */
+  gift: z.literal('on').optional(),
+  giftNoteFa: optionalText(GIFT_NOTE_MAX),
+  payBy: z.enum(['online', 'card']).optional(),
 })
 type CheckoutDetails = z.infer<typeof CheckoutInput>
 
@@ -127,6 +134,31 @@ export interface PlacedOrder {
   touchedSlugs: string[]
 }
 
+const DELIVERY = z.object({
+  province: z.string().trim().refine(isProvince),
+  city: z.string().trim().min(2),
+  line1: z.string().trim().min(5),
+  shippingMethodId: z.string().trim().min(1),
+})
+const DELIVERY_MISSING: Record<keyof z.infer<typeof DELIVERY>, string> = {
+  province: 'استان رو انتخاب کن.',
+  city: 'شهر رو انتخاب کن.',
+  line1: 'آدرس رو کامل بنویس.',
+  shippingMethodId: 'روش ارسال رو انتخاب کن.',
+}
+
+/** What an order that has to be posted still lacks, by field. */
+function missingForDelivery(input: unknown): Record<string, string> {
+  const missing: Record<string, string> = {}
+  for (const { path } of DELIVERY.safeParse(input).error?.issues ?? []) {
+    const field = path[0] as keyof typeof DELIVERY_MISSING
+    if (field in DELIVERY_MISSING) missing[field] = DELIVERY_MISSING[field]
+  }
+  const { gift, giftNoteFa } = input as Record<string, unknown>
+  if (gift && !String(giftNoteFa ?? '').trim()) missing.giftNoteFa = 'متن کارت رو بنویس، یا تیک هدیه رو بردار.'
+  return missing
+}
+
 /**
  * Turns the shopper's cart into an order. Prices, discount and shipping are all
  * worked out here; anything of the kind in the input is ignored.
@@ -137,11 +169,16 @@ export async function placeOrder(
   input: unknown,
 ): Promise<Result<PlacedOrder>> {
   const parsed = CheckoutInput.safeParse(input)
-  if (!parsed.success) return invalidFields(parsed.error)
-  const details = parsed.data
-
   const cart = await readCart(shopper)
   if (!cart.id || cart.lines.length === 0) return fail('سبد خریدت خالیه.')
+
+  // Everything that is missing is said at once, not one round at a time.
+  const missing = cart.lines.every((line) => line.isDigital) ? {} : missingForDelivery(input)
+  if (!parsed.success || Object.keys(missing).length) {
+    const wrong = parsed.success ? {} : invalidFields(parsed.error).fieldErrors
+    return fail('چند مورد هنوز کامل نیست.', { ...missing, ...wrong })
+  }
+  const details = parsed.data
 
   const allowed = await allow({
     'checkout.phone': details.customerPhone,
@@ -153,19 +190,13 @@ export async function placeOrder(
   // A box somebody never paid for may be the last one: free it before looking.
   await releaseExpiredOrders({ variantIds: cart.lines.map((line) => line.variantId) })
 
-  const priced = await guardedQuote(shopper, cart.id, details)
+  const giftNoteFa = details.gift ? details.giftNoteFa : undefined
+  const priced = await guardedQuote(shopper, cart.id, { ...details, gift: Boolean(giftNoteFa) })
   if (!priced.ok) return priced
   const { allDigital } = priced.data
 
-  // A physical order needs somewhere to go.
-  if (!allDigital) {
-    const missing: Record<string, string> = {}
-    if (!details.province) missing.province = 'استان رو بنویس.'
-    if (!details.city) missing.city = 'شهر رو بنویس.'
-    if (!details.line1) missing.line1 = 'آدرس رو کامل بنویس.'
-    if (!details.shippingMethodId) missing.shippingMethodId = 'روش ارسال رو انتخاب کن.'
-    if (Object.keys(missing).length) return fail('چند مورد هنوز کامل نیست.', missing)
-  }
+  const ways = await waysToPay()
+  const payBy = details.payBy && ways.includes(details.payBy) ? details.payBy : ways[0]
 
   let order: Awaited<ReturnType<typeof createOrder>>
   try {
@@ -188,6 +219,8 @@ export async function placeOrder(
           },
       couponCode: details.couponCode || undefined,
       noteFa: details.noteFa || undefined,
+      giftNoteFa: giftNoteFa || undefined,
+      provider: payBy === 'online' ? activeProvider() : 'CARD_TO_CARD',
     })
   } catch (cause) {
     if (cause instanceof StockError) await fitCartToStock(cart.id)
@@ -293,7 +326,7 @@ export async function retryPayment(
   const gatewayUrl = await openGateway(payment, order.orderNumber)
   return gatewayUrl
     ? ok({ gatewayUrl })
-    : fail('درگاه باز نشد. چند دقیقه دیگه امتحان کن یا کارت به کارت کن؛ سفارشت محفوظه.')
+    : fail('درگاه باز نشد. چند دقیقه دیگه دوباره امتحان کن؛ سفارشت محفوظه.')
 }
 
 /**

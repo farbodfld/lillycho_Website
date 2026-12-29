@@ -1,10 +1,11 @@
 import 'server-only'
 import { randomBytes } from 'node:crypto'
-import { Prisma, type CouponType } from '@prisma/client'
+import { Prisma, type CouponType, type PaymentProvider } from '@prisma/client'
 import { db } from '@/lib/db'
 import { toPersianDigits } from '@/lib/format'
 import { CARD_HOLD, GATEWAY_HOLD, inFuture } from '@/lib/order-state'
-import { activeProvider, isGateway } from '@/lib/payment'
+import { isGateway } from '@/lib/payment'
+import { getGiftCardPrice } from '@/lib/settings'
 
 /**
  * Turning a cart into an order.
@@ -50,6 +51,9 @@ export interface CheckoutInput {
   }
   couponCode?: string
   noteFa?: string
+  /** The text for the gift card. Left out: no card. */
+  giftNoteFa?: string
+  provider: PaymentProvider
 }
 
 /** Short, unambiguous, quotable over the phone. No 0/O or 1/I. */
@@ -72,11 +76,17 @@ function discountFor(type: CouponType, value: number, subtotal: number): number 
  * checkout page. Deliberately shares `discountFor` with the real thing so the
  * quoted total and the charged total cannot drift apart.
  */
-export async function quoteCart(cartId: string, couponCode?: string, shippingMethodId?: string) {
-  const items = await db.cartItem.findMany({
-    where: { cartId },
-    include: { variant: { include: { product: true } } },
-  })
+export async function quoteCart(
+  cartId: string,
+  { couponCode, shippingMethodId, gift }: { couponCode?: string; shippingMethodId?: string; gift?: boolean } = {},
+) {
+  const [items, giftCardPrice] = await Promise.all([
+    db.cartItem.findMany({
+      where: { cartId },
+      include: { variant: { include: { product: true } } },
+    }),
+    gift ? getGiftCardPrice() : 0,
+  ])
 
   const lines = items.map((item) => ({
     variantId: item.variantId,
@@ -107,12 +117,16 @@ export async function quoteCart(cartId: string, couponCode?: string, shippingMet
     }
   }
 
+  // Nothing is posted for a digital order, so there is no box to put a card in.
+  const giftCardToman = allDigital ? 0 : giftCardPrice
+
   return {
     lines,
     subtotalToman,
     discountToman,
     shippingToman,
-    totalToman: Math.max(0, subtotalToman - discountToman + shippingToman),
+    giftCardToman,
+    totalToman: Math.max(0, subtotalToman - discountToman) + shippingToman + giftCardToman,
     allDigital,
     couponError,
   }
@@ -142,6 +156,7 @@ async function findUsableCoupon(
 }
 
 export async function createOrder(input: CheckoutInput) {
+  const giftCardPrice = input.giftNoteFa ? await getGiftCardPrice() : 0
   return db.$transaction(
     async (tx) => {
       // Locks the cart: a double click queues here and then finds it empty.
@@ -217,7 +232,9 @@ export async function createOrder(input: CheckoutInput) {
         if (!input.address) throw new CheckoutError('آدرس تحویل رو کامل کن.')
       }
 
-      const totalToman = Math.max(0, subtotalToman - discountToman + shippingToman)
+      const giftNoteFa = allDigital ? null : input.giftNoteFa || null
+      const giftCardToman = giftNoteFa ? giftCardPrice : 0
+      const totalToman = Math.max(0, subtotalToman - discountToman) + shippingToman + giftCardToman
 
       // --- Take the stock ----------------------------------------------------
       // Conditional on there still being enough. If someone else got there
@@ -247,7 +264,7 @@ export async function createOrder(input: CheckoutInput) {
       }
 
       // --- The order ---------------------------------------------------------
-      const provider = activeProvider()
+      const { provider } = input
       const order = await tx.order.create({
         data: {
           orderNumber: orderNumber(),
@@ -267,8 +284,10 @@ export async function createOrder(input: CheckoutInput) {
           subtotalToman,
           discountToman,
           shippingToman,
+          giftCardToman,
           totalToman,
           noteFa: input.noteFa ?? null,
+          giftNoteFa,
           items: {
             create: lines.map((line) => ({
               variantId: line.variant.id,
@@ -289,6 +308,7 @@ export async function createOrder(input: CheckoutInput) {
       // The cart has become an order; emptying it here means a refresh of the
       // checkout page cannot create a second one.
       await tx.cartItem.deleteMany({ where: { cartId: input.cartId } })
+      await tx.cart.update({ where: { id: input.cartId }, data: { giftNoteFa: null } })
 
       return order
     },

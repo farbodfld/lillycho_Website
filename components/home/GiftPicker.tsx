@@ -71,6 +71,9 @@ export function GiftPicker({ occasions }: { occasions: Gift[] }) {
               </span>
             </Link>
           ))}
+          <p className="mt-4 text-sm lg:mt-5 lg:text-base">
+            متن کارت هدیه رو موقع سفارش بنویس، ما می‌ذاریمش توی جعبه.
+          </p>
         </div>
       </div>
     </section>

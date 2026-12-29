@@ -12,6 +12,7 @@ import {
   readCart,
   removeFromCart,
   setCartQuantity,
+  setGiftNote,
 } from '@/lib/shop/cart'
 
 /**
@@ -48,6 +49,10 @@ export async function setCartQuantityAction(input: unknown): Promise<Result<Cart
 
 export async function removeFromCartAction(key: unknown): Promise<Result<CartView>> {
   return guarded('cart', async () => removeFromCart(await currentShopper(), key))
+}
+
+export async function setGiftNoteAction(note: unknown): Promise<Result<CartView>> {
+  return guarded('cart', async () => setGiftNote(await currentShopper({ remember: true }), note))
 }
 
 export async function clearCartAction(): Promise<Result<CartView>> {

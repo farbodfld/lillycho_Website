@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getProductBySlug, getProductSlugs, getRelatedProducts } from '@/lib/catalog'
+import { getCarriers, getProductBySlug, getProductSlugs, getRelatedProducts } from '@/lib/catalog'
 import { toCard } from '@/lib/catalog-types'
-import { categoryMeta, orderPolicy } from '@/data/site'
+import { getGiftCardPrice, getOrderDays } from '@/lib/settings'
+import { CANCELLATION_FA, categoryMeta, READY_PAID_FA } from '@/data/site'
 import { ProductDetail } from '@/components/product/ProductDetail'
 import { ProductCard } from '@/components/ProductCard'
+import { Disclosure } from '@/components/ui/Accordion'
 
 /** Actions refresh this page when stock or prices change; this is the safety net. */
 export const revalidate = 300
@@ -36,55 +38,90 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const product = await getProductBySlug(slug)
   if (!product) notFound()
 
-  const related = await getRelatedProducts(product)
+  const [related, days, giftCardToman, carriers] = await Promise.all([
+    getRelatedProducts(product),
+    getOrderDays(),
+    getGiftCardPrice(),
+    getCarriers(),
+  ])
+  const { sizeFa, ingredientsFa, allergensFa, storageFa } = product.facts
 
   return (
-    <div className="px-6 pt-8 pb-24 sm:px-10">
-      <div className="mx-auto max-w-6xl">
-        <nav aria-label="مسیر" className="flex items-center gap-2 text-2xs text-soft">
-          <Link href="/" className="min-h-11 py-3 transition-colors hover:text-strong">
-            صفحه اصلی
-          </Link>
-          <span aria-hidden>/</span>
-          <Link
-            href={`/category/${product.category}`}
-            className="min-h-11 py-3 transition-colors hover:text-strong"
-          >
-            {categoryMeta[product.category].labelFa}
-          </Link>
-        </nav>
+    <div className="wrap lg:pt-6">
+      <nav aria-label="مسیر" className="hidden items-center gap-2 text-2xs text-soft lg:flex">
+        <Link href="/" className="inline-flex min-h-11 min-w-11 items-center transition-colors hover:text-strong">
+          صفحه اصلی
+        </Link>
+        <span aria-hidden>/</span>
+        <Link
+          href={`/category/${product.category}`}
+          className="inline-flex min-h-11 min-w-11 items-center transition-colors hover:text-strong"
+        >
+          {categoryMeta[product.category].labelFa}
+        </Link>
+      </nav>
 
-        <ProductDetail product={product} />
+      <ProductDetail product={product} readyDays={days.ready} carriers={carriers} giftCardToman={giftCardToman}>
+        {/* A section the brand has not filled in is not shown at all. */}
+        <div className="mt-6.5 border-b border-line">
+          {sizeFa && (
+            <Disclosure titleFa="اندازه و وزن" open>
+              <Lines text={sizeFa} />
+            </Disclosure>
+          )}
+          {product.descriptionHtml && (
+            <Disclosure titleFa="توضیحات" open={!sizeFa}>
+              {/* Sanitised to a small tag subset when it is saved: lib/sanitize-html.ts. */}
+              <div className="prose-fa" dangerouslySetInnerHTML={{ __html: product.descriptionHtml }} />
+            </Disclosure>
+          )}
+          {(ingredientsFa || allergensFa) && (
+            <Disclosure
+              titleFa={
+                ingredientsFa && allergensFa
+                  ? 'مواد تشکیل‌دهنده و آلرژی‌زاها'
+                  : ingredientsFa
+                    ? 'مواد تشکیل‌دهنده'
+                    : 'آلرژی‌زاها'
+              }
+            >
+              {ingredientsFa && <Lines text={ingredientsFa} />}
+              {allergensFa && (
+                <div className={ingredientsFa ? 'mt-3' : undefined}>
+                  <strong className="text-strong">آلرژی‌زاها</strong>
+                  <Lines text={allergensFa} />
+                </div>
+              )}
+            </Disclosure>
+          )}
+          {!product.isDigital && (
+            <Disclosure titleFa={storageFa ? 'نگهداری و لغو سفارش' : 'پرداخت و لغو سفارش'}>
+              {storageFa && <Lines text={storageFa} />}
+              <p className={storageFa ? 'mt-3' : undefined}>
+                {READY_PAID_FA} {CANCELLATION_FA}
+              </p>
+            </Disclosure>
+          )}
+        </div>
+      </ProductDetail>
 
-        <section aria-labelledby="policy-heading" className="mt-20 border-t border-line pt-10">
-          <h2 id="policy-heading" className="font-display text-xl text-strong">
-            قبل از سفارش
+      {related.length > 0 && (
+        <section aria-labelledby="related-heading" className="mt-6 lg:mt-20">
+          <h2 id="related-heading" className="font-display text-[1.4375rem] text-strong lg:text-[1.75rem]">
+            کنارش اینا هم خوبه
           </h2>
-          <dl className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {orderPolicy.slice(0, 3).map((item) => (
-              <div key={item.titleFa}>
-                <dt className="text-sm text-brand">{item.titleFa}</dt>
-                <dd className="mt-1.5 text-sm leading-loose text-body">{item.bodyFa}</dd>
-              </div>
+          <ul className="-mx-4 mt-3 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:mt-6 lg:grid lg:grid-cols-4 lg:gap-5 lg:overflow-visible lg:px-0">
+            {related.map((item) => (
+              <li key={item.slug} className="w-40 shrink-0 snap-start lg:w-auto">
+                <ProductCard product={toCard(item)} />
+              </li>
             ))}
-          </dl>
+          </ul>
         </section>
-
-        {related.length > 0 && (
-          <section aria-labelledby="related-heading" className="mt-20">
-            <h2 id="related-heading" className="font-display text-xl text-strong">
-              اینا رو هم ببین
-            </h2>
-            <ul className="mt-8 grid grid-cols-2 gap-x-5 gap-y-12 lg:grid-cols-4">
-              {related.map((item) => (
-                <li key={item.slug}>
-                  <ProductCard product={toCard(item)} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
+      )}
     </div>
   )
 }
+
+/** Text from the panel, with the line breaks it was typed with. */
+const Lines = ({ text }: { text: string }) => <p className="whitespace-pre-line">{text}</p>

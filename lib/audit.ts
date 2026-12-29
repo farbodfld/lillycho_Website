@@ -21,6 +21,8 @@ type AuditAction =
   | 'coupon.delete'
   | 'shipping.save'
   | 'bank-card.save'
+  | 'order-days.save'
+  | 'gift-card.save'
   | 'custom-order.update'
   | 'staff.create'
   | 'staff.password'

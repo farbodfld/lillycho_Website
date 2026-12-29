@@ -34,6 +34,7 @@ const CART_INCLUDE = {
 type CartRow = Prisma.CartGetPayload<{ include: typeof CART_INCLUDE }>
 
 const MAX_QUANTITY = 99
+export const GIFT_NOTE_MAX = 300
 const NOT_IN_CART = 'این مورد توی سبدت نیست.'
 const SOLD_OUT = 'این محصول فعلاً ناموجوده.'
 
@@ -65,6 +66,7 @@ function toView(cart: CartRow | null): CartView {
     lines,
     count: lines.reduce((sum, line) => sum + line.quantity, 0),
     subtotalToman: lines.reduce((sum, line) => sum + line.lineTotalToman, 0),
+    giftNoteFa: cart.giftNoteFa ?? '',
   }
 }
 
@@ -83,6 +85,10 @@ const AddInput = z.object({
   variantId: z.string().min(1).max(100),
   quantity: z.number().int().min(1).max(MAX_QUANTITY),
 })
+
+/** Access to a course is bought once, however many are on the shelf. */
+const canHave = ({ stock, isDigital }: { stock: number; isDigital: boolean }) =>
+  isDigital ? Math.min(stock, 1) : stock
 
 /** Adding again tops up the line, but never past what is in stock. */
 export async function addToCart(shopper: Shopper, input: unknown): Promise<Result<CartView>> {
@@ -103,7 +109,7 @@ export async function addToCart(shopper: Shopper, input: unknown): Promise<Resul
   const [variant, found] = await Promise.all([checkStock(variantId), findCart()])
   if (!variant.ok) return variant
   if (!variant.data) return fail('این محصول دیگه در دسترس نیست.')
-  const { stock } = variant.data
+  const stock = canHave(variant.data)
   if (stock <= 0) return fail(SOLD_OUT)
 
   let cart = found
@@ -125,6 +131,17 @@ export async function addToCart(shopper: Shopper, input: unknown): Promise<Resul
   return ok(await readCart(shopper))
 }
 
+/** Keeps the text for the gift card until the order takes it. Empty: no card. */
+export async function setGiftNote(shopper: Shopper, note: unknown): Promise<Result<CartView>> {
+  const parsed = z.string().trim().max(GIFT_NOTE_MAX, 'متن کارت بلنده.').safeParse(note)
+  if (!parsed.success) return invalid(parsed.error)
+  const where = ownCart(shopper)
+  if (!where) return fail('سبد خریدت پیدا نشد. صفحه رو تازه کن.')
+  const giftNoteFa = parsed.data || null
+  await db.cart.upsert({ where, update: { giftNoteFa }, create: { ...where, giftNoteFa } })
+  return ok(await readCart(shopper))
+}
+
 const UpdateInput = z.object({
   key: z.string().min(1).max(100),
   quantity: z.number().int().min(0).max(MAX_QUANTITY),
@@ -140,15 +157,16 @@ export async function setCartQuantity(shopper: Shopper, input: unknown): Promise
   const item = cart
     ? await db.cartItem.findFirst({
         where: { id: key, cart },
-        select: { variant: { select: { stock: true } } },
+        select: { variant: { select: { stock: true, product: { select: { isDigital: true } } } } },
       })
     : null
   if (!item) return fail(NOT_IN_CART)
-  if (item.variant.stock <= 0) return fail(SOLD_OUT)
+  const stock = canHave({ stock: item.variant.stock, isDigital: item.variant.product.isDigital })
+  if (stock <= 0) return fail(SOLD_OUT)
 
   await db.cartItem.updateMany({
     where: { id: key },
-    data: { quantity: Math.min(quantity, item.variant.stock) },
+    data: { quantity: Math.min(quantity, stock) },
   })
   return ok(await readCart(shopper))
 }
@@ -194,7 +212,7 @@ export async function fitCartToStock(cartId: string) {
  * the same moment only one moves the items.
  */
 export async function mergeGuestCart(userId: string, token: string) {
-  const guest = await db.cart.findUnique({ where: { token }, select: { id: true } })
+  const guest = await db.cart.findUnique({ where: { token }, select: { id: true, giftNoteFa: true } })
   if (!guest) return
 
   await db.$transaction(
@@ -206,8 +224,9 @@ export async function mergeGuestCart(userId: string, token: string) {
       if (claimed.count !== 1) return
 
       const items = await tx.cartItem.findMany({ where: { cartId: guest.id } })
-      if (items.length) {
-        const own = await tx.cart.upsert({ where: { userId }, update: {}, create: { userId } })
+      const note = guest.giftNoteFa ? { giftNoteFa: guest.giftNoteFa } : {}
+      if (items.length || guest.giftNoteFa) {
+        const own = await tx.cart.upsert({ where: { userId }, update: note, create: { userId, ...note } })
         for (const { variantId, quantity } of items) {
           await tx.cartItem.upsert({
             where: { cartId_variantId: { cartId: own.id, variantId } },

@@ -28,6 +28,21 @@ export function formatToman(value: number): string {
   return `${formatNumber(value)} تومان`
 }
 
+export interface DayRange {
+  min: number
+  max: number
+}
+
+/** {min: 3, max: 4} -> '۳ تا ۴ روز کاری' */
+export function formatDays({ min, max }: DayRange): string {
+  return `${toPersianDigits(min === max ? min : `${min} تا ${max}`)} روز کاری`
+}
+
+/** The server is in another country, so the time zone has to be named. */
+export function formatTehran(date: Date, options: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', ...options }).format(date)
+}
+
 /**
  * Variant products price as a range. The source shop shows the lowest variant,
  * so the site says «از …» rather than implying one fixed price.

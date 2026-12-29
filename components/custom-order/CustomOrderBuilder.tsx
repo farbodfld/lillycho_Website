@@ -14,7 +14,6 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import {
-  CUSTOM_ORDER_LEAD_DAYS,
   chocolateTypes,
   customOrderOccasions,
   shippingMethods,
@@ -22,7 +21,7 @@ import {
 import { buildCustomOrderSummary, handoffLinks, type CustomOrderDraft } from '@/lib/order'
 import { submitCustomOrderAction } from '@/app/actions/requests'
 import { earliestDelivery, formatJalali, type JalaliDate } from '@/lib/jalali'
-import { toPersianDigits } from '@/lib/format'
+import { formatDays, toPersianDigits, type DayRange } from '@/lib/format'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { JalaliDatePicker } from './JalaliDatePicker'
@@ -61,7 +60,8 @@ function readDraft(): Draft {
   }
 }
 
-export function CustomOrderBuilder() {
+/** `days`: how long a custom order takes. No earlier day can be picked. */
+export function CustomOrderBuilder({ days }: { days: DayRange }) {
   const [step, setStep] = useState(0)
   // Lazily restored, for the same reason as the cart: no second render pass and
   // no flash of an empty form over a saved draft.
@@ -71,7 +71,7 @@ export function CustomOrderBuilder() {
   const [sending, setSending] = useState(false)
   const [errors, setErrors] = useState<{ name?: string; phone?: string }>({})
 
-  const earliest = useMemo(() => earliestDelivery(CUSTOM_ORDER_LEAD_DAYS), [])
+  const earliest = useMemo(() => earliestDelivery(days.max), [days.max])
 
   useEffect(() => {
     if (!restored) return
@@ -105,7 +105,7 @@ export function CustomOrderBuilder() {
     setErrors(next)
     if (Object.keys(next).length) return
 
-    const summary = buildCustomOrderSummary(draft)
+    const summary = buildCustomOrderSummary(draft, days)
     setSending(true)
     try {
       // The request is recorded in the admin inbox so it survives a busy week,
@@ -315,7 +315,7 @@ export function CustomOrderBuilder() {
           {step === 5 && (
             <StepShell
               title="کِی می‌خوایش؟"
-              subtitle={`سفارش‌های اختصاصی حداقل ${toPersianDigits(CUSTOM_ORDER_LEAD_DAYS)} روز کاری زمان می‌برن.`}
+              subtitle={`سفارش‌های اختصاصی حداقل ${formatDays(days)} زمان می‌برن.`}
             >
               <JalaliDatePicker
                 earliest={earliest}

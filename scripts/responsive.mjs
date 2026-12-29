@@ -63,7 +63,7 @@ async function checkRoute(route) {
 
       // Only visible, in-flow controls count; a collapsed menu is not a target.
       const small = []
-      for (const el of document.querySelectorAll('a, button, input, summary, [role="gridcell"]')) {
+      for (const el of document.querySelectorAll('a, button, input, select, textarea, summary, [role="gridcell"]')) {
         const r = el.getBoundingClientRect()
         if (r.width === 0 || r.height === 0) continue
         if (getComputedStyle(el).visibility === 'hidden') continue
