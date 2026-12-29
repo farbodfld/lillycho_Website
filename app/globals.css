@@ -120,7 +120,6 @@
     overflow-x: clip;
     /* Persian numerals and letterforms sit better with these on. */
     font-feature-settings: 'ss01', 'kern';
-    text-rendering: optimizeLegibility;
   }
 
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
@@ -235,6 +234,15 @@
     .flavours {
       --gutter: 2rem;
     }
+  }
+
+  /* A part of the page that starts below the first screen. The browser lays it
+     out, and fetches its photos, only when somebody comes near. `--tall` is
+     about how tall it is, so that the scrollbar is right before that. */
+  .later {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--tall, 28rem);
+    overflow-clip-margin: 1rem;
   }
 
   /* A small lift as a section arrives. The browser runs it from the scroll

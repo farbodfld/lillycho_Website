@@ -4,6 +4,7 @@ import { z } from 'zod'
 import type { OrderStatus } from '@prisma/client'
 import { realEmail } from '@/lib/account-email'
 import { db } from '@/lib/db'
+import { logError } from '@/lib/log'
 import { notifyOrderPlaced, notifyReceipt } from '@/lib/notify'
 import { mayOpenOrder } from '@/lib/order-access'
 import {
@@ -273,7 +274,7 @@ async function rememberAddress(userId: string, details: CheckoutDetails) {
     // The first phone number they give us completes their profile.
     await db.user.updateMany({ where: { id: userId, phone: null }, data: { phone: fields.phone } })
   } catch (cause) {
-    console.error('[checkout] could not save address', cause)
+    await logError('checkout: address book', cause)
   }
 }
 

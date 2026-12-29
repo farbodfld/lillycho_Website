@@ -18,7 +18,7 @@ import {
  * moved from a generated file to Postgres.
  *
  * Prices and stock are derived from the variants on the way out. A product is
- * in stock when any active variant has stock; it leads with its cheapest
+ * in stock when there is enough for the smallest order; it leads with its cheapest
  * variant's price and shows a range when the dearest costs more.
  */
 
@@ -53,6 +53,9 @@ export function toProduct(row: Row): Product {
     isDefault: variant.isDefault,
   }))
 
+  // Access to a course is bought once.
+  const minQuantity = row.isDigital ? 1 : row.minQuantity
+
   const lead = leadVariant(variants)
   const prices = variants.map((v) => v.priceToman)
   const max = prices.length ? Math.max(...prices) : 0
@@ -71,7 +74,9 @@ export function toProduct(row: Row): Product {
     categoryNameFa: row.category.nameFa,
     priceToman: min,
     ...(max > min ? { priceMaxToman: max } : {}),
-    inStock: variants.some((variant) => variant.stock > 0),
+    minQuantity,
+    // Less than the smallest order is as good as sold out.
+    inStock: variants.reduce((sum, variant) => sum + variant.stock, 0) >= minQuantity,
     ...(row.pieceCount !== null ? { pieceCount: row.pieceCount } : {}),
     accent: row.accent as JewelName,
     ...(row.rainbow ? { rainbow: true as const } : {}),
@@ -122,6 +127,15 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
     include: PRODUCT_INCLUDE,
   })
   return row ? toProduct(row) : null
+}
+
+/** What the sitemap needs to know of each product. */
+export async function getListedProducts() {
+  return db.product.findMany({
+    where: ON_SALE,
+    select: { slug: true, isDigital: true, updatedAt: true, images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true } } },
+    orderBy: [{ category: { sortOrder: 'asc' } }, { sortOrder: 'asc' }],
+  })
 }
 
 /** Slugs for `generateStaticParams`. Inactive products are not pre-rendered. */

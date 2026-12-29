@@ -4,6 +4,8 @@ import { addToCartAction, getCartAction, setGiftNoteAction } from '@/app/actions
 import { saveGiftCardAction, saveOrderDaysAction } from '@/app/actions/admin-store'
 import { updateProductAction } from '@/app/actions/admin-products'
 import { faq, orderPolicy } from '@/data/site'
+import { firstQuantity, tooFew } from '@/lib/cart-view'
+import { getProductBySlug } from '@/lib/catalog'
 import { db } from '@/lib/db'
 import { waysToPay } from '@/lib/payment/methods'
 import { BANK_CARD_KEY, getBankCard, getGiftCardPrice, getOrderDays, saveSetting } from '@/lib/settings'
@@ -158,5 +160,60 @@ describe('what the panel decides', () => {
     expect(await db.product.findUniqueOrThrow({ where: { id: productId } })).toMatchObject({
       sizeFa: 'کوچک: ۱۰ گرم\nبزرگ: ۲۰ گرم', ingredientsFa: null, allergensFa: null, storageFa: null,
     })
+  })
+})
+
+describe('the smallest order of a product', () => {
+  it('is counted over all of its models, and refused on the server below it', async () => {
+    const { variantId, productId } = await makeProduct({ min: 3, variants: 2, price: 50_000 })
+    const other = (await db.productVariant.findFirstOrThrow({ where: { productId, id: { not: variantId } } })).id
+    const who = await guestWithCart(variantId, 2)
+
+    const refused = await buy(who)
+    expect(refused.redirect).toBeUndefined()
+    expect(refused.value?.message).toContain('حداقل ۳ تا')
+    expect(await db.productVariant.findMany({ where: { productId }, select: { stock: true } })).toEqual([{ stock: 5 }, { stock: 5 }])
+
+    await as(who, () => addToCartAction({ variantId: other, quantity: 1 }))
+    expect((await orderOf((await buy(who)).redirect)).totalToman).toBe(150_000)
+  })
+
+  it('makes a product sold out when less than that is left', async () => {
+    const { slug } = await makeProduct({ min: 3, stock: 2 })
+    expect((await getProductBySlug(slug))?.inStock).toBe(false)
+    const { slug: two } = await makeProduct({ min: 3, stock: 2, variants: 2 })
+    expect((await getProductBySlug(two))?.inStock).toBe(true)
+  })
+
+  it('is one for a course, whatever is stored', async () => {
+    const { slug } = await makeProduct({ min: 3, stock: 5, digital: true })
+    expect((await getProductBySlug(slug))?.minQuantity).toBe(1)
+  })
+
+  it('is written in the panel, and only a sensible number', async () => {
+    const { productId } = await makeProduct()
+    const admin = await makeUser('admin')
+    const save = async (minQuantity?: string) =>
+      (await as(admin.visitor, () => updateProductAction({}, formOf({ productId, nameFa: 'تست', descriptionHtml: '', pieceCount: '', accent: 'ruby', isActive: 'on', ...(minQuantity === undefined ? {} : { minQuantity }) })))).value
+    const now = async () => (await db.product.findUniqueOrThrow({ where: { id: productId } })).minQuantity
+    expect((await save('۳'))?.ok).toBeTruthy()
+    expect(await now()).toBe(3)
+    for (const wrong of ['0', '-1', '100', 'سه', '1.5']) expect((await save(wrong))?.error, wrong).toBeTruthy()
+    expect((await save())?.ok).toBeTruthy()
+    expect(await now()).toBe(3)
+    expect((await save(''))?.ok).toBeTruthy()
+    expect(await now()).toBe(1)
+  })
+})
+
+describe('what the cart asks for', () => {
+  const line = (productSlug: string, quantity: number, minQuantity = 1) => ({ productSlug, productNameFa: productSlug, quantity, minQuantity })
+  it('starts at what is still missing', () => {
+    const product = { slug: 'a', minQuantity: 3 }
+    expect(firstQuantity([], product)).toBe(3)
+    expect(firstQuantity([line('a', 2)], product)).toBe(1)
+    expect(firstQuantity([line('a', 9), line('b', 1)], product)).toBe(1)
+    expect(tooFew([line('a', 1, 3), line('a', 2, 3)])).toBeNull()
+    expect(tooFew([line('b', 5), line('a', 2, 3)])).toContain('«a»')
   })
 })

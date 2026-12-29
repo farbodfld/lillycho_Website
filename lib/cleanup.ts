@@ -8,6 +8,7 @@ const before = (days: number) => new Date(Date.now() - days * DAY)
 const GUEST_CART_DAYS = 60
 /** Messages hold names, numbers and order links; they are kept as long as useful. */
 const MESSAGE_DAYS = 90
+const ERROR_DAYS = 90
 
 /** Rows nobody needs any more. */
 export async function forgetOldRows() {
@@ -21,6 +22,7 @@ export async function forgetOldRows() {
       },
     }),
     db.message.deleteMany({ where: { createdAt: { lt: before(MESSAGE_DAYS) } } }),
+    db.errorLog.deleteMany({ where: { lastAt: { lt: before(ERROR_DAYS) } } }),
     db.actionLimit.deleteMany({ where: { resetAt: { lt: new Date() } } }),
     // Expired sign-ins hold an IP address, and expired codes a phone number.
     db.session.deleteMany({ where: { expiresAt: { lt: new Date() } } }),

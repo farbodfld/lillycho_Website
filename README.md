@@ -62,7 +62,8 @@ Google OAuth client.
 Optional: `RESEND_API_KEY` sends the emails and `OWNER_EMAIL` receives the ones
 about new orders and receipts (without them, messages only appear in the admin
 panel), `ZARINPAL_MERCHANT_ID` is for the online gateway, and `CRON_SECRET`
-protects the daily cron. In production the cron stays closed without it.
+protects the daily job, which `vercel.json` schedules. In production it stays
+closed without it.
 
 Customers sign in, and sign up, with a code sent to their phone or with Google.
 No SMS provider is connected yet: in the demo, the numbers in
@@ -118,6 +119,15 @@ after. Do not run two at once: they share the schema.
   first: the buyer may have paid and closed the browser.
 - `lib/notify/` writes every message to customers and to the owner.
 - `lib/revalidate.ts` knows which prerendered pages show a product.
+- `lib/seo.ts` has each page's title, description, canonical address and structured
+  data. `lib/old-addresses.ts` leads the addresses of the previous site to the new
+  ones. `/sitemap.xml`, `/robots.txt` and the product feed `/feed/google.xml` are
+  made from the catalogue.
+- `lib/log.ts` writes errors as one line of JSON and keeps them for the panel
+  («خطاهای سایت»), without personal data. `/api/health` answers 200 while the
+  database can be reached and 503 when it cannot.
+- `lib/counts.ts` counts product views, additions to a cart and checkouts per day,
+  and nothing about who. The panel shows them under «آمار».
 - Actions a customer can call return `Result` from `lib/result.ts`, never throw.
 
 Unpaid orders hold stock for 30 minutes (gateway) or 24 hours (card-to-card),
@@ -175,10 +185,11 @@ A visitor who never scrolls gets the first frame and four or five more.
 
 ### Fonts — `npm run fonts`
 
-Downloads Vazirmatn and Estedad into `public/fonts/`. Both are OFL-1.1 and both
-are self-hosted: the audience is inside Iran,
-where external font CDNs are unreliable, so the site never reaches out to Google
-Fonts at runtime.
+Downloads Vazirmatn and Estedad and cuts them down to the characters and weights
+the site shows, from 239 KB to 50 KB (`scripts/fonts.py`). It needs Python with
+`fonttools` and `brotli`. Both are OFL-1.1 and both are self-hosted: the audience
+is inside Iran, where external font CDNs are unreliable, so the site never reaches
+out to Google Fonts at runtime.
 
 ### Product photos — `npm run photos`
 
@@ -215,6 +226,8 @@ yet in the database, so re-running it never undoes edits made in the panel.
 | `node scripts/flows-commerce.mjs` | The real thing against the database: cart → checkout with coupon and a tampered price → receipt upload → admin approval → PAID; cancel restores stock; two buyers racing for the last box get exactly one order. Cleans up after itself. |
 | `node scripts/flows-staff.mjs` | Staff accounts: first-run owner setup (wrong code refused), owner creates an admin, username/password sign-in, a plain admin cannot manage staff, a reset ends sessions at once, removal locks out, a Google customer cannot enter `/admin`, sign-in is rate limited. Cleans up after itself. |
 | `node scripts/flows-demo.mjs` | A purchase through the mock gateway, all five outcomes, and what the panel shows. |
+| `node scripts/flows-seo.mjs` | A build of the real shop (`APP_ENV=production`): every page in the sitemap, structured data against the page and the database, every old address, the feed; and that the demo says noindex. |
+| `node scripts/lighthouse.mjs <address>` | Lighthouse on a phone, median of three runs, for the home, a category and a product page. |
 | `node scripts/flows-signin.mjs` | Sign-in by code, adding a number, a number that is taken, Google blocked, silent and switched off. |
 | `node scripts/flows-hero.mjs` | The film at eight screen sizes, its weight for somebody who never scrolls, reduced motion, and scrubbing at 4x CPU slowdown. |
 | `node scripts/responsive-auth.mjs` | The signed-in `/account` and `/admin` pages at four widths. |

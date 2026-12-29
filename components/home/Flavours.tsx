@@ -17,7 +17,7 @@ export function Flavours({ products }: { products: Product[] }) {
   if (!flavours.length) return null
 
   return (
-    <section aria-labelledby="flavours-heading" className="pt-12 lg:pt-22">
+    <section aria-labelledby="flavours-heading" className="later pt-12 lg:pt-22">
       <div className="wrap arrive">
         <div className="flex items-baseline justify-between gap-5">
           <h2 id="flavours-heading" className="section-title">

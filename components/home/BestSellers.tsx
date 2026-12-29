@@ -7,7 +7,7 @@ export function BestSellers({ heading, products }: { heading: string; products: 
   if (!products.length) return null
 
   return (
-    <section id="best" aria-labelledby="best-heading" className="wrap pt-12 lg:pt-21">
+    <section id="best" aria-labelledby="best-heading" className="later [--tall:75rem] lg:[--tall:59rem] wrap pt-12 lg:pt-21">
       <div className="arrive flex items-baseline justify-between gap-5">
         <h2 id="best-heading" className="section-title">
           {heading}

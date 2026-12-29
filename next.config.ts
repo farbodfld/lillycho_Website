@@ -59,12 +59,17 @@ const nextConfig: NextConfig = {
     // browser reuse its own old copy and refresh it afterwards, so a returning
     // visitor would see yesterday's facts first. They still come from the server's cache; the browser only has
     // to ask whether its copy is current.
-    ...['/', '/products', '/category/:slug', '/product/:slug', '/course', '/custom-order', '/faq', '/terms'].map((source) => ({
+    ...['/', '/products', '/category/:slug', '/product/:slug', '/course', '/custom-order', '/faq', '/terms', '/shipping'].map((source) => ({
       source,
       headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }],
     })),
     // The film's frames are named after their content, so a copy never goes stale.
     { source: '/hero/:file(.+\\.(?:avif|webp))', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+  ],
+  // Addresses of the shop's previous site. Products and categories: lib/old-addresses.ts.
+  redirects: async () => [
+    { source: encodeURI('/درباره-ما'), destination: '/about', permanent: true },
+    { source: encodeURI('/تماس-با-ما'), destination: '/contact', permanent: true },
   ],
   // Receipts and photos go through Server Actions, whose default limit is 1 MB.
   // Vercel cuts requests off at 4.5 MB; lib/storage.ts allows files up to 4.
@@ -72,7 +77,7 @@ const nextConfig: NextConfig = {
   // The test build must not overwrite the one a developer is using.
   distDir: process.env.NEXT_DIST_DIR || '.next',
   images: {
-    formats: ['image/webp'],
+    formats: ['image/avif', 'image/webp'],
     deviceSizes: [390, 640, 828, 1080, 1200, 1920],
     /*
       The imported catalogue lives in public/, but anything the brand uploads

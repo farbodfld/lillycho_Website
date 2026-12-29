@@ -3,12 +3,14 @@ import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/auth/dal'
 import { isDemo } from '@/lib/app-env'
 import { googleEnabled, googleErrorFa } from '@/lib/google'
+import { PRIVATE } from '@/lib/seo'
 import { cannotTextFa } from '@/lib/sms'
 import { SignInPanel } from '@/components/auth/SignInPanel'
 
 export const metadata: Metadata = {
   title: 'ورود',
   description: 'برای ثبت و پیگیری سفارش وارد حساب کاربری‌ات شو.',
+  robots: PRIVATE,
 }
 
 export default async function SignInPage({

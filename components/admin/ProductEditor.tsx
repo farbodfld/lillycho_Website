@@ -74,6 +74,8 @@ export function ProductEditor({
     descriptionHtml: string
     facts: Record<FactName, string | null>
     pieceCount: number | null
+    /** Null for a course, which is bought once. */
+    minQuantity: number | null
     accent: JewelName
     isActive: boolean
     categoryId: string
@@ -154,6 +156,24 @@ function ProductFields({ product, categories }: { product: ProductEditorProduct;
               className="mt-2 min-h-12 w-full border border-edge bg-surface px-4 py-3 text-base text-strong"
             />
           </div>
+          {product.minQuantity !== null && (
+            <div>
+              <label htmlFor="minQuantity" className="block text-sm text-body">
+                حداقل سفارش
+              </label>
+              <input
+                id="minQuantity"
+                name="minQuantity"
+                defaultValue={product.minQuantity}
+                inputMode="numeric"
+                aria-describedby="minQuantity-hint"
+                className="mt-2 min-h-12 w-full border border-edge bg-surface px-4 py-3 text-base text-strong"
+              />
+              <p id="minQuantity-hint" className="mt-1 text-2xs text-soft">
+                کمتر از این تعداد رو نمی‌شه سفارش داد. مدل‌های مختلف با هم حساب می‌شن.
+              </p>
+            </div>
+          )}
           <div>
             <label htmlFor="categoryId" className="block text-sm text-body">
               دسته

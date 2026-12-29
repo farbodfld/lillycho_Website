@@ -5,8 +5,9 @@ import { getCategories } from '@/lib/catalog'
 import { CartProvider } from '@/context/CartContext'
 import { SiteHeader } from '@/components/SiteHeader'
 import { SiteFooter } from '@/components/SiteFooter'
-import { CartDrawer } from '@/components/CartDrawer'
+import { LazyCartDrawer } from '@/components/LazyCartDrawer'
 import { isDemo } from '@/lib/app-env'
+import { SITE_URL } from '@/lib/seo'
 import './globals.css'
 
 /**
@@ -15,34 +16,28 @@ import './globals.css'
  * page never reaches out to Google Fonts at runtime.
  */
 const vazirmatn = localFont({
-  src: '../public/fonts/Vazirmatn-Variable.woff2',
+  src: '../public/fonts/Vazirmatn.woff2',
   variable: '--font-vazirmatn',
-  weight: '100 900',
+  weight: '400 700',
   display: 'swap',
   preload: true,
 })
 
 const estedad = localFont({
-  src: '../public/fonts/Estedad-Variable.woff2',
+  src: '../public/fonts/Estedad.woff2',
   variable: '--font-estedad',
-  weight: '100 900',
+  weight: '800',
   display: 'swap',
   preload: true,
 })
 
 export const metadata: Metadata = {
-  metadataBase: new URL(site.url),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: `${site.nameFa} | ${site.taglineFa}`,
     template: `%s | ${site.nameFa}`,
   },
   description: site.descriptionFa,
-  openGraph: {
-    title: `${site.nameFa} | ${site.taglineFa}`,
-    description: site.descriptionFa,
-    locale: 'fa_IR',
-    type: 'website',
-  },
 }
 
 export const viewport: Viewport = {
@@ -79,7 +74,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <SiteHeader menu={menu} />
           <main id="main">{children}</main>
           <SiteFooter />
-          <CartDrawer />
+          <LazyCartDrawer />
           {isDemo() && (
             <p className="demo-badge pointer-events-none fixed start-3 z-30 rounded-full bg-ink/85 px-3 py-1 text-2xs text-gold">
               نسخه‌ی نمایشی

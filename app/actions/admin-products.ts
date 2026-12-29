@@ -5,9 +5,11 @@ import { after } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { requireAdmin } from '@/lib/auth/dal'
+import { logError } from '@/lib/log'
 import { notifyRestock } from '@/lib/notify'
 import { audit } from '@/lib/audit'
 import { revalidateStorefront } from '@/lib/revalidate'
+import { MAX_QUANTITY } from '@/lib/shop/cart'
 import { sanitizeDescription } from '@/lib/sanitize-html'
 import { MAX_UPLOAD_BYTES, storeProductPhoto, UploadError } from '@/lib/storage'
 import { treatPhoto } from '@/lib/product-photo'
@@ -108,6 +110,7 @@ const ProductInput = z.object({
   categoryId: z.string().min(1).optional(),
   descriptionHtml: z.string().max(20_000).optional(),
   pieceCount: z.string().optional(),
+  minQuantity: z.string().optional(),
   sizeFa: fact,
   ingredientsFa: fact,
   allergensFa: fact,
@@ -128,6 +131,7 @@ export async function updateProductAction(
     categoryId: formData.get('categoryId') ?? undefined,
     descriptionHtml: formData.get('descriptionHtml'),
     pieceCount: formData.get('pieceCount'),
+    minQuantity: formData.get('minQuantity') ?? undefined,
     sizeFa: formData.get('sizeFa') ?? undefined,
     ingredientsFa: formData.get('ingredientsFa') ?? undefined,
     allergensFa: formData.get('allergensFa') ?? undefined,
@@ -139,10 +143,15 @@ export async function updateProductAction(
     return { error: parsed.error.issues[0]?.message ?? 'ورودی نامعتبره.' }
   }
 
-  const { productId, nameFa, categoryId, descriptionHtml, pieceCount, accent, isActive, ...facts } = parsed.data
+  const { productId, nameFa, categoryId, descriptionHtml, pieceCount, minQuantity, accent, isActive, ...facts } = parsed.data
   const pieces = pieceCount?.trim() ? Number(toLatinDigits(pieceCount)) : null
   if (pieces !== null && (!Number.isInteger(pieces) || pieces < 1)) {
     return { error: 'تعداد در بسته باید عدد باشه.' }
+  }
+  // Empty is one; left out changes nothing.
+  const fewest = minQuantity === undefined ? undefined : Number(toLatinDigits(minQuantity.trim() || '1'))
+  if (fewest !== undefined && (!Number.isInteger(fewest) || fewest < 1 || fewest > MAX_QUANTITY)) {
+    return { error: 'حداقل سفارش باید عددی بین ۱ تا ۹۹ باشه.' }
   }
 
   const before = await db.product.findUnique({ where: { id: productId }, include: { category: { select: { slug: true } } } })
@@ -166,6 +175,7 @@ export async function updateProductAction(
         : {}),
       ...facts,
       pieceCount: pieces,
+      minQuantity: fewest,
       accent,
       isActive: isActive ?? false,
     },
@@ -174,6 +184,7 @@ export async function updateProductAction(
     product: product.slug,
     nameFa: product.nameFa,
     isActive: product.isActive,
+    ...(product.minQuantity !== before.minQuantity ? { minQuantity: product.minQuantity } : {}),
     ...(moves ? { categoryId: product.categoryId } : {}),
   })
 
@@ -246,7 +257,7 @@ export async function addProductImageAction(
     })
   } catch (cause) {
     if (cause instanceof UploadError) return { error: cause.message }
-    console.error('[product image]', cause)
+    await logError('product photo', cause)
     return { error: 'آپلود عکس انجام نشد.' }
   }
 

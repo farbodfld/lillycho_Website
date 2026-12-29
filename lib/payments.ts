@@ -2,6 +2,7 @@ import 'server-only'
 import { after } from 'next/server'
 import type { Payment, Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
+import { logError } from '@/lib/log'
 import { notifyOrderStatus } from '@/lib/notify'
 import { CARD_HOLD, GATEWAY_HOLD, moveOrder } from '@/lib/order-state'
 import { driverOf, GATEWAYS } from '@/lib/payment'
@@ -27,7 +28,7 @@ export async function openGateway(
     await db.payment.update({ where: { id: payment.id }, data: { authority } })
     return redirectUrl
   } catch (cause) {
-    console.error('[payment] the gateway did not start', cause)
+    await logError('gateway start', cause)
     return null
   }
 }

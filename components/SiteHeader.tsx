@@ -5,9 +5,9 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { site } from '@/data/site'
 import { useCart } from '@/context/CartContext'
-import { useSession } from '@/lib/auth-client'
 import { toPersianDigits } from '@/lib/format'
 import { cn } from '@/lib/cn'
+import { useAccount } from '@/lib/useAccount'
 import { usePastHero } from '@/lib/usePastHero'
 
 interface MenuItem {
@@ -182,9 +182,8 @@ function Icon({ path }: { path: string }) {
  * first time *is* creating the account), signed in it is the account.
  */
 function useAccountLink() {
-  const { data } = useSession()
-  const role = data?.user?.role
-  if (role === 'owner' || role === 'admin') return { href: '/admin', labelFa: 'پنل مدیریت' }
-  if (data?.user) return { href: '/account', labelFa: 'حساب من' }
+  const account = useAccount()
+  if (account?.role === 'owner' || account?.role === 'admin') return { href: '/admin', labelFa: 'پنل مدیریت' }
+  if (account) return { href: '/account', labelFa: 'حساب من' }
   return { href: '/sign-in', labelFa: 'ورود / ثبت‌نام' }
 }

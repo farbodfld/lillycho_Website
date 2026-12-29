@@ -3,8 +3,9 @@
 import { startTransition, useActionState, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { placeOrderAction, quoteAction, type FormState } from '@/app/actions/checkout'
-import type { CartView } from '@/lib/cart-view'
+import { tooFew, type CartView } from '@/lib/cart-view'
 import { formatDays, formatToman, toPersianDigits, type DayRange } from '@/lib/format'
+import { useCount } from '@/lib/useCount'
 import { READY_PAID_FA } from '@/data/site'
 import { GiftNote } from '@/components/product/GiftNote'
 import { Button, ButtonLink } from '@/components/ui/Button'
@@ -66,6 +67,7 @@ export function CheckoutForm({
   /** Why this cart cannot be ordered without an account, or null if it can. */
   needsSignIn: string | null
 }) {
+  useCount('checkout.start')
   const [state, formAction, pending] = useActionState<FormState, FormData>(placeOrderAction, null)
 
   const [shippingMethodId, setShippingMethodId] = useState(shippingMethods[0]?.id ?? '')
@@ -106,6 +108,7 @@ export function CheckoutForm({
   const fieldError = (name: string) =>
     changed.after === state && changed.names.includes(name) ? undefined : state?.fieldErrors?.[name]
   const needsAddress = !quote.allDigital
+  const few = tooFew(cart.lines)
 
   // After a refusal, the first field that needs attention.
   const form = useRef<HTMLFormElement>(null)
@@ -342,7 +345,14 @@ export function CheckoutForm({
           </p>
         )}
 
-        {needsSignIn ? (
+        {few ? (
+          <div className="mt-6 border-s-2 border-danger ps-4">
+            <p role="alert" className="text-sm leading-loose text-danger">{few}</p>
+            <ButtonLink href="/cart" variant="secondary" className="mt-4">
+              برگشت به سبد
+            </ButtonLink>
+          </div>
+        ) : needsSignIn ? (
           <div className="mt-6 border-s-2 border-brand ps-4">
             <p className="text-sm leading-loose text-body">{needsSignIn}</p>
             <ButtonLink href="/sign-in?next=/checkout" size="lg" className="mt-4 w-full">

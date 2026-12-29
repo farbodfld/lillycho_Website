@@ -1,12 +1,15 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect, redirect } from 'next/navigation'
 import { getCarriers, getProductBySlug, getProductSlugs, getRelatedProducts } from '@/lib/catalog'
 import { toCard } from '@/lib/catalog-types'
+import { oldProduct } from '@/lib/old-addresses'
+import { breadcrumbs, pageMeta, productData, productSentence } from '@/lib/seo'
 import { getGiftCardPrice, getOrderDays } from '@/lib/settings'
 import { CANCELLATION_FA, READY_PAID_FA } from '@/data/site'
 import { ProductDetail } from '@/components/product/ProductDetail'
 import { ProductCard } from '@/components/ProductCard'
+import { StructuredData } from '@/components/StructuredData'
 import { Disclosure } from '@/components/ui/Accordion'
 
 /** Actions refresh this page when stock or prices change; this is the safety net. */
@@ -25,18 +28,24 @@ export async function generateMetadata({
   const { slug } = await params
   const product = await getProductBySlug(slug)
   if (!product) return {}
-  return {
+  const days = await getOrderDays()
+  return pageMeta({
+    // A course is found through its own page.
+    path: product.isDigital ? '/course' : `/product/${product.slug}`,
     title: product.nameFa,
-    // The source description is one long paragraph; a trimmed lead is enough here.
-    description: product.descriptionFa.slice(0, 160),
-    openGraph: { images: product.images.slice(0, 1) },
-  }
+    description: productSentence(product, days.ready),
+    image: product.images[0],
+  })
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const product = await getProductBySlug(slug)
-  if (!product) notFound()
+  if (!product) {
+    const now = await oldProduct(slug)
+    if (now) (now.permanent ? permanentRedirect : redirect)(now.path)
+    notFound()
+  }
 
   const [related, days, giftCardToman, carriers] = await Promise.all([
     getRelatedProducts(product),
@@ -48,6 +57,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
   return (
     <div className="wrap lg:pt-6">
+      <StructuredData
+        things={[
+          ...(product.isDigital ? [] : [productData(product)]),
+          breadcrumbs([
+            { nameFa: product.categoryNameFa, path: product.isDigital ? '/course' : `/category/${product.category}` },
+            { nameFa: product.nameFa, path: `/product/${product.slug}` },
+          ]),
+        ]}
+      />
       <nav aria-label="مسیر" className="hidden items-center gap-2 text-2xs text-soft lg:flex">
         <Link href="/" className="inline-flex min-h-11 min-w-11 items-center transition-colors hover:text-strong">
           صفحه اصلی
@@ -106,7 +124,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       </ProductDetail>
 
       {related.length > 0 && (
-        <section aria-labelledby="related-heading" className="mt-6 lg:mt-20">
+        <section aria-labelledby="related-heading" className="later [--tall:18rem] lg:[--tall:26rem] mt-6 lg:mt-20">
           <h2 id="related-heading" className="font-display text-[1.4375rem] text-strong lg:text-[1.75rem]">
             کنارش اینا هم خوبه
           </h2>

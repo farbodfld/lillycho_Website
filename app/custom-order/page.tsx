@@ -1,11 +1,12 @@
-import type { Metadata } from 'next'
 import { getOrderDays } from '@/lib/settings'
 import { CustomOrderBuilder } from '@/components/custom-order/CustomOrderBuilder'
+import { pageMeta } from '@/lib/seo'
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
+  path: '/custom-order',
   title: 'سفارش اختصاصی',
-  description: 'باکس شکلات یا کریستال، دقیقاً همون‌طور که می‌خوای.',
-}
+  description: 'باکس شکلات یا کریستال رو برای تولد، سالگرد یا مراسم، دقیقاً همون‌طور که می‌خوای سفارش بده.',
+})
 
 /** Saving the days in the panel refreshes this page; this is the safety net. */
 export const revalidate = 300

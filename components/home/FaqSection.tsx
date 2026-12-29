@@ -10,7 +10,7 @@ export async function FaqSection() {
   const all = faq(await getOrderDays())
   const items = QUESTIONS.flatMap((question) => all.filter((item) => item.questionFa === question))
   return (
-    <section aria-labelledby="faq-heading" className="wrap pt-12 lg:pt-22">
+    <section aria-labelledby="faq-heading" className="later wrap pt-12 lg:pt-22">
       <div className="arrive lg:max-w-3xl">
         <h2 id="faq-heading" className="section-title mb-2">
           قبل از خرید بدونی

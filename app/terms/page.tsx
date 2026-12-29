@@ -1,15 +1,16 @@
-import type { Metadata } from 'next'
 import { orderPolicy } from '@/data/site'
 import { getOrderDays } from '@/lib/settings'
 import { PolicyPage } from '@/components/PolicyPage'
+import { pageMeta } from '@/lib/seo'
 
 /** Saving the days in the panel refreshes this page; this is the safety net. */
 export const revalidate = 300
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
+  path: '/terms',
   title: 'شرایط استفاده',
-  description: 'زمان ارسال، پرداخت و لغو سفارش در لی‌لی‌چو.',
-}
+  description: 'قرارمون با هم وقتی از لی‌لی‌چو سفارش می‌دی: زمان آماده شدن، پرداخت، ارسال و لغو.',
+})
 
 /** The same policy the FAQ and product pages show, so the two cannot disagree. */
 export default async function TermsPage() {

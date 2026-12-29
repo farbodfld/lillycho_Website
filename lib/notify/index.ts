@@ -4,6 +4,7 @@ import { site } from '@/data/site'
 import { isPlaceholderEmail } from '@/lib/account-email'
 import { db } from '@/lib/db'
 import { formatTehran, formatToman, toPersianDigits } from '@/lib/format'
+import { logError, logInfo } from '@/lib/log'
 import { orderPath } from '@/lib/order-access'
 import { statusLabelFa } from '@/lib/order-status'
 import { isGateway } from '@/lib/payment'
@@ -47,7 +48,7 @@ async function email(to: string, subject: string, text: string): Promise<Message
     if (error) throw new Error(error.message)
     return 'SENT'
   } catch (cause) {
-    console.error('[notify] send failed', cause)
+    await logError('email', cause)
     return 'FAILED'
   }
 }
@@ -57,11 +58,8 @@ async function send({ kind, to, subject, lines, orderId }: Outgoing): Promise<Me
   const status = to?.includes('@') ? await email(to, subject, body) : 'NOT_SENT'
   // Hosted logs are read by more people than the panel, so names, numbers and
   // secret links are printed on a developer's machine only.
-  console.info(
-    process.env.NODE_ENV === 'development'
-      ? `[notify] ${kind} ${status}\n  to: ${to}\n  ${subject}\n${body}`
-      : `[notify] ${kind} ${status}`,
-  )
+  if (process.env.NODE_ENV === 'development') console.info(`[message] ${kind} ${status}\n  to: ${to}\n  ${subject}\n${body}`)
+  else logInfo('message', { kind, status })
   await db.message.create({ data: { kind, recipient: to, subject, body, status, orderId } })
   return status
 }
@@ -71,7 +69,7 @@ async function quietly(task: () => Promise<unknown>) {
   try {
     await task()
   } catch (cause) {
-    console.error('[notify] failed', cause)
+    await logError('message', cause)
   }
 }
 

@@ -1,20 +1,23 @@
-import type { Metadata } from 'next'
 import { faq, orderPolicy } from '@/data/site'
 import { getOrderDays } from '@/lib/settings'
 import { Accordion } from '@/components/ui/Accordion'
+import { faqData, pageMeta } from '@/lib/seo'
+import { StructuredData } from '@/components/StructuredData'
 
 /** Saving the days in the panel refreshes this page; this is the safety net. */
 export const revalidate = 300
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
+  path: '/faq',
   title: 'سوال‌های پرتکرار',
-  description: 'شرایط سفارش، ارسال و نگهداری محصولات لی‌لی‌چو.',
-}
+  description: 'جواب سوال‌هایی که بیشتر ازمون می‌پرسن: ارسال، پرداخت، سفارش اختصاصی و نگهداری کریستال خوراکی.',
+})
 
 export default async function FaqPage() {
   const days = await getOrderDays()
   return (
     <div className="px-6 pt-16 pb-24 sm:px-10">
+      <StructuredData things={[faqData(faq(days))]} />
       <div className="mx-auto max-w-3xl">
         <h1 className="font-display text-4xl text-strong md:text-5xl">سوال‌های پرتکرار</h1>
         <p className="mt-4 text-base leading-loose text-body">

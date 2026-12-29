@@ -4,14 +4,16 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { READY_PAID_FA } from '@/data/site'
 import { useCart } from '@/context/CartContext'
+import { tooFew } from '@/lib/cart-view'
 import { formatToman, toPersianDigits } from '@/lib/format'
 import { ButtonLink } from '@/components/ui/Button'
 
 export function CartPage() {
   const { lines, subtotalToman, setQuantity, remove, ready } = useCart()
+  const few = tooFew(lines)
 
   if (!ready) {
-    // Skeleton rather than a flash of "empty" before localStorage is read.
+    // Skeleton rather than a flash of "empty" before the cart is read.
     return (
       <div className="px-6 pt-16 pb-24 sm:px-10">
         <div className="mx-auto max-w-4xl">
@@ -122,9 +124,15 @@ export function CartPage() {
               <div className="text-end">
                 <p className="text-sm text-body">جمع کل</p>
                 <p className="font-display mt-1 text-3xl text-brand">{formatToman(subtotalToman)}</p>
-                <ButtonLink href="/checkout" variant="buy" size="lg" className="mt-5">
-                  ادامه‌ی سفارش
-                </ButtonLink>
+                {few ? (
+                  <p role="alert" className="mt-5 max-w-sm text-sm leading-loose text-danger">
+                    {few}
+                  </p>
+                ) : (
+                  <ButtonLink href="/checkout" variant="buy" size="lg" className="mt-5">
+                    ادامه‌ی سفارش
+                  </ButtonLink>
+                )}
               </div>
             </div>
           </>

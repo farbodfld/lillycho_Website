@@ -20,7 +20,7 @@ export function GiftPicker({ occasions }: { occasions: Gift[] }) {
   if (!occasions.length) return null
 
   return (
-    <section id="gifts" aria-labelledby="gifts-heading" className="on-dark mt-14 lg:mt-24">
+    <section id="gifts" aria-labelledby="gifts-heading" className="later on-dark mt-14 lg:mt-24">
       <div className="wrap arrive py-11 lg:flex lg:items-center lg:gap-12 lg:py-18">
         <div className="lg:flex-1">
           <h2 id="gifts-heading" className="section-title">

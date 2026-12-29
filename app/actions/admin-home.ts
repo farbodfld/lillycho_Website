@@ -6,13 +6,14 @@ import type { AdminActionState } from '@/app/actions/admin-products'
 import { audit } from '@/lib/audit'
 import { requireAdmin } from '@/lib/auth/dal'
 import { db } from '@/lib/db'
+import { revalidateHome } from '@/lib/revalidate'
 import { LIST_HEADING_KEY, saveSetting } from '@/lib/settings'
 import { textField, toLatinDigits } from '@/lib/validation'
 
 /** What the home page puts forward: a list of products under a heading, and a gift per occasion. */
 
 function refresh() {
-  revalidatePath('/')
+  revalidateHome()
   revalidatePath('/admin/home')
 }
 

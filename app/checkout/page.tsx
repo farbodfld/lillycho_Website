@@ -6,11 +6,12 @@ import { getSession } from '@/lib/auth/dal'
 import { DIGITAL_NEEDS_ACCOUNT } from '@/lib/orders'
 import { activeDriverName } from '@/lib/payment'
 import { waysToPay } from '@/lib/payment/methods'
+import { PRIVATE } from '@/lib/seo'
 import { getBankCard, getGiftCardPrice, getOrderDays } from '@/lib/settings'
 import { CheckoutForm } from '@/components/checkout/CheckoutForm'
 import { ButtonLink } from '@/components/ui/Button'
 
-export const metadata: Metadata = { title: 'ثبت سفارش' }
+export const metadata: Metadata = { title: 'ثبت سفارش', robots: PRIVATE }
 
 /** Reads the cart cookie and the session, so it can never be prerendered. */
 export const dynamic = 'force-dynamic'

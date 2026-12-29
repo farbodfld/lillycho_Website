@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { useEffect, useId, useState } from 'react'
 import { useCart } from '@/context/CartContext'
 import type { CardProduct } from '@/lib/catalog-types'
-import { formatToman } from '@/lib/format'
+import { firstQuantity } from '@/lib/cart-view'
+import { formatToman, toPersianDigits } from '@/lib/format'
 import { firstChoice, variantFor } from '@/lib/options'
 import { cn } from '@/lib/cn'
 import { Button } from '@/components/ui/Button'
@@ -18,7 +19,7 @@ import { OptionGroups } from '@/components/product/OptionGroups'
  * stays where it is: the button turns into a tick and the cart's number grows.
  */
 export function QuickAdd({ product, className }: { product: CardProduct; className?: string }) {
-  const { add } = useCart()
+  const { add, lines } = useCart()
   const [asking, setAsking] = useState(false)
   const [state, setState] = useState<'idle' | 'busy' | 'added'>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -33,7 +34,7 @@ export function QuickAdd({ product, className }: { product: CardProduct; classNa
   const put = async (variantId: string) => {
     setState('busy')
     setError(null)
-    const refused = await add(variantId, 1, { quiet: true })
+    const refused = await add(variantId, firstQuantity(lines, product), { quiet: true })
     setState(refused ? 'idle' : 'added')
     setError(refused)
     if (!refused) setAsking(false)
@@ -100,6 +101,9 @@ function OptionSheet({
           <p className="font-bold text-brand" aria-live="polite">
             {variant ? formatToman(variant.priceToman) : 'این ترکیب رو نداریم'}
           </p>
+          {product.minQuantity > 1 && (
+            <p className="text-sm">حداقل سفارش: {toPersianDigits(product.minQuantity)} عدد</p>
+          )}
         </div>
       </div>
 

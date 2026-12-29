@@ -1,4 +1,3 @@
-import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getProductBySlug } from '@/lib/catalog'
 import { firstAvailable } from '@/lib/catalog-types'
@@ -6,14 +5,19 @@ import { formatToman } from '@/lib/format'
 import { ProductImage } from '@/components/ProductImage'
 import { BuyCourse } from '@/components/product/BuyCourse'
 import { ButtonLink } from '@/components/ui/Button'
+import { breadcrumbs, courseData, pageMeta } from '@/lib/seo'
+import { StructuredData } from '@/components/StructuredData'
 
 /** Actions refresh this page when stock or prices change; this is the safety net. */
 export const revalidate = 300
 
-export const metadata: Metadata = {
+const DESCRIPTION = 'آموزش ساخت کریستال خوراکی از پایه: مواد و ابزار، ۶ مدل کریستال، بسته‌بندی، قیمت‌گذاری و پشتیبانی.'
+
+export const metadata = pageMeta({
+  path: '/course',
   title: 'دوره آنلاین کریستال خوراکی',
-  description: 'از اصول اولیه تا قیمت‌گذاری و راه‌اندازی کسب‌وکار خودت با کریستال خوراکی.',
-}
+  description: DESCRIPTION,
+})
 
 /** From the course product page on lillycho.ir. */
 const CURRICULUM = [
@@ -37,6 +41,7 @@ export default async function CoursePage() {
 
   return (
     <div>
+      <StructuredData things={[courseData(course, DESCRIPTION), breadcrumbs([{ nameFa: 'دوره آنلاین', path: '/course' }])]} />
       <section className="px-6 pt-16 pb-20 sm:px-10">
         <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1fr_0.8fr]">
           <div>

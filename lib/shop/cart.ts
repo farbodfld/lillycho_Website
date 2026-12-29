@@ -33,7 +33,7 @@ const CART_INCLUDE = {
 
 type CartRow = Prisma.CartGetPayload<{ include: typeof CART_INCLUDE }>
 
-const MAX_QUANTITY = 99
+export const MAX_QUANTITY = 99
 export const GIFT_NOTE_MAX = 300
 const NOT_IN_CART = 'این مورد توی سبدت نیست.'
 const SOLD_OUT = 'این محصول فعلاً ناموجوده.'
@@ -58,6 +58,7 @@ function toView(cart: CartRow | null): CartView {
       lineTotalToman: variant.priceToman * quantity,
       stock: variant.stock,
       isDigital: variant.product.isDigital,
+      minQuantity: variant.product.isDigital ? 1 : variant.product.minQuantity,
     }
   })
 

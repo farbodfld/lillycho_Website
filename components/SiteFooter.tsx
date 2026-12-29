@@ -13,7 +13,7 @@ const LINK = 'inline-flex min-h-11 items-center gap-2 text-sm transition-colors 
 
 export function SiteFooter() {
   return (
-    <footer className="on-dark mt-16 lg:mt-24">
+    <footer className="later [--tall:51rem] lg:[--tall:30rem] on-dark mt-16 lg:mt-24">
       <div className="wrap py-10 text-center lg:py-14 lg:text-start">
         <div className="flex flex-col items-center gap-6 lg:flex-row lg:justify-between lg:gap-10">
           {/* eslint-disable-next-line @next/next/no-img-element -- a small vector needs no optimiser */}

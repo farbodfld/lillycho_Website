@@ -3,6 +3,7 @@
 import { after } from 'next/server'
 import type { CartView } from '@/lib/cart-view'
 import { currentShopper } from '@/lib/cart'
+import { countEvent } from '@/lib/counts'
 import { guarded } from '@/lib/guarded'
 import { releaseExpiredOrders } from '@/lib/expiry'
 import { ok, type Result } from '@/lib/result'
@@ -40,7 +41,14 @@ export async function getCartAction(): Promise<Result<CartView>> {
 }
 
 export async function addToCartAction(input: unknown): Promise<Result<CartView>> {
-  return guarded('cart', async () => addToCart(await currentShopper({ remember: true }), input))
+  return guarded('cart', async () => {
+    const shopper = await currentShopper({ remember: true })
+    const cart = await addToCart(shopper, input)
+    const { variantId } = (input ?? {}) as { variantId?: unknown }
+    const line = cart.ok && cart.data.lines.find((item) => item.variantId === variantId)
+    if (line) after(() => countEvent('cart.add', line.productSlug))
+    return cart
+  })
 }
 
 export async function setCartQuantityAction(input: unknown): Promise<Result<CartView>> {

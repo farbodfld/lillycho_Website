@@ -1,10 +1,11 @@
-import type { Metadata } from 'next'
 import { PolicyPage, type PolicySection } from '@/components/PolicyPage'
+import { pageMeta } from '@/lib/seo'
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
+  path: '/privacy',
   title: 'حریم خصوصی',
   description: 'لی‌لی‌چو چه اطلاعاتی ازت می‌گیره، برای چی، و کی می‌بیندش.',
-}
+})
 
 /**
  * Every line describes something the code does. When what is stored changes,
@@ -31,6 +32,7 @@ const SECTIONS: readonly PolicySection[] = [
     titleFa: 'کوکی‌ها',
     bodyFa: [
       'فقط کوکی‌هایی داریم که سایت بدون اون‌ها کار نمی‌کنه: یکی سبد خریدت رو تا ۶۰ روز یادش می‌مونه، و چندتا برای اینکه وارد حسابت بمونی، تا ۳۰ روز. کوکی تبلیغاتی یا آماری نداریم.',
+      'فقط می‌شمریم که هر روز هر محصول چند بار دیده شده، چند بار به سبد رفته و چند بار صفحه‌ی ثبت سفارش باز شده. این‌ها فقط عددن و معلوم نمی‌شه کی بوده.',
       'فرم نیمه‌کاره‌ی سفارش اختصاصی هم فقط توی مرورگر خودت ذخیره می‌شه، تا وقتی که بفرستیش.',
     ],
   },
@@ -70,7 +72,7 @@ export default function PrivacyPage() {
       leadFa="اینجا ساده و خلاصه می‌گیم چه اطلاعاتی ازت می‌گیریم، برای چی لازمش داریم و کی می‌بیندش."
       demoFa="این سایت فعلاً نسخه‌ی نمایشیه. خریدها آزمایشی‌ان و چیزی ارسال نمی‌شه، ولی هر چی بنویسی واقعاً ذخیره می‌شه؛ پس لطفاً اطلاعات واقعی یا رسید واقعی نفرست. داده‌های آزمایشی هر وقت لازم باشه پاک می‌شن."
       sections={SECTIONS}
-      updatedFa="۸ دی ۱۴۰۵"
+      updatedFa="۹ دی ۱۴۰۵"
     />
   )
 }

@@ -1,4 +1,5 @@
 import 'server-only'
+import { logError } from '@/lib/log'
 import type { PaymentDriver } from './index'
 
 /**
@@ -76,7 +77,7 @@ const verify: PaymentDriver['verify'] = async (input) => {
       authority: input.authority,
     })
   } catch (cause) {
-    console.error('[zarinpal] verify did not get through', cause)
+    await logError('zarinpal verify', cause)
     return { status: 'unreachable' }
   }
 
@@ -93,7 +94,7 @@ const verify: PaymentDriver['verify'] = async (input) => {
   if (NOT_PAID.includes(Number(errors?.code))) {
     return { status: 'refused', message: errors?.message ?? 'پرداخت تأیید نشد.' }
   }
-  console.error('[zarinpal] verify gave no usable answer', errors)
+  await logError('zarinpal verify', new Error(`no usable answer, code ${errors?.code ?? 'none'}`))
   return { status: 'unreachable' }
 }
 

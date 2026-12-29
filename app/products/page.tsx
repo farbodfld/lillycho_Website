@@ -1,15 +1,16 @@
-import type { Metadata } from 'next'
 import { getCategories, getProducts } from '@/lib/catalog'
 import { toListing } from '@/lib/listing'
 import { ProductBrowser } from '@/components/ProductBrowser'
+import { pageMeta } from '@/lib/seo'
 
 /** Actions refresh this page when stock or prices change; this is the safety net. */
 export const revalidate = 300
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
+  path: '/products',
   title: 'همه‌ی محصولات',
-  description: 'شکلات‌های دست‌ساز، کریستال‌های خوراکی و دوره‌ی آنلاین لی‌لی‌چو.',
-}
+  description: 'همه‌ی شکلات‌های دست‌ساز و کریستال‌های خوراکی لی‌لی‌چو با قیمت و موجودی، و ارسال به سراسر ایران.',
+})
 
 export default async function ProductsPage() {
   const [products, categories] = await Promise.all([getProducts(), getCategories()])

@@ -142,7 +142,7 @@ export function ProductBrowser({ products }: { products: ListedProduct[] }) {
       ) : (
         <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-9.5">
           {visible.map((product, i) => (
-            <li key={product.slug}>
+            <li key={product.slug} className={i < 8 ? undefined : 'later [--tall:16rem] lg:[--tall:22rem]'}>
               <ProductCard product={product} priority={i < 2} />
             </li>
           ))}

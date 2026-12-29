@@ -5,6 +5,7 @@ const config = [
   { ignores: [
       '.next/**',
       '.next-test/**',
+      '.next-seo/**',
       '.tmp-review/**',
       'node_modules/**',
       'out/**',

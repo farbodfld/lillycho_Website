@@ -9,8 +9,9 @@ export const dynamic = 'force-dynamic'
 
 export default async function AdminDashboard() {
   await requireAdmin()
+  const dayAgo = new Date(new Date().getTime() - 24 * 60 * 60 * 1000)
 
-  const [products, activeProducts, outOfStock, orders, pendingReview, customOrders, sales, attention] =
+  const [products, activeProducts, outOfStock, orders, pendingReview, customOrders, sales, attention, errors] =
     await Promise.all([
       db.product.count(),
       db.product.count({ where: { isActive: true } }),
@@ -20,6 +21,7 @@ export default async function AdminDashboard() {
       db.customOrderRequest.count({ where: { status: 'NEW' } }),
       salesTotals(),
       db.order.count({ where: { attentionNote: { not: null } } }),
+      db.errorLog.count({ where: { lastAt: { gte: dayAgo } } }),
     ])
 
   const cards = [
@@ -35,6 +37,7 @@ export default async function AdminDashboard() {
       noteFa: sales.test > 0 ? `آزمایشی: ${formatToman(sales.test)}` : undefined,
       href: '/admin/orders',
     },
+    ...(errors ? [{ labelFa: 'خطای سایت در ۲۴ ساعت گذشته', value: formatNumber(errors), href: '/admin/errors', urgent: true }] : []),
   ]
 
   return (

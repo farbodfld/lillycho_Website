@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { useCart } from '@/context/CartContext'
+import { tooFew } from '@/lib/cart-view'
 import { formatToman, toPersianDigits } from '@/lib/format'
 import { Button, ButtonLink } from '@/components/ui/Button'
 
@@ -13,6 +14,7 @@ import { Button, ButtonLink } from '@/components/ui/Button'
  */
 export function CartDrawer() {
   const { lines, count, subtotalToman, isOpen, close, setQuantity, remove } = useCart()
+  const few = tooFew(lines)
   const panelRef = useRef<HTMLDivElement>(null)
   const previouslyFocused = useRef<HTMLElement | null>(null)
 
@@ -58,7 +60,7 @@ export function CartDrawer() {
 
   return (
     <div
-      className={`fixed inset-0 z-50 transition-opacity duration-300 ${
+      className={`fixed inset-0 z-50 transition-opacity duration-300 starting:opacity-0 ${
         isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
       }`}
       aria-hidden={!isOpen}
@@ -76,7 +78,7 @@ export function CartDrawer() {
         role="dialog"
         aria-modal={isOpen}
         aria-label="سبد خرید"
-        className={`absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-page shadow-2xl transition-transform duration-400 ease-out ${
+        className={`absolute inset-y-0 end-0 flex w-full max-w-md flex-col bg-page shadow-2xl transition-transform duration-400 ease-out starting:translate-x-full rtl:starting:-translate-x-full ${
           isOpen ? 'translate-x-0' : 'translate-x-full rtl:-translate-x-full'
         }`}
       >
@@ -196,9 +198,15 @@ export function CartDrawer() {
               </div>
               <p className="mt-1 text-2xs text-soft">هزینه ارسال جداگانه هماهنگ می‌شه.</p>
               <div className="mt-4 grid gap-2">
-                <ButtonLink href="/checkout" variant="buy" size="lg" onClick={close} tabIndex={isOpen ? 0 : -1}>
-                  ادامه‌ی سفارش
-                </ButtonLink>
+                {few ? (
+                  <p role="alert" className="text-sm leading-loose text-danger">
+                    {few}
+                  </p>
+                ) : (
+                  <ButtonLink href="/checkout" variant="buy" size="lg" onClick={close} tabIndex={isOpen ? 0 : -1}>
+                    ادامه‌ی سفارش
+                  </ButtonLink>
+                )}
                 <Button variant="ghost" onClick={close} tabIndex={isOpen ? 0 : -1}>
                   ادامه‌ی خرید
                 </Button>

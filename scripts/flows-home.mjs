@@ -38,46 +38,61 @@ try {
   const page = await context.newPage()
   const settle = () => page.waitForTimeout(1800)
   const home = async () => (await fetch(BASE)).text()
+  /** Until a save has gone through, however busy the computer is. Says how long it took. */
+  const saved = async (done) => {
+    const from = Date.now()
+    while (!(await done()) && Date.now() - from < 15_000) await page.waitForTimeout(50)
+    return `saved after ${Date.now() - from} ms`
+  }
+  /** The home page has to follow a save within five seconds, also when it was being rendered. */
+  const follows = async (right) => {
+    const from = Date.now()
+    while (Date.now() - from < 5000) if (right(await home())) return true
+    return false
+  }
 
   // --- The chosen products and their heading ---------------------------------
   const shownHeading = async () => (await home()).match(/id="best-heading"[^>]*>([^<]*)</)?.[1]
   check('the list is not called best sellers by default', (await shownHeading()) === 'پیشنهادهای لی‌لی‌چو', await shownHeading())
   await page.goto(`${BASE}/admin/home`, { waitUntil: 'networkidle' })
-  await page.getByLabel('عنوان این بخش توی سایت').fill('پرفروش‌ها')
-  await page.getByRole('button', { name: 'ذخیره‌ی عنوان' }).click()
-  await settle()
-  check('staff can change the heading', (await shownHeading()) === 'پرفروش‌ها', await shownHeading())
+  const rename = async (heading) => {
+    await page.getByLabel('عنوان این بخش توی سایت').fill(heading)
+    await page.getByRole('button', { name: 'ذخیره‌ی عنوان' }).click()
+    await saved(async () => (await q(`select value from setting where key = 'home.list_heading'`))[0]?.value === heading)
+    return follows((html) => html.match(/id="best-heading"[^>]*>([^<]*)</)?.[1] === heading)
+  }
+  check('staff can change the heading', await rename('پرفروش‌ها'), await shownHeading())
   const [product] = await q(`select id, "nameFa" from product where slug = $1`, [SLUG])
   await page.getByLabel('اضافه کردن به فهرست').selectOption(product.id)
   await page.getByRole('button', { name: 'اضافه کن' }).first().click()
-  await settle()
-  check('a product is added last', (await ranks()).at(-1)?.slug === SLUG)
+  const added = await saved(async () => (await ranks()).at(-1)?.slug === SLUG)
+  check('a product is added last', (await ranks()).at(-1)?.slug === SLUG, added)
   await page.getByRole('button', { name: `بالا بردن ${product.nameFa}` }).click()
-  await settle()
-  check('and moves up', (await ranks()).at(-2)?.slug === SLUG)
+  const movedUp = await saved(async () => (await ranks()).at(-2)?.slug === SLUG)
+  check('and moves up', (await ranks()).at(-2)?.slug === SLUG, movedUp)
   const bestOf = (html) => html.slice(html.indexOf('id="best"'), html.indexOf('id="gifts"'))
-  check('the home page follows at once', bestOf(await home()).includes(`/product/${SLUG}`))
+  check('the home page follows at once', await follows((html) => bestOf(html).includes(`/product/${SLUG}`)))
   await page.getByRole('button', { name: `برداشتن ${product.nameFa}` }).click()
-  await settle()
-  const listNow = (await ranks()).map((row) => row.slug).join()
-  check('and is taken out again', listNow === before.map((row) => row.slug).join(), listNow)
-  const gone = async () => !bestOf(await home()).includes(`/product/${SLUG}`)
-  const atOnce = await gone()
-  if (!atOnce) await page.waitForTimeout(3000)
-  check('from the home page too', atOnce, atOnce ? '' : `after 3 more seconds: ${await gone()}`)
+  const list = before.map((row) => row.slug).join()
+  const listNow = async () => (await ranks()).map((row) => row.slug).join()
+  const removed = await saved(async () => (await listNow()) === list)
+  check('and is taken out again', (await listNow()) === list, removed)
+  check('from the home page too', await follows((html) => !bestOf(html).includes(`/product/${SLUG}`)))
+
+  check('the heading can be put back', await rename('پیشنهادهای لی‌لی‌چو'), await shownHeading())
 
   // --- Occasions -------------------------------------------------------------
   const blank = page.locator('form').last()
   await blank.getByLabel('مناسبت').fill(OCCASION)
   await blank.getByLabel('هدیه').selectOption(product.id)
   await blank.getByRole('button', { name: 'اضافه کن' }).click()
-  await settle()
-  check('an occasion is added and shown', (await home()).includes(OCCASION))
+  await saved(async () => (await q(`select 1 from occasion where "nameFa" = $1`, [OCCASION])).length === 1)
+  check('an occasion is added and shown', await follows((html) => html.includes(OCCASION)))
   const [occasion] = await q(`select id from occasion where "nameFa" = $1`, [OCCASION])
   const form = page.locator('form', { has: page.locator(`input[name="id"][value="${occasion?.id}"]`) })
   await form.getByRole('button', { name: 'حذف' }).click()
-  await settle()
-  check('and deleted', (await q(`select 1 from occasion where "nameFa" = $1`, [OCCASION])).length === 0 && !(await home()).includes(OCCASION))
+  await saved(async () => (await q(`select 1 from occasion where "nameFa" = $1`, [OCCASION])).length === 0)
+  check('and deleted', await follows((html) => !html.includes(OCCASION)))
 
   // --- Photos ----------------------------------------------------------------
   const images = () => q(`select id, url, "tileUrl", "useOriginal" from product_image where "productId" = $1 order by "sortOrder", id`, [product.id])

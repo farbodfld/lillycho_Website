@@ -1,11 +1,12 @@
-import type { Metadata } from 'next'
 import { copy } from '@/data/site'
 import { HowItsMade } from '@/components/HowItsMade'
+import { pageMeta } from '@/lib/seo'
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
+  path: '/about',
   title: 'درباره ما',
   description: copy.about[0],
-}
+})
 
 export default function AboutPage() {
   return (

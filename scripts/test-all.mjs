@@ -97,16 +97,22 @@ try {
   // The build prerenders the catalogue, so it has to finish before the server
   // tests start making products of their own.
   const built = wantFlows ? await run('build', 'npx next build') : true
+  // The demo keeps search engines away, so what they will see is built as the
+  // real shop would be.
+  const real = { APP_ENV: 'production', DEMO_PHONE_NUMBERS: '', NEXT_DIST_DIR: '.next-seo', BETTER_AUTH_URL: `http://localhost:${TEST_PORT + 2}` }
+  const builtReal = wantFlows ? await run('build as the real shop', 'npx next build', real) : true
   if (wantUnit) await run('server logic', 'npx vitest run')
 
   if (wantFlows && built) {
     // The same build twice: paying card to card, and through the mock gateway
     // with Google sign-in switched off.
-    const [, demoUrl] = await Promise.all([serve(TEST_PORT), serve(TEST_PORT + 1, { PAYMENT_DRIVER: 'mock', GOOGLE_SIGN_IN: 'off' })])
+    const [, demoUrl, realUrl] = await Promise.all([serve(TEST_PORT), serve(TEST_PORT + 1, { PAYMENT_DRIVER: 'mock', GOOGLE_SIGN_IN: 'off' }), builtReal && serve(TEST_PORT + 2, real)])
 
     // The staff flow walks the first-run setup, which only exists while there
     // is no staff account, so nothing that creates one may run beside it.
     // The long responsive pass only looks at public pages, so it runs beside all.
+    // Prices and stock have to hold still while the feed is compared with them.
+    if (builtReal) await run('search engines and old addresses', 'node scripts/flows-seo.mjs', { REAL_URL: realUrl })
     await Promise.all([
       run('responsive, public pages', 'node scripts/responsive.mjs'),
       Promise.all([

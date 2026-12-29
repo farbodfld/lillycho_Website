@@ -35,8 +35,8 @@ export function ProductImage({ product, sizes, priority = false, index = 0, clas
           alt={alt ?? `${product.nameFa} — لی‌لی‌چو`}
           fill
           sizes={sizes}
-          priority={priority}
-          loading={priority ? undefined : 'lazy'}
+          preload={priority}
+          fetchPriority={priority ? 'high' : undefined}
           className={cn(photo.onTile ? 'object-contain p-[4%] mix-blend-multiply' : 'object-cover', imageClassName)}
         />
       ) : (

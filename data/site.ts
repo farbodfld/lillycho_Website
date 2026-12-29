@@ -29,6 +29,9 @@ export const nav = [
 /** Small print: linked at the bottom of every page. */
 export const legalNav = [
   { href: '/faq', labelFa: 'سوال‌های پرتکرار' },
+  { href: '/shipping', labelFa: 'ارسال و لغو سفارش' },
+  { href: '/guides/edible-crystal', labelFa: 'کریستال خوراکی چیه؟' },
+  { href: '/guides/crystal-storage', labelFa: 'نگهداری کریستال' },
   { href: '/terms', labelFa: 'شرایط استفاده' },
   { href: '/privacy', labelFa: 'حریم خصوصی' },
 ] as const

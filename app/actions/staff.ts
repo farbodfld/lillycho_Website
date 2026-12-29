@@ -11,6 +11,7 @@ import { auth } from '@/lib/auth'
 import { audit } from '@/lib/audit'
 import { requireAdmin, requireOwner } from '@/lib/auth/dal'
 import { currentShopper } from '@/lib/cart'
+import { logError } from '@/lib/log'
 import { allow } from '@/lib/rate-limit'
 import { setupCodeMatches } from '@/lib/setup-code'
 import {
@@ -97,7 +98,7 @@ export async function setupOwnerAction(_prev: StaffState, formData: FormData): P
   } catch (cause) {
     await db.setting.delete({ where: { key: SETUP_CLAIM } }).catch(() => {})
     if (cause instanceof StaffError) return { error: cause.message }
-    console.error('[staff] setup failed', cause)
+    await logError('staff setup', cause)
     return { error: 'ساخت حساب انجام نشد.' }
   }
 
@@ -126,7 +127,7 @@ export async function createAdminAction(_prev: StaffState, formData: FormData): 
     await audit(owner, 'staff.create', id, { username: parsed.data.username.trim().toLowerCase(), role })
   } catch (cause) {
     if (cause instanceof StaffError) return { error: cause.message }
-    console.error('[staff] create failed', cause)
+    await logError('staff create', cause)
     return { error: 'ساخت حساب انجام نشد.' }
   }
 

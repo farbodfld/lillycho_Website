@@ -5,9 +5,8 @@ import { settleOpenPayments } from '@/lib/payments'
 import { forgetOldRows } from '@/lib/cleanup'
 
 /**
- * The once-a-day job, scheduled in vercel.json. Vercel's Hobby plan allows one
- * run a day, so nothing depends on it: it only tidies up what no visitor or
- * admin happened to trigger.
+ * The once-a-day job, scheduled in vercel.json. Nothing depends on the time it
+ * runs at: it only tidies up what no visitor or admin happened to trigger.
  *
  * Running at all also keeps the Supabase project awake: a free one pauses after
  * seven days without database activity.

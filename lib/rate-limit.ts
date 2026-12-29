@@ -37,6 +37,8 @@ const PER_HOUR = {
   'sms.phone': 5,
   'sms.ip': 200,
   'sms.try.ip': 300,
+  // Looks at a product. Past this, more of them are simply not counted.
+  'count.ip': 2000,
 } as const
 const PER_DAY = { 'sms.phone.day': 10, 'recover.username.day': 10 } as const
 const MAX = { ...PER_HOUR, ...PER_DAY }

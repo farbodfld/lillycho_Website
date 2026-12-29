@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { db } from '@/lib/db'
 import { audit } from '@/lib/audit'
 import { requireAdmin, requireOwner } from '@/lib/auth/dal'
+import { revalidateEverything } from '@/lib/revalidate'
 import { BANK_CARD_KEY, GIFT_CARD_KEY, ORDER_DAYS_KEY, OrderDays, OWNER_PHONES_KEY, OwnerPhones, saveSetting } from '@/lib/settings'
 import { toLatinDigits } from '@/lib/validation'
 import type { AdminActionState } from '@/app/actions/admin-products'
@@ -185,7 +186,7 @@ export async function saveShippingMethodAction(
   })
 
   // Every product page names the ways of sending.
-  revalidatePath('/', 'layout')
+  revalidateEverything()
   return { ok: 'ذخیره شد.' }
 }
 
@@ -264,7 +265,7 @@ export async function saveOrderDaysAction(
 
   await saveSetting(ORDER_DAYS_KEY, parsed.data)
   await audit(admin, 'order-days.save', ORDER_DAYS_KEY, parsed.data)
-  revalidatePath('/', 'layout')
+  revalidateEverything()
   return { ok: 'ذخیره شد.' }
 }
 
@@ -280,6 +281,6 @@ export async function saveGiftCardAction(
   const value = { priceToman: parsed.data }
   await saveSetting(GIFT_CARD_KEY, value)
   await audit(admin, 'gift-card.save', GIFT_CARD_KEY, value)
-  revalidatePath('/', 'layout')
+  revalidateEverything()
   return { ok: 'ذخیره شد.' }
 }

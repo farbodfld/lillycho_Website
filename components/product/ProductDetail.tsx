@@ -3,8 +3,10 @@
 import { useState } from 'react'
 import { useCart } from '@/context/CartContext'
 import type { Product } from '@/lib/catalog-types'
+import { firstQuantity } from '@/lib/cart-view'
 import { formatDays, formatToman, toPersianDigits, type DayRange } from '@/lib/format'
 import { firstChoice, variantFor } from '@/lib/options'
+import { useCount } from '@/lib/useCount'
 import { Button } from '@/components/ui/Button'
 import { Gallery } from '@/components/product/Gallery'
 import { GiftNote } from '@/components/product/GiftNote'
@@ -35,10 +37,11 @@ export function ProductDetail({
   giftCardToman: number
   children: React.ReactNode
 }) {
-  const { add, error, giftNoteFa, setGiftNote } = useCart()
+  const { add, error, giftNoteFa, setGiftNote, lines } = useCart()
+  useCount('product.view', product.slug)
   const variants = product.variants ?? []
   const [choice, setChoice] = useState(() => firstChoice(variants))
-  const [quantity, setQuantity] = useState(1)
+  const [quantity, setQuantity] = useState(0)
   // Until it is touched here, whatever the cart remembers.
   const [typed, setTyped] = useState<string | null | undefined>()
   const [adding, setAdding] = useState(false)
@@ -46,8 +49,10 @@ export function ProductDetail({
 
   const variant = variantFor(variants, choice)
   const stock = variant?.stock ?? 0
-  const available = stock > 0
-  const wanted = Math.min(quantity, Math.max(stock, 1))
+  const available = stock > 0 && product.inStock
+  // What is already in the cart counts towards the smallest order.
+  const least = Math.min(firstQuantity(lines, product), Math.max(stock, 1))
+  const wanted = Math.min(Math.max(quantity, least), Math.max(stock, 1))
   const note = typed === undefined ? giftNoteFa || null : typed
 
   const keepNote = async (next = note) => {
@@ -84,6 +89,7 @@ export function ProductDetail({
           )}
           {product.pieceCount && <span className="text-sm text-soft">{toPersianDigits(product.pieceCount)} عددی</span>}
         </p>
+        {product.minQuantity > 1 && <p className="mt-2 text-sm">حداقل سفارش: {toPersianDigits(product.minQuantity)} عدد</p>}
 
         {product.options && (
           <OptionGroups groups={product.options} variants={variants} choice={choice} onChange={setChoice} name="detail" />
@@ -108,7 +114,7 @@ export function ProductDetail({
                   <span aria-live="polite" className="min-w-5 text-center font-bold">
                     {toPersianDigits(wanted)}
                   </span>
-                  <button type="button" onClick={() => setQuantity(wanted - 1)} disabled={wanted <= 1} aria-label="کمتر" className={STEP}>
+                  <button type="button" onClick={() => setQuantity(wanted - 1)} disabled={wanted <= least} aria-label="کمتر" className={STEP}>
                     −
                   </button>
                 </div>

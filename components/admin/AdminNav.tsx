@@ -18,6 +18,8 @@ const NAV = [
   { href: '/admin/shipping', labelFa: 'روش‌های ارسال' },
   { href: '/admin/settings', labelFa: 'تنظیمات' },
   { href: '/admin/admins', labelFa: 'مدیرها و رمز' },
+  { href: '/admin/stats', labelFa: 'آمار' },
+  { href: '/admin/errors', labelFa: 'خطاهای سایت' },
 ] as const
 
 /** What the shop is run with every day: always under the thumb on a phone. */

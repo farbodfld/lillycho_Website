@@ -184,6 +184,8 @@ model Product {
   /// Multi-flavour products shown with the whole jewel range, not one accent.
   rainbow         Boolean     @default(false)
   pieceCount      Int?
+  /// The fewest that can be ordered, over all of its variants together.
+  minQuantity     Int         @default(1)
   /// The course. Digital products skip shipping and are fulfilled by a grant.
   isDigital       Boolean     @default(false)
   isActive        Boolean     @default(true)
@@ -743,4 +745,34 @@ model Setting {
   updatedAt DateTime @updatedAt
 
   @@map("setting")
+}
+
+/// What went wrong on the server, for staff to see. One row per kind of error,
+/// with how often it happened. Never holds a customer's details: lib/log.ts.
+model ErrorLog {
+  id          String   @id @default(cuid())
+  fingerprint String   @unique
+  /// Which part of the shop, e.g. guarded/cart or render /product/[slug]
+  place       String
+  message     String
+  count       Int      @default(1)
+  firstAt     DateTime @default(now())
+  lastAt      DateTime @default(now())
+
+  @@index([lastAt])
+  @@map("error_log")
+}
+
+/// How often something happened on a day in Tehran. Only numbers: nothing here
+/// says who did it.
+model DailyCount {
+  day   DateTime @db.Date
+  /// product.view, cart.add or checkout.start
+  event String
+  /// The product, where there is one.
+  slug  String   @default("")
+  count Int      @default(1)
+
+  @@id([day, event, slug])
+  @@map("daily_count")
 }

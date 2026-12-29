@@ -1,6 +1,7 @@
 import 'server-only'
 import { randomBytes } from 'node:crypto'
 import { Prisma, type CouponType, type PaymentProvider } from '@prisma/client'
+import { tooFew } from '@/lib/cart-view'
 import { db } from '@/lib/db'
 import { toPersianDigits } from '@/lib/format'
 import { CARD_HOLD, GATEWAY_HOLD, inFuture } from '@/lib/order-state'
@@ -197,6 +198,16 @@ export async function createOrder(input: CheckoutInput) {
           lineTotalToman: variant.priceToman * item.quantity,
         }
       })
+
+      const few = tooFew(
+        lines.map(({ variant: { product }, quantity }) => ({
+          productSlug: product.slug,
+          productNameFa: product.nameFa,
+          minQuantity: product.isDigital ? 1 : product.minQuantity,
+          quantity,
+        })),
+      )
+      if (few) throw new CheckoutError(few)
 
       const subtotalToman = lines.reduce((sum, l) => sum + l.lineTotalToman, 0)
       const allDigital = lines.every((l) => l.variant.product.isDigital)

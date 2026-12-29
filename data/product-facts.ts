@@ -1,14 +1,14 @@
 /**
- * Sizes and weights, copied from what each product's own description says. The
+ * Sizes, weights and the smallest order, copied from what each product's own description says. The
  * seed puts them in new products; after that the panel is where they change.
  */
-export const productFacts: Record<string, { sizeFa: string }> = {
+export const productFacts: Record<string, { sizeFa: string; minQuantity?: number }> = {
   'bonbon-box': { sizeFa: 'تعداد: ۹ عدد\nوزن کل: حدود ۹۰ گرم' },
   'caramel-pretzel': { sizeFa: 'تعداد: ۱۸ عدد' },
   'chocolate-bear': { sizeFa: 'خرس خالی ساده: ۲۵۰ گرم\nخرس خالی گل‌گلی: ۳۳۰ گرم\nخرس ساده با کیک: ۸۰۰ گرم\nخرس گل‌گلی با کیک: ۹۰۰ گرم\nمدل توخالی چکش داره، مدل با کیک چکش نداره.' },
   'chocolate-heart': { sizeFa: 'قلب کوچک: ۳۶۰ گرم\nقلب متوسط: ۷۰۰ گرم\nقلب بزرگ: ۱۲۰۰ گرم' },
-  'chocolate-popsicle-large': { sizeFa: 'وزن: حدود ۱۲۰ گرم' },
-  'chocolate-popsicle-small': { sizeFa: 'وزن: حدود ۷۰ گرم' },
+  'chocolate-popsicle-large': { sizeFa: 'وزن: حدود ۱۲۰ گرم', minQuantity: 3 },
+  'chocolate-popsicle-small': { sizeFa: 'وزن: حدود ۷۰ گرم', minQuantity: 3 },
   'chocolate-ps-controller': { sizeFa: 'وزن: ۳۵۰ گرم' },
   'crystal-blueberry': { sizeFa: 'وزن: حدود ۲۰ گرم' },
   'crystal-bubblegum': { sizeFa: 'وزن: حدود ۲۰ گرم' },

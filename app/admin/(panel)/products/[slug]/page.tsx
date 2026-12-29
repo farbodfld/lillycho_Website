@@ -60,6 +60,7 @@ export default async function AdminProductDetail({
             storageFa: product.storageFa,
           },
           pieceCount: product.pieceCount,
+          minQuantity: product.isDigital ? null : product.minQuantity,
           accent: product.accent,
           isActive: product.isActive,
           categoryId: product.categoryId,

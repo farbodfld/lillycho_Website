@@ -96,6 +96,8 @@ export interface Product {
   priceMaxToman?: number
   inStock: boolean
   pieceCount?: number
+  /** The fewest that can be ordered, over all of its variants together. */
+  minQuantity: number
   /** Names the colour of its tile. */
   accent: JewelName
   /** Has more than one flavour, so it is not listed as a flavour itself. */
@@ -127,13 +129,14 @@ export function firstAvailable(variants: Variant[]): Variant | undefined {
 /** What a card and its option sheet need. Lists reach the browser as this. */
 export type CardProduct = Pick<
   Product,
-  'slug' | 'nameFa' | 'category' | 'priceToman' | 'priceMaxToman' | 'inStock' | 'accent' | 'options'
+  'slug' | 'nameFa' | 'category' | 'minQuantity' | 'priceToman' | 'priceMaxToman' | 'inStock' | 'accent' | 'options'
 > & { photos: Photo[]; variants: Variant[] }
 
 export const toCard = (product: Product): CardProduct => ({
   slug: product.slug,
   nameFa: product.nameFa,
   category: product.category,
+  minQuantity: product.minQuantity,
   priceToman: product.priceToman,
   priceMaxToman: product.priceMaxToman,
   inStock: product.inStock,
@@ -144,4 +147,4 @@ export const toCard = (product: Product): CardProduct => ({
 })
 
 /** The catalogue as the importer writes it, before there is a database. */
-export type SeedProduct = Omit<Product, 'photos' | 'facts' | 'categoryNameFa'>
+export type SeedProduct = Omit<Product, 'photos' | 'facts' | 'categoryNameFa' | 'minQuantity'>

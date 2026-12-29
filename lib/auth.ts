@@ -7,6 +7,7 @@ import { nextCookies } from 'better-auth/next-js'
 import { db } from '@/lib/db'
 import { isPlaceholderEmail } from '@/lib/account-email'
 import { googleEnabled } from '@/lib/google'
+import { logError } from '@/lib/log'
 import { mergeGuestCart } from '@/lib/shop/cart'
 import { attachGuestOrders } from '@/lib/shop/guest-orders'
 import { textCode } from '@/lib/sms'
@@ -120,7 +121,7 @@ export const auth = betterAuth({
         after: async (account) => {
           if (account.providerId !== 'google') return
           await adoptGoogleProfile(account.userId, account.idToken).catch((cause) =>
-            console.error('[auth] could not take over the Google profile', cause),
+            logError('sign-in: Google profile', cause),
           )
         },
       },
@@ -137,13 +138,13 @@ export const auth = betterAuth({
           const token = context?.getCookie('lillycho.cart')
           if (token) {
             await mergeGuestCart(session.userId, token).catch((cause) =>
-              console.error('[auth] could not merge the guest cart', cause),
+              logError('sign-in: guest cart', cause),
             )
           }
           try {
             await attachGuestOrders(session.userId)
           } catch (cause) {
-            console.error('[auth] could not attach guest orders', cause)
+            await logError('sign-in: guest orders', cause)
           }
         },
       },

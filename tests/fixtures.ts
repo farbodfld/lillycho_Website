@@ -16,7 +16,7 @@ export const testEmail = () => `${uid()}@lillycho.test`
 export const T = '"test"'
 
 export async function makeProduct(
-  options: { stock?: number; price?: number; digital?: boolean; variants?: number } = {},
+  options: { stock?: number; price?: number; digital?: boolean; variants?: number; min?: number } = {},
 ) {
   const category = await db.category.findUniqueOrThrow({
     where: { slug: options.digital ? 'courses' : 'chocolates' },
@@ -27,6 +27,7 @@ export async function makeProduct(
       slug,
       nameFa: `محصول تست ${slug}`,
       isDigital: options.digital ?? false,
+      minQuantity: options.min ?? 1,
       categoryId: category.id,
       variants: {
         create: Array.from({ length: options.variants ?? 1 }, (_, i) => ({

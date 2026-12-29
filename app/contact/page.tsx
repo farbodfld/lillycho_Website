@@ -1,10 +1,11 @@
-import type { Metadata } from 'next'
 import { contact, copy } from '@/data/site'
+import { pageMeta } from '@/lib/seo'
 
-export const metadata: Metadata = {
+export const metadata = pageMeta({
+  path: '/contact',
   title: 'تماس با ما',
-  description: copy.contactLead,
-}
+  description: 'راه‌های تماس با لی‌لی‌چو: تلفن، واتساپ، اینستاگرام، تلگرام و بله، برای سوال، سفارش و پیگیری.',
+})
 
 /** Exactly the channels the live site lists, in the order it lists them. */
 const CHANNELS = [

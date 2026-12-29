@@ -3,7 +3,7 @@
 import { useId, useState } from 'react'
 import { createStockAlertAction } from '@/app/actions/requests'
 import { realEmail } from '@/lib/account-email'
-import { useSession } from '@/lib/auth-client'
+import { useAccount } from '@/lib/useAccount'
 import { Button } from '@/components/ui/Button'
 import { Sheet } from '@/components/ui/Sheet'
 
@@ -68,8 +68,8 @@ export function StockAlertButton({
 function AlertForm({ variantId, onCancel }: { variantId: string; onCancel: () => void }) {
   // Read on the client: the pages are prerendered, and reading the session on
   // the server would make all of them dynamic for one convenience.
-  const { data: session } = useSession()
-  const known = session?.user ? realEmail(session.user.email) || session.user.phone || '' : ''
+  const account = useAccount()
+  const known = account ? realEmail(account.email) || account.phone || '' : ''
   const [typed, setTyped] = useState<string | null>(null)
   const contact = typed ?? known
   const [pending, setPending] = useState(false)

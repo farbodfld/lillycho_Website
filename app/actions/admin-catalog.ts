@@ -137,6 +137,7 @@ export async function duplicateProductAction(_prev: AdminActionState, formData: 
         accent: source.accent,
         rainbow: source.rainbow,
         pieceCount: source.pieceCount,
+        minQuantity: source.minQuantity,
         isDigital: source.isDigital,
         isActive: false,
         sortOrder: nextPlace(last),
