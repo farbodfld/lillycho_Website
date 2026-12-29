@@ -8,6 +8,7 @@ type AuditAction =
   | 'product.image.add'
   | 'product.image.delete'
   | 'product.image.update'
+  | 'home.list-heading'
   | 'home.best-sellers'
   | 'home.occasion.save'
   | 'home.occasion.delete'

@@ -1,4 +1,5 @@
 import { getBestSellers, getOccasions, getProducts } from '@/lib/catalog'
+import { getListHeading } from '@/lib/settings'
 import { Hero } from '@/components/hero/Hero'
 import { BestSellers } from '@/components/home/BestSellers'
 import { CategoryTiles } from '@/components/home/CategoryTiles'
@@ -12,14 +13,19 @@ import { GiftPicker } from '@/components/home/GiftPicker'
 export const revalidate = 300
 
 export default async function HomePage() {
-  const [products, best, occasions] = await Promise.all([getProducts(), getBestSellers(), getOccasions()])
+  const [products, best, heading, occasions] = await Promise.all([
+    getProducts(),
+    getBestSellers(),
+    getListHeading(),
+    getOccasions(),
+  ])
   const course = products.find((product) => product.category === 'courses')
 
   return (
     <>
       <Hero productsHref={best.length ? '#best' : '/products'} />
       <CategoryTiles products={products} gifts={occasions.length > 0} />
-      <BestSellers products={best} />
+      <BestSellers heading={heading} products={best} />
       <GiftPicker
         occasions={occasions.map(({ id, nameFa, lineFa, product }) => ({
           id,

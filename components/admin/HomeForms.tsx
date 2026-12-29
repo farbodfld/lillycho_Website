@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useId } from 'react'
-import { changeBestSellersAction, deleteOccasionAction, saveOccasionAction } from '@/app/actions/admin-home'
+import { changeBestSellersAction, deleteOccasionAction, saveListHeadingAction, saveOccasionAction } from '@/app/actions/admin-home'
 import type { AdminActionState } from '@/app/actions/admin-products'
 import { toPersianDigits } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
@@ -38,6 +38,29 @@ const Options = ({ products }: { products: Choice[] }) =>
       {product.onSale ? '' : ' (ناموجود)'}
     </option>
   ))
+
+export function ListHeadingForm({ heading }: { heading: string }) {
+  const [state, act, pending] = useActionState<AdminActionState, FormData>(saveListHeadingAction, {})
+  const id = useId()
+
+  return (
+    <form action={act} className="mt-5 flex max-w-xl flex-wrap items-end gap-3">
+      <div className="min-w-52 flex-1">
+        <label htmlFor={id} className="text-sm font-semibold text-strong">
+          عنوان این بخش توی سایت
+        </label>
+        <input id={id} key={heading} name="heading" required maxLength={40} defaultValue={heading} aria-describedby={`${id}-hint`} className={CONTROL} />
+      </div>
+      <Button type="submit" loading={pending} className="min-h-12">
+        ذخیره‌ی عنوان
+      </Button>
+      <p id={`${id}-hint`} className="w-full text-2xs text-soft">
+        فقط وقتی «پرفروش‌ها» بنویس که فهرست از روی فروش واقعی باشه.
+      </p>
+      <Outcome state={state} />
+    </form>
+  )
+}
 
 export function BestSellerList({ best, products }: { best: string[]; products: Choice[] }) {
   const [state, act, pending] = useActionState<AdminActionState, FormData>(changeBestSellersAction, {})

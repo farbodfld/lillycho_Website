@@ -1,13 +1,14 @@
 import { requireAdmin } from '@/lib/auth/dal'
 import { db } from '@/lib/db'
-import { BestSellerList, OccasionForm } from '@/components/admin/HomeForms'
+import { getListHeading } from '@/lib/settings'
+import { BestSellerList, ListHeadingForm, OccasionForm } from '@/components/admin/HomeForms'
 
 export const dynamic = 'force-dynamic'
 
 export default async function AdminHome() {
   await requireAdmin()
 
-  const [products, occasions] = await Promise.all([
+  const [products, heading, occasions] = await Promise.all([
     db.product.findMany({
       orderBy: [{ category: { sortOrder: 'asc' } }, { sortOrder: 'asc' }],
       select: {
@@ -18,6 +19,7 @@ export default async function AdminHome() {
         variants: { where: { isActive: true, stock: { gt: 0 } }, select: { id: true }, take: 1 },
       },
     }),
+    getListHeading(),
     db.occasion.findMany({ orderBy: [{ sortOrder: 'asc' }, { nameFa: 'asc' }] }),
   ])
   const choices = products.map(({ id, nameFa, isActive, variants }) => ({
@@ -34,11 +36,12 @@ export default async function AdminHome() {
     <div className="space-y-14">
       <section aria-labelledby="best-heading">
         <h2 id="best-heading" className="font-display text-xl text-strong">
-          پرفروش‌ها
+          محصول‌های منتخب
         </h2>
         <p className="mt-2 max-w-xl text-sm">
           به همین ترتیب توی صفحه‌ی اصلی میان. محصولی که ناموجود بشه خودش پنهان می‌شه و وقتی موجود شد برمی‌گرده.
         </p>
+        <ListHeadingForm heading={heading} />
         <BestSellerList best={best} products={choices} />
       </section>
 

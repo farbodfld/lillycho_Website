@@ -3,14 +3,14 @@ import { toCard, type Product } from '@/lib/catalog-types'
 import { ProductCard } from '@/components/ProductCard'
 
 /** Chosen in the panel. Sold-out ones never get here, and an empty list shows nothing. */
-export function BestSellers({ products }: { products: Product[] }) {
+export function BestSellers({ heading, products }: { heading: string; products: Product[] }) {
   if (!products.length) return null
 
   return (
     <section id="best" aria-labelledby="best-heading" className="wrap pt-12 lg:pt-21">
       <div className="arrive flex items-baseline justify-between gap-5">
         <h2 id="best-heading" className="section-title">
-          پرفروش‌های آماده ارسال
+          {heading}
         </h2>
         <Link
           href="/products"

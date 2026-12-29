@@ -39,13 +39,19 @@ try {
   const settle = () => page.waitForTimeout(1800)
   const home = async () => (await fetch(BASE)).text()
 
-  // --- Best sellers ----------------------------------------------------------
+  // --- The chosen products and their heading ---------------------------------
+  const shownHeading = async () => (await home()).match(/id="best-heading"[^>]*>([^<]*)</)?.[1]
+  check('the list is not called best sellers by default', (await shownHeading()) === 'پیشنهادهای لی‌لی‌چو', await shownHeading())
   await page.goto(`${BASE}/admin/home`, { waitUntil: 'networkidle' })
+  await page.getByLabel('عنوان این بخش توی سایت').fill('پرفروش‌ها')
+  await page.getByRole('button', { name: 'ذخیره‌ی عنوان' }).click()
+  await settle()
+  check('staff can change the heading', (await shownHeading()) === 'پرفروش‌ها', await shownHeading())
   const [product] = await q(`select id, "nameFa" from product where slug = $1`, [SLUG])
   await page.getByLabel('اضافه کردن به فهرست').selectOption(product.id)
   await page.getByRole('button', { name: 'اضافه کن' }).first().click()
   await settle()
-  check('a best seller is added last', (await ranks()).at(-1)?.slug === SLUG)
+  check('a product is added last', (await ranks()).at(-1)?.slug === SLUG)
   await page.getByRole('button', { name: `بالا بردن ${product.nameFa}` }).click()
   await settle()
   check('and moves up', (await ranks()).at(-2)?.slug === SLUG)
@@ -107,6 +113,7 @@ try {
   await q(`update product set "bestSellerRank" = null where slug = $1`, [SLUG])
   for (const { id: product, rank } of before) await q(`update product set "bestSellerRank" = $2 where id = $1`, [product, rank])
   if (photos) await q(`delete from product_image where "productId" = (select id from product where slug = $1) and not (id = any($2))`, [SLUG, photos])
+  await q(`delete from setting where key = 'home.list_heading'`)
   await q(`delete from occasion where "nameFa" = $1`, [OCCASION])
   await q(`delete from "user" where id = $1`, [id])
   await browser.close()
