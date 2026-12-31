@@ -2,8 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
+import { answerCustomOrder } from '@/lib/admin/custom-orders'
 import { db } from '@/lib/db'
-import { audit } from '@/lib/audit'
 import { requireAdmin } from '@/lib/auth/dal'
 import { currentShopper } from '@/lib/cart'
 import { guarded } from '@/lib/guarded'
@@ -93,12 +93,5 @@ export async function updateCustomOrderAction(
     return { error: 'مبلغ پیشنهادی باید عدد باشه.' }
   }
 
-  await db.customOrderRequest.update({
-    where: { id: requestId },
-    data: { status, quoteToman: quote, adminNote: adminNote || null },
-  })
-  await audit(admin, 'custom-order.update', requestId, { status, quoteToman: quote })
-
-  revalidatePath('/admin/custom-orders')
-  return { ok: 'ذخیره شد.' }
+  return answerCustomOrder(admin, requestId, { status, quoteToman: quote, adminNote: adminNote || null })
 }

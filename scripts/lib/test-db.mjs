@@ -46,6 +46,10 @@ export function testEnv() {
     APP_ENV: 'demo',
     OWNER_EMAIL: 'owner@lillycho.test',
     RESEND_API_KEY: '',
+    // Never the real model. The tests that need one start a stand-in.
+    AI_BASE_URL: '',
+    AI_API_KEY: '',
+    AI_MODEL: '',
     PAYMENT_DRIVER: 'card_to_card',
     ZARINPAL_MERCHANT_ID: '',
     // Google is stood in for; codes show on the page for these numbers.
@@ -54,6 +58,12 @@ export function testEnv() {
     GOOGLE_SIGN_IN: '',
     DEMO_PHONE_NUMBERS: '09000000001, 09000000002, 09000000003',
   }
+}
+
+/** Empties the `test` schema through an open connection. Migrate and seed it next. */
+export async function recreateTestSchema(db) {
+  await db.query(`drop schema if exists "${TEST_SCHEMA}" cascade`)
+  await db.query(`create schema "${TEST_SCHEMA}"`)
 }
 
 /** Throws unless this process is pointed at the test schema. */

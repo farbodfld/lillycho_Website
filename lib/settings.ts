@@ -13,6 +13,8 @@ export const ORDER_DAYS_KEY = 'order.days'
 export const GIFT_CARD_KEY = 'order.gift_card'
 export const OWNER_PHONES_KEY = 'owner.phones'
 export const BANK_CARD_KEY = 'payment.card_to_card'
+export const AI_SWITCH_KEY = 'ai.switch'
+export const AI_CHECK_KEY = 'ai.last_check'
 
 const Days = z
   .object({ min: z.number().int().min(0).max(60), max: z.number().int().min(1).max(60) })
@@ -31,6 +33,13 @@ const SETTINGS = {
   /** What a gift card adds to an order. 0: free. */
   [GIFT_CARD_KEY]: z.object({ priceToman: z.number().int().min(0) }).catch({ priceToman: 0 }),
   [OWNER_PHONES_KEY]: OwnerPhones.catch([]),
+  /** The owner's switch. The connection itself is set in the environment. */
+  [AI_SWITCH_KEY]: z.object({ on: z.boolean() }).catch({ on: true }),
+  /** What the test button last found. */
+  [AI_CHECK_KEY]: z
+    .object({ at: z.iso.datetime(), ok: z.boolean(), ms: z.number(), reason: z.string() })
+    .nullable()
+    .catch(null),
   [BANK_CARD_KEY]: z
     .object({
       cardNumber: z.string().catch(''),
@@ -54,7 +63,9 @@ export const getOrderDays = () => read(ORDER_DAYS_KEY)
 export const getGiftCardPrice = async () => (await read(GIFT_CARD_KEY)).priceToman
 export const getOwnerPhones = () => read(OWNER_PHONES_KEY)
 export const getBankCard = () => read(BANK_CARD_KEY)
+export const isAiSwitchedOn = async () => (await read(AI_SWITCH_KEY)).on
+export const getAiCheck = () => read(AI_CHECK_KEY)
 
-export async function saveSetting<K extends Key>(key: K, value: Value<K>) {
+export async function saveSetting<K extends Key>(key: K, value: NonNullable<Value<K>>) {
   await db.setting.upsert({ where: { key }, update: { value }, create: { key, value } })
 }

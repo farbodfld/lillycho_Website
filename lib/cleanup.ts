@@ -1,4 +1,5 @@
 import 'server-only'
+import { AI } from '@/lib/ai/limits'
 import { db } from '@/lib/db'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -13,6 +14,7 @@ const ERROR_DAYS = 90
 /** Rows nobody needs any more. */
 export async function forgetOldRows() {
   const oldCart = before(GUEST_CART_DAYS)
+  const oldTalk = { lt: before(AI.keepDays) }
   const [carts, messages] = await Promise.all([
     db.cart.deleteMany({
       where: {
@@ -22,6 +24,10 @@ export async function forgetOldRows() {
       },
     }),
     db.message.deleteMany({ where: { createdAt: { lt: before(MESSAGE_DAYS) } } }),
+    // The owner's conversation goes on for ever, so its messages age one by one.
+    db.aiMessage.deleteMany({ where: { createdAt: oldTalk } }),
+    db.aiConversation.deleteMany({ where: { updatedAt: oldTalk } }),
+    db.aiProposal.deleteMany({ where: { createdAt: oldTalk } }),
     db.errorLog.deleteMany({ where: { lastAt: { lt: before(ERROR_DAYS) } } }),
     db.actionLimit.deleteMany({ where: { resetAt: { lt: new Date() } } }),
     // Expired sign-ins hold an IP address, and expired codes a phone number.

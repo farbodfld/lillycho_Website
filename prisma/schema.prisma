@@ -68,6 +68,7 @@ model User {
   digitalGrants DigitalGrant[]       @relation("GrantOwner")
   grantsIssued  DigitalGrant[]       @relation("GrantIssuer")
   paymentsSeen  Payment[]            @relation("PaymentReviewer")
+  conversations AiConversation[]
 
   @@map("user")
 }
@@ -446,6 +447,12 @@ model Coupon {
   @@map("coupon")
 }
 
+/// Where an order was made: by a customer on the site, or typed in by staff.
+enum OrderOrigin {
+  SITE
+  MANUAL
+}
+
 model Order {
   id          String      @id @default(cuid())
   /// Human-quotable reference, e.g. LC-7F3K2M.
@@ -482,6 +489,10 @@ model Order {
   giftNoteFa   String?
   trackingCode String?
 
+  /// The day in Tehran it has to be made by. Null: not decided.
+  readyBy DateTime?   @db.Date
+  origin  OrderOrigin @default(SITE)
+
   /// The secret in a guest's order link. The order number is quoted over the
   /// phone and printed on parcels, so on its own it opens nothing.
   accessToken String    @unique
@@ -507,6 +518,7 @@ model Order {
   @@index([userId])
   @@index([status, createdAt])
   @@index([status, expiresAt])
+  @@index([readyBy])
   @@index([couponId])
   @@index([shippingMethodId])
   @@map("order")
@@ -775,4 +787,96 @@ model DailyCount {
 
   @@id([day, event, slug])
   @@map("daily_count")
+}
+
+/// WINDOW: a visitor of the living window. OWNER: staff in the panel.
+enum AiSide {
+  WINDOW
+  OWNER
+}
+
+enum AiRole {
+  USER
+  ASSISTANT
+}
+
+model AiConversation {
+  id     String  @id @default(cuid())
+  side   AiSide
+  /// The secret in the link to a window conversation. Staff conversations have none.
+  token  String? @unique
+  /// The customer when signed in, or the staff member.
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  /// The short codes handed out here, and what each one stands for.
+  codes     Json      @default("{}")
+  /// While a message is being answered, the next one has to wait.
+  busyUntil DateTime?
+
+  messages  AiMessage[]
+  proposals AiProposal[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([updatedAt])
+  @@map("ai_conversation")
+}
+
+model AiMessage {
+  id             String         @id @default(cuid())
+  conversationId String
+  conversation   AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  role AiRole
+  text String
+  /// What the page needs besides the words, and the tool calls behind them.
+  data Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([conversationId, createdAt])
+  @@index([createdAt])
+  @@map("ai_message")
+}
+
+enum ProposalStatus {
+  WAITING
+  DONE
+  DECLINED
+  /// Too old, or what it is about has changed in the meantime.
+  STALE
+  UNDONE
+}
+
+/// A change the assistant prepared. Nothing happens before staff says yes.
+model AiProposal {
+  id             String          @id @default(cuid())
+  conversationId String?
+  conversation   AiConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  /// price, stock, order or ingredient
+  kind    String
+  /// What the card shows.
+  content Json
+  /// The values when it was made, and the ones a yes writes.
+  before  Json?
+  after   Json?
+
+  status    ProposalStatus @default(WAITING)
+  expiresAt DateTime
+
+  createdById   String
+  decidedById   String?
+  /// A copy, so it stays readable after the staff account is removed.
+  decidedByName String?
+  decidedAt     DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([conversationId])
+  @@index([status, createdAt])
+  @@map("ai_proposal")
 }

@@ -63,7 +63,8 @@ Optional: `RESEND_API_KEY` sends the emails and `OWNER_EMAIL` receives the ones
 about new orders and receipts (without them, messages only appear in the admin
 panel), `ZARINPAL_MERCHANT_ID` is for the online gateway, and `CRON_SECRET`
 protects the daily job, which `vercel.json` schedules. In production it stays
-closed without it.
+closed without it. `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL` connect a language
+model; without them the AI is off and everything else works as usual.
 
 Customers sign in, and sign up, with a code sent to their phone or with Google.
 No SMS provider is connected yet: in the demo, the numbers in
@@ -104,8 +105,18 @@ they drop and rebuild. They refuse to start on any other schema, keep uploads in
 a local folder, and compare the content of every `public` table before and
 after. Do not run two at once: they share the schema.
 
+Neither talks to a real language model. `npm run ai:check` does, by hand: it asks
+thirty sentences, scores the tools, numbers and honesty of the answers, and takes
+about 70 of the free requests of the day.
+
 ## How the server is laid out
 
+- `lib/admin/` is what staff can do to prices, stock, orders and requests. The
+  panel uses it, and so does a proposal of the AI after a yes.
+- `lib/ai/` is the connection to the language model, its limits (`limits.ts`) and
+  its tools. `window/` serves customers and cannot import `owner/`, which serves
+  staff. The model finds words; the code looks up, calculates and decides. A
+  change it prepares is a proposal and waits for a person.
 - `lib/shop/` is what the shop can do: search and read products, check stock,
   change a cart, place and read an order, ask for a custom one. Plain functions
   that take who is asking, validate their input, and check permission. Pages and

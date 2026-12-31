@@ -1,14 +1,25 @@
+import { AiSettings } from '@/components/admin/AiSettings'
+import { aiConfig } from '@/lib/ai/model'
+import { readUse } from '@/lib/ai/quota'
 import { requireAdmin } from '@/lib/auth/dal'
 import { activeDriverName } from '@/lib/payment'
-import { getBankCard, getGiftCardPrice, getOrderDays, getOwnerPhones } from '@/lib/settings'
+import { getAiCheck, getBankCard, getGiftCardPrice, getOrderDays, getOwnerPhones, isAiSwitchedOn } from '@/lib/settings'
 import { BankCardForm, GiftCardForm, OrderDaysForm, OwnerPhonesForm } from '@/components/admin/StoreForms'
 
 export const dynamic = 'force-dynamic'
+
+/** Only the owner sees this, so only for the owner is it read. */
+async function readAi() {
+  const config = aiConfig()
+  const [on, check, use] = await Promise.all([isAiSwitchedOn(), getAiCheck(), readUse()])
+  return { on, check, use, ...('problem' in config ? { problem: config.problem } : { host: config.host, model: config.model }) }
+}
 
 export default async function AdminSettings() {
   const me = await requireAdmin()
   const [card, days, giftPrice, phones] = await Promise.all([getBankCard(), getOrderDays(), getGiftCardPrice(), getOwnerPhones()])
   const driver = activeDriverName()
+  const ai = me.role === 'owner' ? await readAi() : null
 
   return (
     <div className="space-y-14">
@@ -74,6 +85,8 @@ export default async function AdminSettings() {
           <p className="text-sm text-body">فقط مدیر اصلی این شماره‌ها رو می‌بینه و عوض می‌کنه.</p>
         )}
       </section>
+
+      {ai && <AiSettings {...ai} />}
     </div>
   )
 }

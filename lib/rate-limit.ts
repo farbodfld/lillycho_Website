@@ -1,6 +1,7 @@
 import 'server-only'
 import { createHmac } from 'node:crypto'
 import { Prisma } from '@prisma/client'
+import { AI } from '@/lib/ai/limits'
 import { db } from '@/lib/db'
 
 /**
@@ -39,8 +40,12 @@ const PER_HOUR = {
   'sms.try.ip': 300,
   // Looks at a product. Past this, more of them are simply not counted.
   'count.ip': 2000,
+  // Messages to the AI. What the whole shop may use is counted by `takeOne`.
+  'ai.visitor': AI.visitorPerHour,
+  'ai.ip': AI.ipPerHour,
+  'ai.staff': AI.staffPerHour,
 } as const
-const PER_DAY = { 'sms.phone.day': 10, 'recover.username.day': 10 } as const
+const PER_DAY = { 'sms.phone.day': 10, 'recover.username.day': 10, 'ai.visitor.day': AI.visitorPerDay } as const
 const MAX = { ...PER_HOUR, ...PER_DAY }
 
 export type Limit = keyof typeof MAX
@@ -106,3 +111,47 @@ export async function secondsToWait(name: string, subject: string, seconds: numb
     return row ? Math.max(1, Math.ceil((row.resetAt.getTime() - now.getTime()) / 1000)) : 0
   }
 }
+
+const MINUTE = 60 * 1000
+/** Days are Tehran's, three and a half hours ahead all year. */
+const TEHRAN = 3.5 * HOUR
+const WINDOWS = { minute: { ms: MINUTE, shift: 0 }, day: { ms: DAY, shift: TEHRAN } } as const
+type Window = keyof typeof WINDOWS
+
+function sharedKey(name: string, window: Window, now: number) {
+  const { ms, shift } = WINDOWS[window]
+  const index = Math.floor((now + shift) / ms)
+  return { key: `${name}:${window}:${index}`, resetAt: new Date((index + 1) * ms - shift) }
+}
+
+/**
+ * Takes one from a counter the whole shop shares, unless `max` are gone. A
+ * refusal is not counted, so the number is what was really used.
+ */
+export async function takeOne(name: string, window: Window, max: number): Promise<boolean> {
+  const { key, resetAt } = sharedKey(name, window, Date.now())
+  const add = async () => {
+    const { count } = await db.actionLimit.updateMany({ where: { key, count: { lt: max } }, data: { count: { increment: 1 } } })
+    return count === 1
+  }
+  if (await add()) return true
+  const { count } = await db.actionLimit.createMany({ data: { key, count: 1, resetAt }, skipDuplicates: true })
+  // Not created: it was full, or somebody else made it a moment ago.
+  return count === 1 || add()
+}
+
+export async function usedOf(name: string, window: Window): Promise<number> {
+  const row = await db.actionLimit.findUnique({ where: { key: sharedKey(name, window, Date.now()).key } })
+  return row?.count ?? 0
+}
+
+/** Closes something for everybody until a moment, and says until when it is closed. */
+export async function closeFor(name: string, ms: number) {
+  const resetAt = new Date(Date.now() + ms)
+  await db.actionLimit.upsert({ where: { key: name }, update: { resetAt }, create: { key: name, count: 1, resetAt } })
+}
+export async function closedUntil(name: string): Promise<Date | null> {
+  const row = await db.actionLimit.findUnique({ where: { key: name } })
+  return row && row.resetAt > new Date() ? row.resetAt : null
+}
+export const reopen = (name: string) => db.actionLimit.deleteMany({ where: { key: name } })

@@ -6,14 +6,12 @@ const config = [
       '.next/**',
       '.next-test/**',
       '.next-seo/**',
-      '.tmp-review/**',
       'node_modules/**',
       'out/**',
       // Build tooling, not shipped code; it logs to the terminal by design.
       'scripts/**',
       'prisma/seed.ts',
-      '.tmp-shots/**',
-      '.tmp-frames/**',
+      '.tmp-*/**',
       'data/products.ts',
     ],
   },
@@ -22,6 +20,13 @@ const config = [
     rules: {
       // The site ships no debug logging; the order stub logs deliberately.
       'no-console': ['error', { allow: ['info', 'warn', 'error'] }],
+    },
+  },
+  {
+    // What serves customers cannot even name what serves staff.
+    files: ['lib/ai/*.ts', 'lib/ai/window/**'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [{ group: ['**/ai/owner', '**/ai/owner/**', '**/lib/admin/**'], message: 'This belongs to staff.' }] }],
     },
   },
 ]

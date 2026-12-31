@@ -5,9 +5,9 @@
  *   npm run demo:reset -- --yes     # exports everything first, then does it
  *
  * Goes: orders with their payments and messages, carts, custom order requests,
- * stock alerts, counters. Stock those orders took is put back and coupons are
- * unused again. Stays: products, prices, photos, settings, coupons, shipping,
- * customer accounts and staff.
+ * stock alerts, counters, conversations with the AI and what it proposed. Stock
+ * those orders took is put back and coupons are unused again. Stays: products,
+ * prices, photos, settings, coupons, shipping, customer accounts and staff.
  *
  * Refuses unless APP_ENV=demo, so it cannot empty the real shop.
  */
@@ -23,6 +23,7 @@ if (process.env.APP_ENV !== 'demo') {
 
 const EMPTIED = [
   'order', 'cart', 'custom_order_request', 'stock_alert', 'message', 'mock_bank_payment', 'action_limit',
+  'ai_proposal', 'ai_message', 'ai_conversation',
 ]
 
 const url = process.env.DIRECT_URL ?? ''

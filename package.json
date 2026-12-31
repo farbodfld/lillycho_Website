@@ -24,6 +24,7 @@
     "check:staff": "node scripts/flows-staff.mjs",
     "check:responsive-auth": "node scripts/responsive-auth.mjs",
     "shots": "node scripts/shots.mjs",
+    "ai:check": "node scripts/ai-check.mjs",
     "test": "node scripts/test-all.mjs unit",
     "test:all": "node scripts/test-all.mjs"
   },

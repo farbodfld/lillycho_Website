@@ -17,7 +17,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import pg from 'pg'
 import { connectionFor } from '../lib/db-connection.mjs'
-import { TEST_PORT, TEST_SCHEMA, assertTestEnv, testEnv } from './lib/test-db.mjs'
+import { startModelStub } from './lib/model-stub.mjs'
+import { TEST_PORT, assertTestEnv, recreateTestSchema, testEnv } from './lib/test-db.mjs'
 
 const only = process.argv[2]
 const wantUnit = !only || only === 'unit'
@@ -69,6 +70,7 @@ async function fingerprintPublic() {
 
 /** Starts the built site and waits until it answers. */
 const servers = []
+const model = await startModelStub()
 async function serve(port, extra = {}) {
   const url = `http://localhost:${port}`
   const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', String(port)], {
@@ -89,8 +91,7 @@ async function serve(port, extra = {}) {
 try {
   const before = await fingerprintPublic()
 
-  await admin.query(`drop schema if exists "${TEST_SCHEMA}" cascade`)
-  await admin.query(`create schema "${TEST_SCHEMA}"`)
+  await recreateTestSchema(admin)
   if (!(await run('migrate', 'npx prisma migrate deploy'))) throw new Error('migrations failed')
   if (!(await run('seed', 'npx tsx prisma/seed.ts'))) throw new Error('seed failed')
 
@@ -106,7 +107,7 @@ try {
   if (wantFlows && built) {
     // The same build twice: paying card to card, and through the mock gateway
     // with Google sign-in switched off.
-    const [, demoUrl, realUrl] = await Promise.all([serve(TEST_PORT), serve(TEST_PORT + 1, { PAYMENT_DRIVER: 'mock', GOOGLE_SIGN_IN: 'off' }), builtReal && serve(TEST_PORT + 2, real)])
+    const [, demoUrl, realUrl] = await Promise.all([serve(TEST_PORT), serve(TEST_PORT + 1, { PAYMENT_DRIVER: 'mock', GOOGLE_SIGN_IN: 'off', ...model.env }), builtReal && serve(TEST_PORT + 2, real)])
 
     // The staff flow walks the first-run setup, which only exists while there
     // is no staff account, so nothing that creates one may run beside it.
@@ -128,6 +129,7 @@ try {
           run('home page and photos in the panel', 'node scripts/flows-home.mjs'),
           run('the panel on a phone', 'node scripts/flows-admin.mjs'),
           run('a purchase by keyboard', 'node scripts/flows-keyboard.mjs', { DEMO_URL: demoUrl }),
+          run('the AI in the settings', 'node scripts/flows-ai.mjs', { DEMO_URL: demoUrl }),
           run('sign-in flows', 'node scripts/flows-signin.mjs', { DEMO_URL: demoUrl }),
         ]),
       ),
@@ -155,6 +157,7 @@ try {
   failed.push(String(error?.message ?? error))
 } finally {
   for (const { child } of servers) child.kill()
+  await model.stop()
   await admin.end()
 }
 

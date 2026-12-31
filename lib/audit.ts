@@ -34,6 +34,7 @@ type AuditAction =
   | 'gift-card.save'
   | 'owner-phones.save'
   | 'custom-order.update'
+  | 'ai.switch'
   | 'staff.create'
   | 'staff.password'
   | 'staff.password.recover'

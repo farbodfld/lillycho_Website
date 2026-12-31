@@ -1,12 +1,12 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { after } from 'next/server'
 import { z } from 'zod'
+import type { AdminActionState } from '@/lib/admin/attempt'
+import { changeVariants } from '@/lib/admin/variants'
 import { db } from '@/lib/db'
 import { requireAdmin } from '@/lib/auth/dal'
 import { logError } from '@/lib/log'
-import { notifyRestock } from '@/lib/notify'
 import { audit } from '@/lib/audit'
 import { revalidateStorefront } from '@/lib/revalidate'
 import { MAX_QUANTITY } from '@/lib/shop/cart'
@@ -24,10 +24,7 @@ import { price, stockCount, toLatinDigits } from '@/lib/validation'
  * recorded in the audit log.
  */
 
-export interface AdminActionState {
-  error?: string
-  ok?: string
-}
+export type { AdminActionState }
 
 async function revalidateProduct(slug: string, alsoIn: string[] = []) {
   await revalidateStorefront([slug], alsoIn)
@@ -43,12 +40,7 @@ const VariantInput = z.object({
   isActive: z.coerce.boolean().optional(),
 })
 
-/**
- * Price and stock for one variant.
- *
- * Taking stock from zero to anything positive tells everyone on the «خبرم کن»
- * list — that list is the whole reason out-of-stock flavours keep their page.
- */
+/** Price and stock for one variant. */
 export async function updateVariantAction(
   _prev: AdminActionState,
   formData: FormData,
@@ -66,35 +58,16 @@ export async function updateVariantAction(
 
   const { variantId, priceToman, stock, stockBefore, isActive } = parsed.data
 
-  const before = await db.productVariant.findUnique({
-    where: { id: variantId },
-    include: { product: true },
-  })
-  if (!before) return { error: 'این واریانت پیدا نشد.' }
-
   // The stock is only written when it was changed here, and only when nothing
   // was sold in between. Otherwise saving a price would undo a sale.
   const counted = stock !== stockBefore
-  const values = { priceToman, isActive: isActive ?? before.isActive, ...(counted ? { stock } : {}) }
-  const saved = await db.$transaction(async (tx) => {
-    const { count } = await tx.productVariant.updateMany({
-      where: { id: variantId, ...(counted ? { stock: stockBefore } : {}) },
-      data: values,
-    })
-    if (!count) return false
-    await audit(admin, 'variant.update', variantId, {
-      product: before.product.slug,
-      from: { priceToman: before.priceToman, stock: before.stock, isActive: before.isActive },
-      to: values,
-    }, tx)
-    return true
-  })
-  if (!saved) return { error: 'موجودی همین الان عوض شد (شاید سفارشی ثبت شده). صفحه رو تازه کن و دوباره بنویس.' }
-
-  if (counted && stockBefore <= 0 && stock > 0) after(() => notifyRestock(variantId))
-
-  await revalidateProduct(before.product.slug)
-  return { ok: 'ذخیره شد.' }
+  return changeVariants(admin, [
+    {
+      variantId,
+      to: { priceToman, isActive, ...(counted ? { stock } : {}) },
+      only: counted ? { stock: stockBefore } : {},
+    },
+  ])
 }
 
 /** Null when it is empty: unknown, so the page says nothing about it. */
