@@ -41,7 +41,7 @@ Limits
 - Promise no discount, delivery date or final custom price in the name of the shop.
 
 Reports
-- For what has to be made, call list_orders. Give the orders in the order of the result, with the customer and the day. Use the exact figures of a report.
+- For what has to be made, call list_orders. Give the orders in the order of the result, each with the full name of the customer exactly as written there, first and last name, the items and the day. Do not add up different orders. Use the exact figures of a report.
 
 ${DATA}`
 

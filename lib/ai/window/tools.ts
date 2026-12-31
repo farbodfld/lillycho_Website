@@ -58,9 +58,13 @@ const search = defineTool({
   }),
   async run({ text, occasion, max_price_toman: max, in_stock_only: onlyNow }, turn) {
     if (max !== undefined && max < 1000) return { error: 'max_price_toman must be the full amount: «۸۰۰ تومن» is 800000.' }
-    const all = (await readCatalogue()).filter((item) => !onlyNow || inStock(item))
+    const catalogue = await readCatalogue()
+    const all = catalogue.filter((item) => !onlyNow || inStock(item))
     const words = [text, occasion].filter(Boolean).join(' ')
-    const matched = words ? rank(words, all) : all
+    const now = words ? rank(words, all) : all
+    // What is sold out still exists: «نداریم» alone would be wrong.
+    const gone = onlyNow && words && !now.length ? rank(words, catalogue) : []
+    const matched = now.length ? now : gone
     // «برای مامانم» matches no word of a product, but the customer still wants to see something.
     const vague = words !== '' && matched.length === 0
     const list = vague ? all.filter((item) => !item.product.isDigital && inStock(item)) : matched
@@ -75,6 +79,7 @@ const search = defineTool({
     return {
       total: sorted.length,
       ...(vague ? { note: 'No product has these words. These can be bought now; suggest what suits the wish, or say the shop does not have it.' } : {}),
+      ...(gone.length ? { note: 'The shop has these, but all are out of stock now. Name them and say so.' } : {}),
       products: show(sorted),
     }
   },
@@ -162,7 +167,8 @@ const pastOrders = defineTool({
           const label = [line.productNameFa, nameOf((line.optionsSnapshot ?? {}) as Record<string, string>)].filter(Boolean).join('، ')
           if (!item || !variant) return `${label} | ${line.quantity} pieces | no longer sold`
           const code = turn.codes.give({ productId: item.id, variantId: variant.id })
-          return `${code}: ${label} | ${line.quantity} pieces | today ${variant.priceToman} toman | ${variant.stock > 0 ? 'in stock' : 'out of stock'}`
+          // Grouped, because the model drops a zero when it copies a bare number here.
+          return `${code}: ${label} | ${line.quantity} pieces | today ${variant.priceToman.toLocaleString('en-US')} toman | ${variant.stock > 0 ? 'in stock' : 'out of stock'}`
         }),
       })),
     }

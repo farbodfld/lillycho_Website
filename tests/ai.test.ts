@@ -239,6 +239,13 @@ describe('customers', () => {
     model.say(call('search_products', { text: slug }), `محصول تست ${slug} رو پیشنهاد می‌دم.`)
     expect((await asGuest(visitor(), 'چی خوبه؟')).text).toContain('الان ناموجوده')
   })
+  it('hear that something is sold out, not that the shop never had it', async () => {
+    const { productId } = await makeProduct({ stock: 0 })
+    await db.product.update({ where: { id: productId }, data: { nameFa: 'زنجبیلک' } })
+    model.say(call('search_products', { text: 'زنجبیلک', in_stock_only: true }), 'زنجبیلک الان ناموجوده.')
+    await asGuest(visitor(), 'فقط موجودها')
+    expect(lastResult()).toMatchObject({ total: 1, note: expect.stringContaining('out of stock'), products: [{ in_stock: false }] })
+  })
   it('are told that the shop does not know the allergens', async () => {
     const { slug } = await makeProduct()
     model.say(call('search_products', { text: slug }), (body: Sent) => call('read_product', { code: codeIn(body) }), 'خیالت راحت، امنه.')
